@@ -110,13 +110,13 @@ export default function WishlistPage() {
 
           {!loading && !error && items.length === 0 ? (
             <div className="w-full flex flex-col items-center justify-center text-center py-12 mx-auto lg:col-start-1 lg:col-span-2">
-              <HeartIcon className="mx-auto h-24 w-24 text-gray-400 dark:text-gray-500 mb-4" />
+              <HeartIcon className="mx-auto h-24 w-24 text-gray-500 dark:text-gray-400 mb-4" />
               <p className="text-gray-500 dark:text-gray-400 text-lg mb-2">
                 {selectedCategory
                   ? `No items in ${selectedCategory}`
                   : "Your wishlist is empty"}
               </p>
-              <p className="text-gray-400 dark:text-gray-500 text-sm mb-4">
+              <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
                 {selectedCategory
                   ? "Try selecting a different category or clear the filter."
                   : "Start adding items you're interested in!"}

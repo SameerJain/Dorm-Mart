@@ -7,7 +7,7 @@ import { formatCurrency, formatDate } from "../../../utils/formatters";
 export default function SearchResultList({ items, loading, error, onSelectItem }) {
   if (loading) {
     return (
-      <p className="text-center text-sm text-gray-400 dark:text-gray-500">
+      <p className="text-center text-sm text-gray-500 dark:text-gray-400">
         Searching…
       </p>
     );
@@ -21,7 +21,7 @@ export default function SearchResultList({ items, loading, error, onSelectItem }
   }
   if (items.length === 0) {
     return (
-      <p className="text-center text-sm text-gray-400 dark:text-gray-500">
+      <p className="text-center text-sm text-gray-500 dark:text-gray-400">
         No items found.
       </p>
     );
@@ -75,7 +75,7 @@ export default function SearchResultList({ items, loading, error, onSelectItem }
                       {item.seller}
                     </span>
                   </p>
-                  <p className="text-xs text-gray-400 dark:text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     {item.createdAt
                       ? `Posted ${formatDate(item.createdAt)}`
                       : null}

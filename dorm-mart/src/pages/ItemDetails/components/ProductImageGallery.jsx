@@ -63,7 +63,7 @@ export default function ProductImageGallery({ photoUrls = [], title }) {
         {hasPhotos ? (
           <GalleryMedia url={photoUrls[activeIdx]} alt={title} controls />
         ) : (
-          <div className="h-full w-full flex items-center justify-center text-gray-400 dark:text-gray-500">
+          <div className="h-full w-full flex items-center justify-center text-gray-500 dark:text-gray-400">
             No image
           </div>
         )}

@@ -24,7 +24,7 @@ function settingsLinkClass({ isActive }) {
     "rounded-lg px-3 py-2 text-base font-medium leading-6 text-white transition",
     "hover:underline hover:bg-white/10 dark:hover:bg-white/10",
     isActive
-      ? "bg-white/15 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25)] dark:bg-white/10 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)]"
+      ? "bg-blue-800 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25)] dark:bg-white/10 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)]"
       : "bg-transparent",
   ].join(" ");
 }

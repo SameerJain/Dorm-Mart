@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { API_BASE } from "../../../utils/apiConfig";
 import { csrfPostJson } from "../../../utils/apiClient";
+import { useModalFocus } from "../../../hooks/useModalFocus";
 
 export default function ElectronicPaymentModal({ onClose, onStatusChange, scheduledRequestId }) {
   const [setup, setSetup] = useState(null);
   const [stripePromise, setStripePromise] = useState(null);
   const [error, setError] = useState("");
+  const panelRef = useRef(null);
+  useModalFocus(panelRef, { onClose });
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +43,7 @@ export default function ElectronicPaymentModal({ onClose, onStatusChange, schedu
   }, [scheduledRequestId]);
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="electronic-payment-title">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="electronic-payment-title">
       <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl dark:bg-gray-800">
         <div className="flex items-start justify-between border-b border-gray-200 p-5 dark:border-gray-700">
           <div>

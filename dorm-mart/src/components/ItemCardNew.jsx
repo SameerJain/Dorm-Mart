@@ -81,7 +81,7 @@ export default function ItemCardNew({
         {!showRemoveButton && (isNew || isWishlisted) && (
           <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-1 pointer-events-none">
             {isNew && (
-              <div className="bg-emerald-500 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">
+              <div className="bg-emerald-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">
                 NEW
               </div>
             )}
@@ -95,7 +95,7 @@ export default function ItemCardNew({
         )}
 
         {showRemoveButton && isNew && (
-          <div className="absolute top-12 right-4 z-20 bg-emerald-500 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow pointer-events-none">
+          <div className="absolute top-12 right-4 z-20 bg-emerald-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow pointer-events-none">
             NEW
           </div>
         )}

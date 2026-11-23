@@ -231,7 +231,7 @@ export default function ChatComposer({
               />
               <span
                 id="message-char-remaining"
-                className="pointer-events-none absolute right-2.5 bottom-2 text-xs text-gray-500 dark:text-gray-400"
+                className="pointer-events-none absolute right-2.5 bottom-2 text-xs text-gray-500 dark:text-gray-300"
               >
                 {CHAT_MAX_LENGTH - draft.length}
               </span>

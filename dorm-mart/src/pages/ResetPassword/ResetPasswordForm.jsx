@@ -34,12 +34,13 @@ function Field({
   placeholder,
   disabled = false,
   maxLength,
+  errorId,
 }) {
   return (
     <div className="mb-6">
       <label
         htmlFor={id}
-        className="mb-2 block text-sm sm:text-base font-semibold text-gray-300"
+        className="mb-2 block text-sm sm:text-base font-semibold text-white"
       >
         {label}
       </label>
@@ -51,6 +52,8 @@ function Field({
         onChange={onChange}
         disabled={disabled}
         maxLength={maxLength}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
         className={`min-h-[44px] w-full rounded-lg border-2 px-4 sm:px-5 py-3 sm:py-3.5 text-base sm:text-lg outline-none focus:ring-4 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg ${
           disabled
             ? "border-gray-400 bg-gray-200 text-gray-500 cursor-not-allowed"
@@ -257,7 +260,7 @@ function ResetPasswordForm() {
                   )}
 
                   {!isTokenValid && !isVerifyingToken && (
-                    <div className="mb-6 p-4 sm:p-5 bg-red-500/30 border-2 border-red-500 rounded-lg">
+                    <div role="alert" className="mb-6 p-4 sm:p-5 bg-red-100 border-2 border-red-400 rounded-lg">
                       <div className="flex items-start">
                         <div className="flex-shrink-0">
                           <svg
@@ -276,7 +279,7 @@ function ResetPasswordForm() {
                           <h3 className="text-sm sm:text-base font-medium text-red-600 mb-1">
                             Reset Link Expired
                           </h3>
-                          <p className="text-sm sm:text-base text-red-600 leading-relaxed">
+                          <p className="text-sm sm:text-base text-red-700 leading-relaxed">
                             {tokenError}
                           </p>
                         </div>
@@ -295,7 +298,7 @@ function ResetPasswordForm() {
                   )}
 
                   {submitError && (
-                    <div className="mb-6 p-4 sm:p-5 bg-red-500/30 border-2 border-red-500 rounded-lg">
+                    <div id="reset-submit-error" role="alert" className="mb-6 p-4 sm:p-5 bg-red-100 border-2 border-red-400 rounded-lg">
                       <div className="flex items-start">
                         <div className="flex-shrink-0">
                           <svg
@@ -311,7 +314,7 @@ function ResetPasswordForm() {
                           </svg>
                         </div>
                         <div className="ml-3 flex-1">
-                          <p className="text-sm sm:text-base text-red-600 leading-relaxed">
+                          <p className="text-sm sm:text-base text-red-700 leading-relaxed">
                             {submitError}
                           </p>
                         </div>
@@ -320,7 +323,7 @@ function ResetPasswordForm() {
                   )}
 
                   {passwordMismatchError && (
-                    <div className="mb-6 p-4 sm:p-5 bg-yellow-100/20 border border-yellow-300/30 rounded-lg">
+                    <div id="reset-mismatch-error" role="alert" className="mb-6 p-4 sm:p-5 bg-yellow-100/20 border border-yellow-300/30 rounded-lg">
                       <div className="flex items-start">
                         <div className="flex-shrink-0">
                           <svg
@@ -352,6 +355,7 @@ function ResetPasswordForm() {
                     placeholder="Enter new password"
                     disabled={!isTokenValid || isVerifyingToken}
                     maxLength={MAX_LEN}
+                    errorId={submitError ? "reset-submit-error" : undefined}
                   />
                   <Field
                     id="confirmPassword"
@@ -361,13 +365,14 @@ function ResetPasswordForm() {
                     placeholder="Re-enter new password"
                     disabled={!isTokenValid || isVerifyingToken}
                     maxLength={MAX_LEN}
+                    errorId={passwordMismatchError ? "reset-mismatch-error" : submitError ? "reset-submit-error" : undefined}
                   />
 
                   <button
                     type="button"
                     onClick={() => runExclusive(handleSubmit)}
                     disabled={isLoading || !isTokenValid || isVerifyingToken}
-                    className="mt-6 min-h-[44px] w-full xl:w-48 bg-sky-500 hover:bg-sky-600 disabled:bg-sky-300 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium disabled:hover:scale-100 text-base sm:text-lg active:scale-95"
+                    className="mt-6 min-h-[44px] w-full xl:w-48 bg-sky-700 hover:bg-sky-800 disabled:bg-sky-300 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium disabled:hover:scale-100 text-base sm:text-lg active:scale-95"
                   >
                     {isLoading
                       ? "Resetting..."

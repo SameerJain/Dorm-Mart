@@ -14,12 +14,12 @@ import { useSubmitLock } from "../../hooks/useSubmitLock";
 
 const MAX_LEN = MAX_PASSWORD_LEN;
 
-function Field({ id, label, type = "password", value, onChange, placeholder, maxLength }) {
+function Field({ id, label, type = "password", value, onChange, placeholder, maxLength, invalid }) {
   return (
     <div className="mb-6">
       <label
         htmlFor={id}
-        className="mb-2 block text-base font-medium text-slate-700"
+        className="mb-2 block text-base font-medium text-slate-700 dark:text-gray-200"
       >
         {label}
       </label>
@@ -30,6 +30,7 @@ function Field({ id, label, type = "password", value, onChange, placeholder, max
         placeholder={placeholder}
         onChange={onChange}
         maxLength={maxLength}
+        aria-invalid={invalid || undefined}
         className="h-11 w-full rounded-xl border border-slate-300 bg-slate-100 px-4 text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:bg-gray-800"
       />
     </div>
@@ -151,6 +152,7 @@ function ChangePasswordPage() {
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
             placeholder="Enter current password"
+            invalid={!!error && !current.trim()}
             maxLength={MAX_LEN}
           />
           <Field
@@ -159,6 +161,7 @@ function ChangePasswordPage() {
             value={nextPw}
             onChange={(e) => setNextPw(e.target.value)}
             placeholder="Enter new password"
+            invalid={!!error && !nextPw.trim()}
             maxLength={MAX_LEN}
           />
           <Field
@@ -167,6 +170,7 @@ function ChangePasswordPage() {
             value={confirmPw}
             onChange={(e) => setConfirmPw(e.target.value)}
             placeholder="Re-enter new password"
+            invalid={!!error && (!confirmPw.trim() || confirmPw !== nextPw)}
             maxLength={MAX_LEN}
           />
 

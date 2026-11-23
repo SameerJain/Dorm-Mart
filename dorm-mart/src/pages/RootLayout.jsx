@@ -27,8 +27,7 @@ function RootLayout() {
   const [faqActiveView, setFaqActiveView] = useState("home");
   const [faqPath, setFaqPath] = useState(null);
 
-  const handleFAQClick = (event) => {
-    event.currentTarget.blur();
+  const handleFAQClick = () => {
     if (location.pathname !== faqPath) {
       setFaqActiveView(getTabForPath(location.pathname));
       setFaqPath(location.pathname);
@@ -125,7 +124,7 @@ function RootLayout() {
               bg-blue-600 text-white
               hover:bg-blue-700
               dark:bg-blue-500 dark:hover:bg-blue-900
-              focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500
+              focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500
               qna-bounce-z
               transition-transform
             "
