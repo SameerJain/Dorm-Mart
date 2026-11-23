@@ -105,6 +105,14 @@ expect_same($ops[4]['sql'], 'ALTER TABLE `t` ADD COLUMN `added` int(11) DEFAULT 
 expect_same($ops[5]['destructive'], true, 'dropping a column is flagged destructive');
 expect_same($ops[6]["sql"], 'ALTER TABLE `t` DROP INDEX `idx_name`, ADD KEY `idx_name` (`name`,`added`)', 'a changed index is replaced in one statement');
 
+$generated = fn(string $storage) => schema_parse_create($ddl([
+    '`id` int(11) NOT NULL', '`g` int(11) GENERATED ALWAYS AS (`id` + 1) ' . $storage, 'UNIQUE KEY `uq_g` (`g`)',
+]));
+$ops = schema_diff_table('t', $generated('STORED'), $generated('VIRTUAL'));
+expect_same(array_column($ops, 'sql'), [
+    'ALTER TABLE `t` DROP INDEX `uq_g`, DROP COLUMN `g`, ADD COLUMN `g` int(11) GENERATED ALWAYS AS (`id` + 1) VIRTUAL AFTER `id`, ADD UNIQUE KEY `uq_g` (`g`)',
+], 'a changed generated column is rebuilt with its index, since MODIFY is refused');
+
 // --- against a scratch database ---
 mysqli_report(MYSQLI_REPORT_OFF);
 $host = getenv('DB_HOST') ?: '127.0.0.1';

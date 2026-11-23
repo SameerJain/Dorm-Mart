@@ -122,7 +122,7 @@ function ForgotPasswordPage() {
                 className="space-y-4 sm:space-y-5 md:space-y-6"
               >
                 <div>
-                  <label htmlFor="forgot-email" className="block text-sm sm:text-base md:text-lg font-semibold text-gray-300 mb-2 sm:mb-2.5">
+                  <label htmlFor="forgot-email" className="block text-sm sm:text-base md:text-lg font-semibold text-white mb-2 sm:mb-2.5">
                     University Email Address
                   </label>
                   <input
@@ -132,11 +132,13 @@ function ForgotPasswordPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     maxLength={255}
                     required
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? "forgot-error" : undefined}
                     className="w-full min-h-[44px] px-4 sm:px-5 py-3 sm:py-3.5 md:py-5 text-base sm:text-lg md:text-xl bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg"
                   />
                 </div>
                 {error && (
-                  <p className="text-sm sm:text-base font-medium text-center text-red-500 px-2 leading-relaxed">
+                  <p id="forgot-error" role="alert" className="text-sm sm:text-base font-medium text-center text-red-700 bg-red-100 border border-red-400 rounded-lg p-3 leading-relaxed">
                     {error}
                   </p>
                 )}
@@ -144,7 +146,7 @@ function ForgotPasswordPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full min-h-[44px] bg-sky-500 hover:bg-sky-600 text-white py-3 sm:py-3.5 md:py-5 px-5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium text-base sm:text-lg md:text-xl active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
+                  className="w-full min-h-[44px] bg-sky-700 hover:bg-sky-800 text-white py-3 sm:py-3.5 md:py-5 px-5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium text-base sm:text-lg md:text-xl active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
                 >
                   {isLoading ? (
                     <svg

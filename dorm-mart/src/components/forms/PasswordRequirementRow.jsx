@@ -3,8 +3,8 @@ export default function PasswordRequirementRow({
   text,
   className = "flex items-center gap-2 text-sm",
   dotClassName = "inline-flex h-2.5 w-2.5 rounded-full",
-  okTextClassName = "text-green-700",
-  missingTextClassName = "text-red-700",
+  okTextClassName = "text-green-700 dark:text-green-400",
+  missingTextClassName = "text-red-700 dark:text-red-400",
 }) {
   return (
     <div className={className}>

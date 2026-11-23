@@ -111,12 +111,12 @@ export default function SellerDashboardStats({ metrics, stats, statsStatus = "re
         </div>
 
         {statsStatus === "loading" && !stats && (
-          <p aria-live="polite" className="mt-3 text-sm text-blue-100">
+          <p aria-live="polite" className="mt-3 text-sm text-white">
             Loading earnings, rating and meetups…
           </p>
         )}
         {statsStatus === "error" && !stats && (
-          <p role="alert" className="mt-3 rounded-lg bg-white/15 px-3 py-2 text-sm text-white">
+          <p role="alert" className="mt-3 rounded-lg bg-blue-800 px-3 py-2 text-sm text-white">
             Couldn't load earnings, rating and meetups. Refresh the page to try again.
           </p>
         )}
@@ -137,8 +137,8 @@ function Metric({ label, value, detail }) {
   return (
     <div className="text-center bg-blue-700/40 rounded-lg p-4">
       <div className="text-3xl font-bold text-white">{value}</div>
-      <div className="text-sm text-blue-100">{label}</div>
-      {detail && <div className="mt-1 text-xs text-blue-200">{detail}</div>}
+      <div className="text-sm text-white">{label}</div>
+      {detail && <div className="mt-1 text-xs text-white">{detail}</div>}
     </div>
   );
 }
@@ -159,7 +159,7 @@ function Stars({ value }) {
 function Insight({ label, value, detail, extra, stars, onClick }) {
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2 text-sm font-medium text-blue-100">
+      <div className="flex items-center justify-between gap-2 text-sm font-medium text-white">
         <span>{label}</span>
         {onClick && (
           <svg className="h-4 w-4 flex-none" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -171,16 +171,16 @@ function Insight({ label, value, detail, extra, stars, onClick }) {
         {value}
         {stars !== undefined && stars !== null && <Stars value={stars} />}
       </div>
-      <div className="mt-1 text-xs text-blue-100">{detail}</div>
+      <div className="mt-1 text-xs text-white">{detail}</div>
       {extra && <div className="mt-0.5 text-xs font-semibold text-amber-200">{extra}</div>}
     </>
   );
-  const shell = "rounded-lg bg-white/10 p-4 text-left ring-1 ring-white/15";
+  const shell = "rounded-lg bg-blue-700/40 p-4 text-left ring-1 ring-white/15";
   return onClick ? (
     <button
       type="button"
       onClick={onClick}
-      className={shell + " w-full transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"}
+      className={shell + " w-full transition-colors hover:bg-blue-800/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"}
     >
       {body}
     </button>

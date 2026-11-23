@@ -54,7 +54,7 @@ function WelcomePage() {
                     <h3 className="text-xs sm:text-sm md:text-base font-semibold text-white mb-1 leading-tight">
                       {feature.title}
                     </h3>
-                    <p className="text-xs sm:text-sm md:text-base text-gray-300 leading-relaxed">
+                    <p className="text-xs sm:text-sm md:text-base text-white leading-relaxed">
                       {feature.description}
                     </p>
                   </div>
@@ -64,14 +64,14 @@ function WelcomePage() {
               <div className="flex flex-col sm:flex-row gap-4 md:gap-5">
                 <button
                   onClick={() => navigate("/login")}
-                  className="flex-1 min-h-[44px] px-5 py-3 sm:py-3.5 md:py-5 bg-sky-500 hover:bg-sky-600 rounded-lg text-white font-semibold text-base sm:text-lg md:text-xl transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-sky-400/30 active:scale-95"
+                  className="flex-1 min-h-[44px] px-5 py-3 sm:py-3.5 md:py-5 bg-sky-700 hover:bg-sky-800 rounded-lg text-white font-semibold text-base sm:text-lg md:text-xl transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-sky-400/30 active:scale-95"
                 >
                   Log In
                 </button>
 
                 <button
                   onClick={() => navigate("/create-account")}
-                  className="flex-1 min-h-[44px] px-5 py-3 sm:py-3.5 md:py-5 bg-teal-400 hover:bg-teal-500 rounded-lg text-white font-semibold text-base sm:text-lg md:text-xl transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-teal-300/30 active:scale-95"
+                  className="flex-1 min-h-[44px] px-5 py-3 sm:py-3.5 md:py-5 bg-teal-700 hover:bg-teal-800 rounded-lg text-white font-semibold text-base sm:text-lg md:text-xl transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-teal-300/30 active:scale-95"
                 >
                   Create Account
                 </button>

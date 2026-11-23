@@ -69,7 +69,7 @@ export default function ChatHeader({
               </span>
             </h2>
           )}
-          <p className="hidden md:block text-xs text-gray-500 dark:text-gray-400 truncate w-full mt-0.5">
+          <p className="hidden md:block text-xs text-gray-600 dark:text-gray-400 truncate w-full mt-0.5">
             Direct message
           </p>
         </div>
@@ -147,7 +147,7 @@ export default function ChatHeader({
                   { state: { returnTo: `/app/chat?conv=${activeConvId}` } },
                 );
               }}
-              className="rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-amber-700 dark:bg-amber-700 dark:hover:bg-amber-600"
+              className="rounded-lg bg-amber-700 px-3 py-1.5 font-medium text-white transition-colors hover:bg-amber-800 dark:bg-amber-700 dark:hover:bg-amber-800"
             >
               Edit / Publish
             </button>

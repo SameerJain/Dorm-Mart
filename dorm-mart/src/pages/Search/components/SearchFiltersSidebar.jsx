@@ -97,7 +97,7 @@ export default function SearchFiltersSidebar({
             categories.map((category) => (
               <label
                 key={category}
-                className={`text-xs inline-flex items-center gap-1 px-2 py-1 rounded-full border cursor-pointer ${
+                className={`text-xs inline-flex items-center gap-1 px-2 py-1 rounded-full border cursor-pointer focus-within:ring-2 focus-within:ring-blue-500 ${
                   selectedCategories.includes(category)
                     ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700"
                     : "bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600"
@@ -105,7 +105,7 @@ export default function SearchFiltersSidebar({
               >
                 <input
                   type="checkbox"
-                  className="hidden"
+                  className="sr-only"
                   checked={selectedCategories.includes(category)}
                   onChange={() => toggleCategory(category)}
                 />
@@ -113,7 +113,7 @@ export default function SearchFiltersSidebar({
               </label>
             ))
           ) : (
-            <span className="text-xs text-gray-400 dark:text-gray-500">
+            <span className="text-xs text-gray-500 dark:text-gray-400">
               Loading…
             </span>
           )}

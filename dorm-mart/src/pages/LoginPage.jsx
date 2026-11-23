@@ -312,7 +312,7 @@ function LoginPage() {
               )}
 
               {error && (
-                <div role="alert" className="mb-4 p-3 sm:p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+                <div id="login-error" role="alert" className="mb-4 p-3 sm:p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
                   <p className="text-sm sm:text-base leading-relaxed">
                     {error}
                   </p>
@@ -335,7 +335,7 @@ function LoginPage() {
                     <p className="mb-4 text-sm sm:text-base text-gray-100">
                       Enter the one-time passcode sent to {verificationEmail}.
                     </p>
-                    <label htmlFor="verification-code" className="block text-sm sm:text-base md:text-lg font-semibold text-gray-300 mb-2 sm:mb-2.5">
+                    <label htmlFor="verification-code" className="block text-sm sm:text-base md:text-lg font-semibold text-white mb-2 sm:mb-2.5">
                       Verification code
                     </label>
                     <input
@@ -371,7 +371,7 @@ function LoginPage() {
                 ) : (
                   <>
                 <div>
-                  <label htmlFor="login-email" className="block text-sm sm:text-base md:text-lg font-semibold text-gray-300 mb-2 sm:mb-2.5">
+                  <label htmlFor="login-email" className="block text-sm sm:text-base md:text-lg font-semibold text-white mb-2 sm:mb-2.5">
                     University Email Address
                   </label>
                   <input
@@ -382,13 +382,15 @@ function LoginPage() {
                     onChange={(e) => setEmail(e.target.value.slice(0, 255))}
                     maxLength={255}
                     required
+                    aria-invalid={error && !email.trim() ? true : undefined}
+                    aria-describedby={error ? "login-error" : undefined}
                     disabled={loading}
                     className="w-full min-h-[44px] px-4 sm:px-5 py-3 sm:py-3.5 md:py-5 rounded-lg border-2 border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="login-password" className="block text-sm sm:text-base md:text-lg font-semibold text-gray-300 mb-2 sm:mb-2.5">
+                  <label htmlFor="login-password" className="block text-sm sm:text-base md:text-lg font-semibold text-white mb-2 sm:mb-2.5">
                     Password
                   </label>
                   <input
@@ -399,6 +401,8 @@ function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     maxLength={64}
                     required
+                    aria-invalid={error && !password.trim() ? true : undefined}
+                    aria-describedby={error ? "login-error" : undefined}
                     disabled={loading}
                     className="w-full min-h-[44px] px-4 sm:px-5 py-3 sm:py-3.5 md:py-5 rounded-lg border-2 border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl disabled:opacity-60 disabled:cursor-not-allowed"
                   />
@@ -422,7 +426,7 @@ function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full min-h-[44px] bg-sky-500 hover:bg-sky-600 disabled:bg-sky-300 disabled:cursor-not-allowed text-white py-3 sm:py-3.5 md:py-5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium disabled:hover:scale-100 text-base sm:text-lg md:text-xl active:scale-95"
+                  className="w-full min-h-[44px] bg-sky-700 hover:bg-sky-800 disabled:bg-sky-300 disabled:cursor-not-allowed text-white py-3 sm:py-3.5 md:py-5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium disabled:hover:scale-100 text-base sm:text-lg md:text-xl active:scale-95"
                 >
                   <span>
                     {loading
