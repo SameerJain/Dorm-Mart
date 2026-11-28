@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useBodyScrollLock } from "../../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../../hooks/useModalFocus";
 import { API_BASE } from "../../../utils/apiConfig";
 import { csrfPostJson } from "../../../utils/apiClient";
 import {
@@ -37,16 +38,9 @@ export default function ReportListingButton({ productId, title }) {
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
+  const panelRef = useRef(null);
   useBodyScrollLock(open);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape" && !submitting) setOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, submitting]);
+  useModalFocus(panelRef, { active: open, onClose: close, dismissible: !submitting });
 
   const needsDetails = reason === "other" && details.trim() === "";
   const canSubmit = reason !== "" && !needsDetails && !submitting;
@@ -99,7 +93,7 @@ export default function ReportListingButton({ productId, title }) {
           role="presentation"
           onClick={(event) => event.target === event.currentTarget && close()}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby="report-listing-title" className="min-w-0 w-full max-w-md max-h-[90dvh] overflow-x-hidden overflow-y-auto overscroll-contain bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700">
+          <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="report-listing-title" className="min-w-0 w-full max-w-md max-h-[90dvh] overflow-x-hidden overflow-y-auto overscroll-contain bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700">
             {submitted ? (
               <div className="px-6 py-6">
                 <h2 id="report-listing-title" className="text-xl font-bold text-gray-900 dark:text-gray-100">

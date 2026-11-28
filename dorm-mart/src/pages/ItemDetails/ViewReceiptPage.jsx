@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { formatCurrency } from "../../utils/formatters";
 import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../hooks/useModalFocus";
 import ItemDetailHeader from "./components/ItemDetailHeader";
 import ItemFactsPanel from "./components/ItemFactsPanel";
 import ProductImageGallery from "./components/ProductImageGallery";
@@ -33,6 +34,8 @@ export default function ViewReceipt() {
     useReceiptDetail(productId);
 
   useBodyScrollLock(refundOpen);
+  const refundPanelRef = useRef(null);
+  useModalFocus(refundPanelRef, { active: refundOpen, onClose: () => setRefundOpen(false), dismissible: !refunding });
 
   const isSellerViewingOwnProduct =
     myId &&
@@ -108,13 +111,13 @@ export default function ViewReceipt() {
 
       <div className="w-full px-2 md:px-4 py-4">
         {loading ? (
-          <p className="text-center text-sm text-gray-400 dark:text-gray-500">
+          <p className="text-center text-sm text-gray-500 dark:text-gray-400">
             Loading receipt...
           </p>
         ) : error ? (
           <ReceiptError error={error} />
         ) : !normalized ? (
-          <p className="text-center text-sm text-gray-400 dark:text-gray-500">
+          <p className="text-center text-sm text-gray-500 dark:text-gray-400">
             No product found.
           </p>
         ) : (
@@ -208,7 +211,7 @@ export default function ViewReceipt() {
         )}
       </div>
       {refundOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="refund-title">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" ref={refundPanelRef} role="dialog" aria-modal="true" aria-labelledby="refund-title">
           <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-800">
             <h2 id="refund-title" className="text-xl font-bold text-gray-900 dark:text-gray-100">Issue a Full Refund</h2>
             <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">{isMock ? "This records a demo refund. No real money will move." : "Stripe will return the full buyer payment. Stripe’s original processing fee may not be returned and remains your responsibility."}</p>

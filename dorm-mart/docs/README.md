@@ -19,4 +19,6 @@ Supplementary Dorm Mart documents; none of these are required to run the applica
 | [AGENT_WORKFLOWS.md](AGENT_WORKFLOWS.md) | Agent working preferences and review/debug/test conventions for this repo |
 | [TEAM_CONTRIBUTIONS.md](TEAM_CONTRIBUTIONS.md) | Who built what, with Scrum board history through December 2025 |
 
+The GitHub wiki pages (user guide and developer onboarding) are kept in [`wiki/`](../../wiki/Home.md) at the repository root; copy them into the wiki repository to publish.
+
 For installation and deployment instructions, see the repository's [`README.project_setup.md`](../../README.project_setup.md). For a project overview, see the [main README](../../README.md).

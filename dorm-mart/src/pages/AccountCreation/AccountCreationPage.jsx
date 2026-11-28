@@ -13,6 +13,7 @@ import {
   getAccountRequestRateLimit,
   submitAccountRequest,
 } from "./accountCreationRequest";
+import { ArrowRightIcon } from "../../components/Icons";
 
 const MAX_GRADUATION_YEARS_AHEAD = 6;
 const MONTH_NAMES = [
@@ -37,11 +38,13 @@ function isValidGraduationMonth(month, year, currentYear, currentMonth, maxYear)
   return year > currentYear && year < maxYear;
 }
 
-function FieldError({ children, className = "" }) {
+function FieldError({ id, children, className = "" }) {
   if (!children) return null;
   return (
     <p
-      className={`mt-0.5 text-[11px] font-medium leading-tight text-red-500 sm:text-xs ${className}`.trim()}
+      id={id}
+      role="alert"
+      className={`mt-1 inline-block rounded bg-red-100 px-2 py-0.5 text-[11px] font-medium leading-tight text-red-700 sm:text-xs ${className}`.trim()}
     >
       {children}
     </p>
@@ -63,6 +66,8 @@ function CreateAccountPage() {
     },
   );
   const [errors, setErrors] = useState({});
+  const errorProps = (name) =>
+    errors[name] ? { "aria-invalid": true, "aria-describedby": `create-${name}-error` } : {};
   const [loading, setLoading] = useState(false);
   const [showNotice, setShowNotice] = useState(false);
   const noticeRef = useRef(null);
@@ -293,11 +298,12 @@ function CreateAccountPage() {
                 }
               >
                 <div>
-                  <label htmlFor="create-first-name" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-gray-200 mb-2 sm:mb-2.5 md:mb-2">
+                  <label htmlFor="create-first-name" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2">
                     First Name
                   </label>
                   <input
                     id="create-first-name"
+                    {...errorProps("firstName")}
                     type="text"
                     name="firstName"
                     value={formData.firstName}
@@ -305,15 +311,16 @@ function CreateAccountPage() {
                     maxLength={30}
                     className="w-full min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base"
                   />
-                  <FieldError>{errors.firstName}</FieldError>
+                  <FieldError id="create-firstName-error">{errors.firstName}</FieldError>
                 </div>
 
                 <div>
-                  <label htmlFor="create-last-name" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-gray-200 mb-2 sm:mb-2.5 md:mb-2">
+                  <label htmlFor="create-last-name" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2">
                     Last Name
                   </label>
                   <input
                     id="create-last-name"
+                    {...errorProps("lastName")}
                     type="text"
                     name="lastName"
                     value={formData.lastName}
@@ -321,16 +328,17 @@ function CreateAccountPage() {
                     maxLength={30}
                     className="w-full min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base"
                   />
-                  <FieldError>{errors.lastName}</FieldError>
+                  <FieldError id="create-lastName-error">{errors.lastName}</FieldError>
                 </div>
 
                 <div>
-                  <p id="create-grad-label" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-gray-200 mb-2 sm:mb-2.5 md:mb-2">
+                  <p id="create-grad-label" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2">
                     Graduation Date (Month / Year)
                   </p>
                   <div role="group" aria-labelledby="create-grad-label" className="flex gap-3 sm:gap-4 md:gap-3">
                     <select
                       aria-label="Graduation month"
+                      {...errorProps("gradDate")}
                       name="gradMonth"
                       value={formData.gradMonth}
                       onChange={handleChange}
@@ -345,6 +353,7 @@ function CreateAccountPage() {
                     </select>
                     <select
                       aria-label="Graduation year"
+                      {...errorProps("gradDate")}
                       name="gradYear"
                       value={formData.gradYear}
                       onChange={handleChange}
@@ -358,15 +367,16 @@ function CreateAccountPage() {
                       ))}
                     </select>
                   </div>
-                  <FieldError>{errors.gradDate}</FieldError>
+                  <FieldError id="create-gradDate-error">{errors.gradDate}</FieldError>
                 </div>
 
                 <div>
-                  <label htmlFor="create-email" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-gray-200 mb-2 sm:mb-2.5 md:mb-2">
+                  <label htmlFor="create-email" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2">
                     University Email Address
                   </label>
                   <input
                     id="create-email"
+                    {...errorProps("email")}
                     type="email"
                     name="email"
                     value={formData.email}
@@ -374,7 +384,7 @@ function CreateAccountPage() {
                     maxLength={255}
                     className="w-full min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base"
                   />
-                  <FieldError>{errors.email}</FieldError>
+                  <FieldError id="create-email-error">{errors.email}</FieldError>
                 </div>
 
                 <div className="space-y-3 sm:space-y-4 md:space-y-3 lg:space-y-2.5">
@@ -382,6 +392,7 @@ function CreateAccountPage() {
                     <input
                       type="checkbox"
                       name="terms"
+                      {...errorProps("terms")}
                       checked={formData.terms}
                       onChange={handleChange}
                       className="mt-1 mr-3 h-5 w-5 sm:h-6 sm:w-6 md:h-6 md:w-6 lg:h-5 lg:w-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 flex-shrink-0"
@@ -417,7 +428,7 @@ function CreateAccountPage() {
                       </button>
                     </span>
                   </label>
-                  <FieldError className="ml-8">{errors.terms}</FieldError>
+                  <FieldError id="create-terms-error" className="ml-8">{errors.terms}</FieldError>
 
                   <label className="flex items-start text-gray-100 min-h-[44px] py-2">
                     <input
@@ -441,7 +452,7 @@ function CreateAccountPage() {
                   type="submit"
                   disabled={loading || rateLimited}
                   className={`w-full min-h-[44px] text-white py-3 sm:py-3.5 md:py-5 lg:py-3 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 font-medium text-base sm:text-lg md:text-xl lg:text-base active:scale-95
-                    ${loading || rateLimited ? "bg-sky-300 cursor-not-allowed" : "bg-sky-500 hover:bg-sky-600 hover:scale-105 hover:shadow-lg"}
+                    ${loading || rateLimited ? "bg-sky-300 cursor-not-allowed" : "bg-sky-700 hover:bg-sky-800 hover:scale-105 hover:shadow-lg"}
                   `}
                 >
                   <span>
@@ -452,17 +463,7 @@ function CreateAccountPage() {
                         : "Confirm"}
                   </span>
                   {!loading && !rateLimited && (
-                    <svg
-                      className="w-5 h-5"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
+                    <ArrowRightIcon className="w-5 h-5" />
                   )}
                 </button>
               </form>
@@ -512,7 +513,7 @@ function CreateAccountPage() {
                     setShowNotice(false);
                     navigate("/login");
                   }}
-                  className="min-h-[44px] px-6 py-3 sm:py-3.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white transition-colors font-medium text-base sm:text-lg active:scale-95"
+                  className="min-h-[44px] px-6 py-3 sm:py-3.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white transition-colors font-medium text-base sm:text-lg active:scale-95"
                 >
                   Go to Login
                 </button>

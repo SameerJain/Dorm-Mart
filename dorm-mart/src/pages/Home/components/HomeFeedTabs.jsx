@@ -34,7 +34,7 @@ export default function HomeFeedTabs({
         <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-sm px-4 py-4 flex flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="uppercase text-xs md:text-sm text-gray-400 dark:text-gray-500 tracking-[0.35em] mb-1">
+              <p className="uppercase text-xs md:text-sm text-gray-500 dark:text-gray-400 tracking-[0.35em] mb-1">
                 personalized feed
               </p>
               <h2 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-gray-100">

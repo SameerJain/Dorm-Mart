@@ -165,6 +165,7 @@ function StarRating({ rating = 0, size = 28, label }) {
     <div className="flex items-center gap-1 sm:gap-2">
       <div
         className="flex items-center gap-0.5 sm:gap-1"
+        role="img"
         aria-label={label || `Rating: ${normalized} out of 5`}
       >
         {stars}
@@ -610,7 +611,7 @@ function MyProfilePage() {
                     </p>
                   </div>
                 </div>
-                <div className="mt-4 flex flex-col items-center gap-1 text-center text-xs sm:text-sm text-slate-500 sm:items-start sm:text-left">
+                <div className="mt-4 flex flex-col items-center gap-1 text-center text-xs sm:text-sm text-slate-500 dark:text-gray-400 sm:items-start sm:text-left">
                   <StarRating
                     rating={ratingValue}
                     size={20}
@@ -710,7 +711,7 @@ function MyProfilePage() {
                       placeholder="Add a short description about yourself and what you sell."
                       className="mt-2 h-28 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-700 focus:border-blue-400 focus:ring-2 focus:ring-blue-200"
                     />
-                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500 dark:text-gray-400">
                       <span>200 characters max</span>
                       <span>{bioRemaining}/200</span>
                     </div>

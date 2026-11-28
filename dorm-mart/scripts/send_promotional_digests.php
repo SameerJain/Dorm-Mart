@@ -77,7 +77,7 @@ while ($user = $users->fetch_assoc()) {
     $items = [];
     while ($item = $result->fetch_assoc()) {
         $photo = inventory_first_photo($item['photos'] ?? null);
-        // External photo URLs (some seed data) are used as-is; uploaded ones go
+        // External photo URLs (some fixture rows) are used as-is; uploaded ones go
         // through the media endpoint. basename() on an external URL broke it.
         $imageUrl = null;
         if ($photo && preg_match('#^https?://#i', (string)$photo)) {

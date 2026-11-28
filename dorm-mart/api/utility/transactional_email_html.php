@@ -141,7 +141,7 @@ function dm_transactional_two_factor_code_package(string $firstName, string $cod
     return [
         'subject' => $subject,
         'html' => dm_transactional_shell($subject, 'Your sign-in verification code expires in 10 minutes.', $inner),
-        'text' => "Hi {$name},\n\nYour Dorm Mart verification code is: {$code}\n\nThis code expires in 10 minutes and can only be used once.\n\nIf you did not try to log in, change your password immediately.",
+        'text' => "Hi {$name},\n\nYour Dorm Mart verification code is: {$code}\n\nThis code expires in 10 minutes and can only be used once.\n\nIf you did not try to log in, change your password immediately.\n\n(This is an automated message; do not reply. Support: " . dm_support_email() . ")",
     ];
 }
 
@@ -160,7 +160,7 @@ function dm_transactional_two_factor_enabled_package(string $firstName): array
     return [
         'subject' => $subject,
         'html' => dm_transactional_shell($subject, 'Email verification is now enabled for your account.', $inner),
-        'text' => "Hi {$name},\n\nTwo-Factor Authentication was enabled successfully on your Dorm Mart account. Future logins will require a one-time code sent to this email address.\n\nIf you did not make this change, reset your password and contact support.",
+        'text' => "Hi {$name},\n\nTwo-Factor Authentication was enabled successfully on your Dorm Mart account. Future logins will require a one-time code sent to this email address.\n\nIf you did not make this change, reset your password and contact support.\n\n(This is an automated message; do not reply. Support: " . dm_support_email() . ")",
     ];
 }
 

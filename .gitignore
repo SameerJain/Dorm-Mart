@@ -98,6 +98,22 @@ ehthumbs.db
 Thumbs.db
 Desktop.ini
 
+# User-uploaded images (seed images in dorm-mart/images stay tracked)
+dorm-mart/images/img_u*
+dorm-mart/images/profile_*
+
+# PHP tool caches and logs
+.phpunit.result.cache
+.phpunit.cache/
+.php-cs-fixer.cache
+*.log
+
+# Local security audit notes (don't publish open findings in a public repo)
+SECURITY_AUDIT.md
+
+# Stray files from tools writing Windows temp paths as file names
+*AppDataLocalTemp*
+
 # Test / debug artifacts
 body.json
 cookies.txt

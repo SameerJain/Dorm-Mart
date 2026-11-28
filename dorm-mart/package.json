@@ -30,11 +30,12 @@
     "build-cattle-mac": "env-cmd -f .env.cattle bash -c 'echo Building prod && vite build'",
     "build-cattle-win": "env-cmd -f .env.cattle vite build",
     "test": "jest --runInBand",
-    "test:backend": "php api/tests/adversarial_validation_test.php && php api/tests/login_location_test.php && php api/tests/promotional_digest_test.php && php api/tests/helpers_unit_test.php && php api/tests/profanity_test.php && php api/tests/schedule_proposal_test.php && php api/tests/schema_sync_test.php && php api/tests/database_migrations_test.php && php api/tests/browser_push_crypto_test.php",
-    "test:backend:integration": "php api/tests/purchase_lifecycle_test.php && php api/tests/card_acceptance_test.php && php api/tests/mock_payment_test.php && php api/tests/recent_searches_test.php && php api/tests/browser_push_test.php && php api/tests/input_fuzz_test.php",
+    "test:backend": "php api/tests/adversarial_validation_test.php && php api/tests/login_location_test.php && php api/tests/promotional_digest_test.php && php api/tests/helpers_unit_test.php && php api/tests/profanity_test.php && php api/tests/schedule_proposal_test.php && php api/tests/schema_sync_test.php && php api/tests/browser_push_crypto_test.php",
+    "test:backend:integration": "php api/tests/schema_sync_test.php && php api/tests/database_migrations_test.php && php api/tests/purchase_lifecycle_test.php && php api/tests/card_acceptance_test.php && php api/tests/mock_payment_test.php && php api/tests/recent_searches_test.php && php api/tests/browser_push_test.php && php api/tests/input_fuzz_test.php",
     "test:mutation": "stryker run",
     "lint:php": "node scripts/php-lint.js",
     "lint:js": "eslint src --ext .js,.jsx --ignore-pattern \"src/__tests__/**\" --max-warnings 0",
+    "format": "eslint src --ext .js,.jsx --fix --ignore-pattern \"src/__tests__/**\"",
     "lint": "npm run lint:js",
     "lint:phpstan": "phpstan analyse --no-progress --memory-limit=1G",
     "lint:a11y": "eslint --no-eslintrc -c .eslintrc.a11y.json --ext .js,.jsx src --ignore-pattern \"src/__tests__/**\"",
@@ -83,6 +84,25 @@
     "postcss": "^8.5.28",
     "vite": "^8.3.7",
     "whatwg-fetch": "^3.6.20"
+  },
+  "overrides": {
+    "qs": "^6.17.1",
+    "@stryker-mutator/core": {
+      "minimatch": "^11.0.9"
+    },
+    "test-exclude": {
+      "glob": "^14.0.2",
+      "minimatch": "^11.0.9"
+    },
+    "@jest/reporters": {
+      "glob": "^14.0.2"
+    },
+    "jest-config": {
+      "glob": "^14.0.2"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.2"
+    }
   },
   "jest": {
     "globalSetup": "<rootDir>/scripts/jest-global-setup.js",

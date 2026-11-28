@@ -91,7 +91,7 @@ export default function ViewProduct() {
 
       <div className="w-full px-2 md:px-4 py-4">
         {loading ? (
-          <p className="text-center text-sm text-gray-400 dark:text-gray-500">
+          <p className="text-center text-sm text-gray-500 dark:text-gray-400">
             Loading product...
           </p>
         ) : error ? (
@@ -99,7 +99,7 @@ export default function ViewProduct() {
             Couldn't load product.
           </p>
         ) : !normalized ? (
-          <p className="text-center text-sm text-gray-400 dark:text-gray-500">
+          <p className="text-center text-sm text-gray-500 dark:text-gray-400">
             No product found.
           </p>
         ) : (

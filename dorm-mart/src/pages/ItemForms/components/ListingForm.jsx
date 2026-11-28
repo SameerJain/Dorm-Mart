@@ -25,9 +25,9 @@ function Required() {
   return <span className="text-red-500">*</span>;
 }
 
-function FieldError({ error, className = "" }) {
+function FieldError({ id, error, className = "" }) {
   return error ? (
-    <p className={`mt-1 text-sm text-red-600 dark:text-red-400 ${className}`}>
+    <p id={id} className={`mt-1 text-sm text-red-600 dark:text-red-400 ${className}`}>
       {error}
     </p>
   ) : null;
@@ -141,7 +141,7 @@ export default function ListingForm({
           const showSpecificErrors = errorCount <= 2;
 
           return (
-            <div className="mb-6 rounded-lg border-2 border-red-500 dark:border-red-600 bg-red-50 dark:bg-red-950/20 p-4">
+            <div role="alert" className="mb-6 rounded-lg border-2 border-red-500 dark:border-red-600 bg-red-50 dark:bg-red-950/20 p-4">
               <div className="flex items-start gap-3">
                 <svg
                   className="w-6 h-6 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
@@ -200,7 +200,7 @@ export default function ListingForm({
                 onChange={(e) =>
                   handleInputChange("title", e.target.value, setTitle)
                 }
-                aria-invalid={Boolean(errors.title)}
+                aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? "listing-title-error" : undefined}
                 className={inputClass(errors.title)}
                 placeholder="Enter a descriptive title for your item"
                 maxLength={LIMITS.title}
@@ -209,11 +209,11 @@ export default function ListingForm({
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   Be specific and descriptive to attract buyers.
                 </p>
-                <p className="text-sm text-gray-400 dark:text-gray-500">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
                   {title.length}/{LIMITS.title}
                 </p>
               </div>
-              <FieldError error={errors.title} />
+              <FieldError id="listing-title-error" error={errors.title} />
             </div>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
@@ -228,7 +228,7 @@ export default function ListingForm({
                     setCondition(e.target.value);
                     clearError("condition");
                   }}
-                  aria-invalid={Boolean(errors.condition)}
+                  aria-invalid={Boolean(errors.condition)} aria-describedby={errors.condition ? "listing-condition-error" : undefined}
                   className={inputClass(errors.condition)}
                 >
                   <option value="" disabled>
@@ -240,7 +240,7 @@ export default function ListingForm({
                   <option>Fair</option>
                   <option>For Parts</option>
                 </select>
-                <FieldError error={errors.condition} />
+                <FieldError id="listing-condition-error" error={errors.condition} />
               </div>
 
               <div>
@@ -270,7 +270,7 @@ export default function ListingForm({
                       setCategories([...categories, selected]);
                       clearError("categories");
                     }}
-                    aria-invalid={Boolean(errors.categories)}
+                    aria-invalid={Boolean(errors.categories)} aria-describedby={errors.categories ? "listing-categories-error" : undefined}
                     className={`w-full rounded-lg border px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500 ${
                       categories.length >= CATEGORIES_MAX
                         ? "opacity-50 cursor-not-allowed bg-gray-100 dark:bg-gray-800"
@@ -318,12 +318,12 @@ export default function ListingForm({
                     <p className="text-sm text-gray-500 dark:text-gray-400">
                       Select up to {CATEGORIES_MAX}.
                     </p>
-                    <p className="text-sm text-gray-400 dark:text-gray-500">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       {categories.length}/{CATEGORIES_MAX}
                     </p>
                   </div>
                 </div>
-                <FieldError error={errors.categories} />
+                <FieldError id="listing-categories-error" error={errors.categories} />
               </div>
             </div>
 
@@ -342,17 +342,17 @@ export default function ListingForm({
                   )
                 }
                 rows={6}
-                aria-invalid={Boolean(errors.description)}
+                aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "listing-description-error" : undefined}
                 className={inputClass(errors.description, "resize-none")}
                 placeholder="Describe the item: condition, usage, and history."
                 maxLength={LIMITS.description}
               />
               <div className="flex justify-end items-center mt-2">
-                <p className="text-sm text-gray-400 dark:text-gray-500">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
                   {description.length}/{LIMITS.description}
                 </p>
               </div>
-              <FieldError error={errors.description} />
+              <FieldError id="listing-description-error" error={errors.description} />
             </div>
           </Section>
 
@@ -371,7 +371,7 @@ export default function ListingForm({
                   setItemLocation(e.target.value);
                   clearError("itemLocation");
                 }}
-                aria-invalid={Boolean(errors.itemLocation)}
+                aria-invalid={Boolean(errors.itemLocation)} aria-describedby={errors.itemLocation ? "listing-itemLocation-error" : undefined}
                 className={inputClass(errors.itemLocation)}
               >
                 <option value="" disabled>
@@ -385,7 +385,7 @@ export default function ListingForm({
                   ),
                 )}
               </select>
-              <FieldError error={errors.itemLocation} />
+              <FieldError id="listing-itemLocation-error" error={errors.itemLocation} />
             </div>
           </Section>
 
@@ -414,12 +414,12 @@ export default function ListingForm({
                     // Only convert to number when needed (validation/submission)
                     handleInputChange("price", value, setPrice);
                   }}
-                  aria-invalid={Boolean(errors.price)}
+                  aria-invalid={Boolean(errors.price)} aria-describedby={errors.price ? "listing-price-error" : undefined}
                   className={`w-full rounded-lg border py-3 pl-8 pr-4 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500 ${errorBorder(errors.price)}`}
                   placeholder="0.00"
                 />
               </div>
-              <FieldError error={errors.price} />
+              <FieldError id="listing-price-error" error={errors.price} />
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -478,7 +478,7 @@ export default function ListingForm({
                   : Array.from({ length: 6 }).map((_, i) => (
                       <div
                         key={i}
-                        className="h-24 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center text-gray-400 text-sm"
+                        className="h-24 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center text-gray-600 dark:text-gray-400 text-sm"
                       >
                         No media
                       </div>
@@ -508,7 +508,7 @@ export default function ListingForm({
                 disabled={images.length >= LIMITS.images}
                 className={`w-full py-4 px-6 border-2 border-dashed rounded-lg font-medium transition-colors ${
                   images.length >= LIMITS.images
-                    ? "border-gray-300 dark:border-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50"
+                    ? "border-gray-300 dark:border-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed opacity-50"
                     : errors.images
                       ? "border-red-500 dark:border-red-600 text-red-600 dark:text-red-400 hover:border-red-600 dark:hover:border-red-500"
                       : "border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-200 hover:border-blue-500 hover:text-blue-600"

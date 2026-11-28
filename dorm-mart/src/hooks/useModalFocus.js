@@ -47,9 +47,20 @@ export function useModalFocus(panelRef, { active = true, onClose, dismissible = 
       }
     }
 
+    // Tab order can still slip past the edges (e.g. an unchecked radio group is
+    // entered at its last radio), so pull focus back if it lands outside every
+    // open modal. Stacked modals are left alone.
+    function onFocusIn(event) {
+      if (panel && !panel.contains(event.target) && !event.target.closest?.('[aria-modal="true"]')) {
+        (panel.querySelector(FOCUSABLE) || panel).focus();
+      }
+    }
+
     document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("focusin", onFocusIn);
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("focusin", onFocusIn);
       if (previouslyFocused && typeof previouslyFocused.focus === "function") {
         previouslyFocused.focus();
       }

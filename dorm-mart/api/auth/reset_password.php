@@ -5,6 +5,7 @@ require_once __DIR__ . '/../helpers/api_bootstrap.php';
 init_json_endpoint('POST');
 
 require_once __DIR__ . '/../database/db_connect.php';
+require_once __DIR__ . '/auth_handle.php';
 require_once __DIR__ . '/../helpers/request.php';
 require_once __DIR__ . '/device_history.php';
 
@@ -19,6 +20,17 @@ $uid = request_int($data, 'uid');
 
 if (!preg_match('/^[a-f0-9]{64}$/D', $token) || $newPassword === '' || $uid <= 0) {
     json_response(['success' => false, 'error' => 'Token, user ID, and new password are required'], 400);
+}
+
+$resetIpLimit = consume_password_reset_attempt();
+if (!empty($resetIpLimit['unavailable'])) {
+    json_response(['success' => false, 'error' => 'Service temporarily unavailable. Please try again shortly.'], 503);
+}
+if ($resetIpLimit['blocked']) {
+    json_response([
+        'success' => false,
+        'error' => rate_limit_retry_message('Too many reset requests.', (int)$resetIpLimit['retry_after_seconds']),
+    ], 429);
 }
 
 $MAX_LEN = 64;
@@ -46,9 +58,6 @@ try {
           AND reset_token_expires > UTC_TIMESTAMP()
         LIMIT 1
     ');
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare token lookup');
-    }
     $stmt->bind_param('i', $uid);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -97,6 +106,7 @@ try {
         json_response(['success' => false, 'error' => 'Invalid or expired reset token']);
     }
 
+    revoke_all_remember_tokens((int)$userId);
     mark_all_login_devices_signed_out((int)$userId);
 
     json_response([
