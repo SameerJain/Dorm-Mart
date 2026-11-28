@@ -129,6 +129,7 @@ export const legalDocuments = {
           "Session and security cookies keep you signed in and block cross-site request forgery. These are required, and the site won't work without them.",
           "Local storage holds small preferences, like whether you're in dark mode.",
           "We don't run third-party advertising or tracking cookies. There are none to opt out of.",
+          "Cloudflare Web Analytics counts page views and which site sent you here. It sets no cookies and doesn't follow you to other sites.",
         ],
         after: [
           "Some browsers send a “Do Not Track” signal. There's no agreed standard for honoring it, so we don't act on it specifically, but we also don't do the cross-site tracking it was invented to stop.",
