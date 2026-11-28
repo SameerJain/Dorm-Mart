@@ -108,9 +108,9 @@ foreach (explode(';', security_csp_header()) as $directive) {
     $parts = preg_split('/\s+/', trim($directive));
     $directives[array_shift($parts)] = $parts;
 }
-foreach (['script-src' => ['https://js.stripe.com', 'https://*.js.stripe.com'],
+foreach (['script-src' => ['https://static.cloudflareinsights.com', 'https://js.stripe.com', 'https://*.js.stripe.com'],
           'frame-src' => ['https://js.stripe.com', 'https://*.js.stripe.com', 'https://hooks.stripe.com', 'https://link.com', 'https://*.link.com'],
-          'connect-src' => ['https://api.stripe.com', 'https://link.com', 'https://*.link.com']] as $directive => $origins) {
+          'connect-src' => ['https://cloudflareinsights.com', 'https://api.stripe.com', 'https://link.com', 'https://*.link.com']] as $directive => $origins) {
     foreach ($origins as $origin) {
         expect_same(in_array($origin, $directives[$directive] ?? [], true), true, "$directive permits $origin");
     }
