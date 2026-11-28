@@ -35,7 +35,8 @@ The frontend is built by Vite (`vite.config.mjs`). The variable names are the on
 - `GMAIL_USERNAME`, `GMAIL_PASSWORD`, `RESEND_API_KEY`, `MAIL_FROM_*`, `SUPPORT_EMAIL`, `SMTP_*`: mail settings. SMTP certificates are verified by default; set `SMTP_ALLOW_SELF_SIGNED=true` only for a trusted local development mail server using a self-signed certificate.
 - `DATA_UPLOADS_DIR`: upload storage root. The app derives `images/` and `media/` below this path. On Railway, point it at a mounted volume; when it is unset there, the API logs a warning because uploads would be lost on the next deploy.
 - `PROMO_UNSUBSCRIBE_SECRET`: long random string used to sign one-click unsubscribe links (`api/email/unsubscribe.php`) in promotional digests and their `List-Unsubscribe` header. Without it, digests still send but only link to User Preferences.
-- `TRUSTED_PROXY_IPS`: comma-separated immediate proxy IP addresses or IPv4/IPv6 CIDRs. Blank (the default) ignores forwarding headers. Configure this on a proxy deployment before release so rate limits and HTTPS detection use the real client rather than the ingress address. Only allow ingress peers that append/overwrite `X-Forwarded-For` and overwrite `X-Forwarded-Proto`; do not allow all private networks or all addresses. Railway ingress ranges must be confirmed for the deployment, rather than inferred from a client-supplied header. Direct local PHP needs no setting.
+- `TRUSTED_PROXY_IPS`: comma-separated immediate proxy IP addresses or IPv4/IPv6 CIDRs. Blank (the default) ignores forwarding headers. Configure this on a proxy deployment before release so rate limits and HTTPS detection use the real client rather than the ingress address. Only allow ingress peers that append/overwrite `X-Forwarded-For` and overwrite `X-Forwarded-Proto`; do not allow all private networks or all addresses. Direct local PHP needs no setting.
+  - **Railway production requires** `TRUSTED_PROXY_IPS=100.64.0.0/10,::ffff:100.64.0.0/106`. Railway's edge connects to Apache from `100.64.0.x`, and because Apache listens on IPv6 those peers can appear as IPv4-mapped addresses, so both forms are listed. If this is unset, the API never sees HTTPS and redirects every call to itself (`ERR_TOO_MANY_REDIRECTS`, login shows "Failed to fetch") while the home page still loads. Set it on every new Railway environment or web service before its first deploy. To re-check the range, run `railway ssh --service dorm-mart` and read the peer addresses on port 8080 in `/proc/net/tcp6` while requests are coming in; never infer it from a client-supplied header.
 - `TRUST_PROXY_GEO_HEADERS`: requires a peer allowed by `TRUSTED_PROXY_IPS`; set to `true` only behind a proxy that overwrites Cloudflare/Vercel geo headers (`CF-IPCity`, `X-Vercel-IP-City`, ...). Off by default, because on Railway those headers come straight from the client; login locations then come from the IP lookup instead.
 
 ## Stripe payments
@@ -62,6 +63,17 @@ using either payment flow so the database accepts the mock payment mode.
 
 Live payments require an HTTPS `FRONTEND_BASE_URL`. Never commit real Stripe keys or
 webhook secrets to the repository.
+
+## Support email
+
+`SUPPORT_EMAIL` is the public contact address shown to users: report-resolution
+notifications append "contact `<SUPPORT_EMAIL>`", and transactional emails print
+"Support: `<SUPPORT_EMAIL>`" in the footer. It defaults to `MAIL_REPLY_TO`, so
+setting only the reply-to is enough for a working address. Automated mail is
+no-reply; the address only receives mail if the mailbox behind it exists. The
+mailbox itself and its credentials live outside the repo: before closing the
+support card, confirm the mailbox exists, mail to it is read by the team, and
+the owner is recorded on the card.
 
 ## Browser push
 

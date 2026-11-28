@@ -10,11 +10,14 @@ import TypingIndicatorMessage from "./TypingIndicatorMessage";
 import PaymentSystemMessageCard from "./PaymentSystemMessageCard";
 import { API_BASE } from "../../../utils/apiConfig";
 import { isVideoMediaUrl } from "../../../utils/imageFallback";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { useBodyScrollLock } from "../../../hooks/useBodyScrollLock";
 import { withFirstFrame } from "../../../utils/videoSrc";
 import { CHAT_MAX_LENGTH, chatCharCount } from "../utils/chatConstants";
 import { formatDateTime } from "../../../utils/formatters";
 import useMessageActionState from "../hooks/useMessageActionState";
+import { WarningIcon } from "../../../components/Icons";
 
 function DeletedMessage({ mine }) {
   return (
@@ -180,6 +183,40 @@ function TextMessage({ message, canEdit, onEdit, canDelete, onDelete }) {
   );
 }
 
+// Full-screen photo view sized to the screen, so phones don't need pinch-zoom.
+function ImageViewer({ src, onClose }) {
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-2"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Chat photo"
+      onClick={onClose}
+    >
+      <img src={src} alt="Chat attachment, full size" className="max-h-[100dvh] max-w-full object-contain" />
+      <button
+        type="button"
+        onClick={onClose}
+        autoFocus
+        aria-label="Close"
+        className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white focus:outline-none focus:ring-2 focus:ring-white"
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
 function MediaMessage({ message, canDelete, onDelete }) {
   const mine = message.sender === "me";
   const { reportAction, deleteAction, status, statusIsError, modal } = useMessageActionState(
@@ -189,6 +226,7 @@ function MediaMessage({ message, canDelete, onDelete }) {
   const mediaSrc = `${API_BASE}/chat/serve_chat_image.php?message_id=${message.message_id}`;
   const dlSrc = `${mediaSrc}&download=1`;
   const isVideo = isVideoMediaUrl(message.image_url);
+  const [viewing, setViewing] = useState(false);
 
   const actions = [
     { key: "download", label: isVideo ? "Download video" : "Download image", icon: "download", quick: true, onSelect: () => triggerDownload(dlSrc) },
@@ -214,14 +252,14 @@ function MediaMessage({ message, canDelete, onDelete }) {
             className={"max-h-72 w-full rounded-lg object-contain " + (mine ? "bg-white/10" : "bg-black/5")}
           />
         ) : (
-          <a href={mediaSrc} target="_blank" rel="noopener noreferrer" className="block" title="Chat Image - Click to view full size">
+          <button type="button" onClick={() => setViewing(true)} className="block w-full" aria-label="View full size">
             <img
               src={mediaSrc}
               alt="Chat attachment"
               className={"max-h-72 w-full object-contain rounded-lg " + (mine ? "bg-white/10" : "bg-black/5")}
               loading="lazy"
             />
-          </a>
+          </button>
         )}
         {message.content && (
           <p className="mt-2 whitespace-pre-wrap break-words">{message.content}</p>
@@ -232,6 +270,7 @@ function MediaMessage({ message, canDelete, onDelete }) {
       </div>
       <MessageStatus status={status} isError={statusIsError} align={mine ? "end" : "start"} />
       {modal}
+      {viewing && <ImageViewer src={mediaSrc} onClose={() => setViewing(false)} />}
     </MessageActions>
   );
 }
@@ -302,7 +341,7 @@ export default function MessageList({
         </p>
       ) : messagesByConv[activeConvId] === undefined ? (
         <div className="flex h-full items-center justify-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p role="status" className="text-sm text-gray-500 dark:text-gray-400">
             Loading messages...
           </p>
         </div>
@@ -383,19 +422,7 @@ export default function MessageList({
                   <div className="max-w-[85%] rounded-2xl border-2 border-red-400 dark:border-red-600 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 overflow-hidden">
                     <div className="p-4">
                       <div className="flex items-start gap-2">
-                        <svg
-                          className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                          />
-                        </svg>
+                        <WarningIcon className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-red-800 dark:text-red-200 mb-1">
                             {messageType === "account_deleted" ? "Account Deleted" : "Item Removed"}

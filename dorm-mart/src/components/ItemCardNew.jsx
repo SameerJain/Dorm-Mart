@@ -6,6 +6,7 @@ import {
 } from "../utils/imageFallback";
 import { API_BASE } from "../utils/apiConfig";
 import { formatCurrency } from "../utils/formatters";
+import { CloseIcon, HeartIcon } from "./Icons";
 
 export default function ItemCardNew({
   id,
@@ -48,7 +49,11 @@ export default function ItemCardNew({
       tabIndex={0}
       onClick={handleClick}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && e.target === e.currentTarget) handleClick();
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleClick();
+        }
       }}
       className={`group relative flex flex-col bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200/90 dark:border-gray-700/70 overflow-hidden
                  ${fixedWidth ? "w-[240px]" : "w-full"} h-[350px] cursor-pointer transition-all duration-200
@@ -73,51 +78,28 @@ export default function ItemCardNew({
             aria-label="Remove from wishlist"
             title="Remove from wishlist"
           >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <CloseIcon className="w-4 h-4" />
           </button>
         )}
 
         {!showRemoveButton && (isNew || isWishlisted) && (
           <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-1 pointer-events-none">
             {isNew && (
-              <div className="bg-emerald-500 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">
+              <div className="bg-emerald-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">
                 NEW
               </div>
             )}
             {isWishlisted && (
               <div className="bg-purple-500 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow flex items-center gap-1">
                 <span>Wishlisted</span>
-                <svg
-                  className="w-3 h-3 fill-current"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+                <HeartIcon className="w-3 h-3" filled />
               </div>
             )}
           </div>
         )}
 
         {showRemoveButton && isNew && (
-          <div className="absolute top-12 right-4 z-20 bg-emerald-500 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow pointer-events-none">
+          <div className="absolute top-12 right-4 z-20 bg-emerald-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow pointer-events-none">
             NEW
           </div>
         )}

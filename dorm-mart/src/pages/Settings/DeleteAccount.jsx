@@ -2,6 +2,7 @@ import PageBackButton from "../../components/PageBackButton";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../hooks/useModalFocus";
 import { useSubmitLock } from "../../hooks/useSubmitLock";
 import { API_BASE } from "../../utils/apiConfig";
 import { clearCsrfToken, csrfFetch } from "../../utils/csrfFetch";
@@ -42,15 +43,6 @@ function DeleteAccountPage() {
 
   useEffect(() => {
     if (!isOpen) return undefined;
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape" && !isSubmitting) closeModal();
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  });
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
     setContinueCountdown(CONFIRM_DELAY_SECONDS);
     const interval = setInterval(() => {
       setContinueCountdown((prev) => (prev > 0 ? prev - 1 : 0));
@@ -74,6 +66,8 @@ function DeleteAccountPage() {
     setPassword("");
     setError("");
   };
+  const panelRef = useRef(null);
+  useModalFocus(panelRef, { active: isOpen, onClose: closeModal, dismissible: !isSubmitting });
 
   const canDelete =
     accountEmail.length > 0 &&
@@ -145,6 +139,7 @@ function DeleteAccountPage() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" aria-hidden="true" onClick={isSubmitting ? undefined : closeModal} />
           <div
             className="relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-2xl dark:border-gray-700 dark:bg-gray-800 sm:p-6"
+            ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-account-title"

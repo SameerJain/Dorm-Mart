@@ -25,14 +25,12 @@ try {
     }
 
     $conn = db();
-    $conn->set_charset('utf8mb4');
 
     [$confirmRow, $resolvedProductId, $isAuthorized] = fetch_confirm_row($conn, $userId, $productId, $confirmRequestId);
-    if (!$confirmRow) {
+    // Return 404 for both missing and unauthorized rows so one logged-in user
+    // cannot probe which confirm_request_ids exist for other users.
+    if (!$confirmRow || !$isAuthorized) {
         json_response(['success' => false, 'error' => 'Receipt not found for this listing','product_id' => $productId, 'confirm_request_id' => $confirmRequestId], 404);
-    }
-    if (!$isAuthorized) {
-        json_response(['success' => false, 'error' => 'You are not part of this transaction'], 403);
     }
 
     $scheduledRow = fetch_scheduled_request($conn, (int)$confirmRow['scheduled_request_id']);
@@ -46,7 +44,6 @@ try {
         $lock = $conn->prepare(
             'SELECT * FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1 FOR UPDATE'
         );
-        if (!$lock) throw new RuntimeException('Failed to prepare receipt confirmation lock');
         $confirmId = (int)$confirmRow['confirm_request_id'];
         $lock->bind_param('i', $confirmId);
         $lock->execute();
@@ -85,7 +82,7 @@ try {
 }
 
 /**
- * Fetches the relevant confirm_purchase_requests row for the user.
+ * The confirm row this receipt shows.
  *
  * With only a product id, picks the newest request the viewer took part in: a
  * listing can have several (an unsuccessful exchange, then another buyer).
@@ -110,9 +107,6 @@ function fetch_confirm_row(mysqli $conn, int $userId, int $productId, int $confi
         }
         $sql .= ' LIMIT 1';
         $stmt = $conn->prepare($sql);
-        if (!$stmt) {
-            throw new RuntimeException('Failed to prepare confirm lookup');
-        }
         $stmt->bind_param($types, ...$params);
     } else {
         if ($productId <= 0) {
@@ -122,9 +116,6 @@ function fetch_confirm_row(mysqli $conn, int $userId, int $productId, int $confi
                                 WHERE cpr.inventory_product_id = ?
                                   AND (cpr.buyer_user_id = ? OR cpr.seller_user_id = ?)
                                 ORDER BY cpr.confirm_request_id DESC LIMIT 1');
-        if (!$stmt) {
-            throw new RuntimeException('Failed to prepare confirm lookup');
-        }
         $stmt->bind_param('iii', $productId, $userId, $userId);
     }
 
@@ -159,9 +150,6 @@ function fetch_scheduled_request(mysqli $conn, int $requestId): ?array
         LIMIT 1
     ';
     $stmt = $conn->prepare($sql);
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare scheduled lookup');
-    }
     $stmt->bind_param('i', $requestId);
     $stmt->execute();
     $res = $stmt->get_result();
@@ -200,9 +188,6 @@ function fetch_product_payload(mysqli $conn, int $productId): ?array
     ";
 
     $stmt = $conn->prepare($sql);
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare product lookup');
-    }
     $stmt->bind_param('i', $productId);
     $stmt->execute();
     $res = $stmt->get_result();

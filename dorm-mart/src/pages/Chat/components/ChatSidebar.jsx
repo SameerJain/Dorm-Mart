@@ -180,7 +180,7 @@ export default function ChatSidebar({
               <p className="text-sm md:text-base text-gray-500 dark:text-gray-400 font-medium">
                 No chats to display
               </p>
-              <p className="text-xs md:text-sm text-gray-400 dark:text-gray-500 mt-2">
+              <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400 mt-2">
                 Start a conversation to see chats here
               </p>
             </div>

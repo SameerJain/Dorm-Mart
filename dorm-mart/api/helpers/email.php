@@ -85,7 +85,10 @@ function dm_send_email(array $user, array $package): array
         $mail->addReplyTo(dm_mail_reply_to_email(), dm_mail_reply_to_name());
         $mail->addAddress($user['email'], trim(($user['firstName'] ?? '') . ' ' . ($user['lastName'] ?? '')));
         foreach ((array)($package['headers'] ?? []) as $headerName => $headerValue) {
-            $mail->addCustomHeader((string)$headerName, (string)$headerValue);
+            // Strip CR/LF so a future caller passing user input cannot inject headers.
+            $safeName = str_replace(["\r", "\n"], '', (string)$headerName);
+            $safeValue = str_replace(["\r", "\n"], '', (string)$headerValue);
+            $mail->addCustomHeader($safeName, $safeValue);
         }
 
         foreach (($package['inline_images'] ?? []) as $image) {

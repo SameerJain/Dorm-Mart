@@ -1,5 +1,6 @@
 import ImageModal from "./ImageModal";
 import { CHAT_MAX_LENGTH } from "../utils/chatConstants";
+import { ArrowRightIcon } from "../../../components/Icons";
 
 export default function ChatComposer({
   activeConversation,
@@ -73,7 +74,7 @@ export default function ChatComposer({
             className={`px-3 py-1.5 text-sm rounded-lg font-medium transition ${
               confirmButtonDisabled
                 ? "bg-gray-400 dark:bg-gray-600 cursor-not-allowed text-white"
-                : "bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-600 text-white"
+                : "bg-emerald-700 hover:bg-emerald-800 dark:hover:bg-emerald-800 text-white"
             }`}
             title={confirmButtonTitle}
           >
@@ -82,7 +83,7 @@ export default function ChatComposer({
           )}
 
           {!isSellerPerspective && paymentStatus?.can_pay && (
-            <button type="button" onClick={onElectronicPayment} className="ml-auto rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <button type="button" onClick={onElectronicPayment} className="ml-auto rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
               {paymentStatus.is_mock ? "Make a demo payment" : "Make an Electronic Payment"}
             </button>
           )}
@@ -230,7 +231,7 @@ export default function ChatComposer({
               />
               <span
                 id="message-char-remaining"
-                className="pointer-events-none absolute right-2.5 bottom-2 text-xs text-gray-500 dark:text-gray-400"
+                className="pointer-events-none absolute right-2.5 bottom-2 text-xs text-gray-500 dark:text-gray-300"
               >
                 {CHAT_MAX_LENGTH - draft.length}
               </span>
@@ -265,18 +266,7 @@ export default function ChatComposer({
           className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 md:h-11 md:w-11 dark:bg-blue-800 dark:hover:bg-blue-900 dark:focus:ring-blue-600 dark:focus:ring-offset-gray-800"
           title="Send"
         >
-          <svg
-            className="h-5 w-5"
-            fill="currentColor"
-            viewBox="0 0 20 20"
-            aria-hidden="true"
-          >
-            <path
-              fillRule="evenodd"
-              d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
-              clipRule="evenodd"
-            />
-          </svg>
+          <ArrowRightIcon className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
     </div>

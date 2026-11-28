@@ -10,6 +10,7 @@ import { fetchMe } from "../utils/handleAuth";
 import { useEmailPolicy } from "../hooks/useEmailPolicy";
 import { useSubmitLock } from "../hooks/useSubmitLock";
 import TurnstileWidget from "../components/TurnstileWidget";
+import { ArrowRightIcon } from "../components/Icons";
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -246,7 +247,7 @@ function LoginPage() {
   return (
     <div className="h-dvh flex flex-col lg:flex-row pre-login-bg overflow-hidden">
       <style>{`
-        /* iPhone SE presets only (375×667 Chrome; 320×568 original) — nudge content up so bottom tagline isn’t clipped */
+        /* iPhone SE presets only (375x667 Chrome; 320x568 original), nudge content up so bottom tagline isn't clipped */
         @media (max-width: 375px) and (max-height: 667px) {
           .login-page-se-mobile-col {
             padding-top: 3rem !important;
@@ -311,7 +312,7 @@ function LoginPage() {
               )}
 
               {error && (
-                <div role="alert" className="mb-4 p-3 sm:p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+                <div id="login-error" role="alert" className="mb-4 p-3 sm:p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
                   <p className="text-sm sm:text-base leading-relaxed">
                     {error}
                   </p>
@@ -334,7 +335,7 @@ function LoginPage() {
                     <p className="mb-4 text-sm sm:text-base text-gray-100">
                       Enter the one-time passcode sent to {verificationEmail}.
                     </p>
-                    <label htmlFor="verification-code" className="block text-sm sm:text-base md:text-lg font-semibold text-gray-300 mb-2 sm:mb-2.5">
+                    <label htmlFor="verification-code" className="block text-sm sm:text-base md:text-lg font-semibold text-white mb-2 sm:mb-2.5">
                       Verification code
                     </label>
                     <input
@@ -370,7 +371,7 @@ function LoginPage() {
                 ) : (
                   <>
                 <div>
-                  <label htmlFor="login-email" className="block text-sm sm:text-base md:text-lg font-semibold text-gray-300 mb-2 sm:mb-2.5">
+                  <label htmlFor="login-email" className="block text-sm sm:text-base md:text-lg font-semibold text-white mb-2 sm:mb-2.5">
                     University Email Address
                   </label>
                   <input
@@ -381,13 +382,15 @@ function LoginPage() {
                     onChange={(e) => setEmail(e.target.value.slice(0, 255))}
                     maxLength={255}
                     required
+                    aria-invalid={error && !email.trim() ? true : undefined}
+                    aria-describedby={error ? "login-error" : undefined}
                     disabled={loading}
                     className="w-full min-h-[44px] px-4 sm:px-5 py-3 sm:py-3.5 md:py-5 rounded-lg border-2 border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="login-password" className="block text-sm sm:text-base md:text-lg font-semibold text-gray-300 mb-2 sm:mb-2.5">
+                  <label htmlFor="login-password" className="block text-sm sm:text-base md:text-lg font-semibold text-white mb-2 sm:mb-2.5">
                     Password
                   </label>
                   <input
@@ -398,6 +401,8 @@ function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     maxLength={64}
                     required
+                    aria-invalid={error && !password.trim() ? true : undefined}
+                    aria-describedby={error ? "login-error" : undefined}
                     disabled={loading}
                     className="w-full min-h-[44px] px-4 sm:px-5 py-3 sm:py-3.5 md:py-5 rounded-lg border-2 border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl disabled:opacity-60 disabled:cursor-not-allowed"
                   />
@@ -429,17 +434,7 @@ function LoginPage() {
                       : requiresTwoFactor ? "Verify" : "Login"}
                   </span>
                   {!loading && (
-                    <svg
-                      className="w-5 h-5"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
+                    <ArrowRightIcon className="w-5 h-5" />
                   )}
                 </button>
               </form>

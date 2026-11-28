@@ -8,6 +8,11 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $dormMartPath = Join-Path $projectRoot "dorm-mart"
 $cattleBuildPath = "C:\xampp\htdocs\cattle-build"
 
+$envFile = Join-Path $dormMartPath ".env.cattle"
+if (!(Test-Path $envFile)) {
+    throw "Missing required setting file: $envFile (copy dorm-mart/.env.example and fill it in)"
+}
+
 Write-Host "Building React app for production..." -ForegroundColor Cyan
 Set-Location $dormMartPath
 if (Test-Path (Join-Path $dormMartPath "build")) {

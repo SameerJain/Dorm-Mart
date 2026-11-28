@@ -261,7 +261,27 @@ function schema_diff_table(string $table, array $live, array $want): array
             $position = $previous === null ? 'FIRST' : 'AFTER ' . schema_ident($previous);
             $op(SCHEMA_PHASE_COLUMNS, "ADD COLUMN {$line} {$position}", "add column {$name}");
         } elseif ($live['columns'][$name] !== $line) {
-            $op(SCHEMA_PHASE_COLUMNS, "MODIFY COLUMN {$line}", "change column {$name}");
+            if (str_contains($live['columns'][$name], 'GENERATED ALWAYS') && str_contains($line, 'GENERATED ALWAYS')) {
+                // MySQL and MariaDB refuse MODIFY on a generated column (e.g. STORED to
+                // VIRTUAL). It holds no data of its own, so drop and re-add it, with the
+                // indexes on it, in one statement.
+                // shortcut: assumes those indexes cover only this column; a multi-column one needs its own rebuild.
+                $position = $previous === null ? 'FIRST' : 'AFTER ' . schema_ident($previous);
+                $onColumn = fn(string $index): bool => str_contains($index, '(' . schema_ident($name) . ')');
+                $clauses = [];
+                foreach (array_filter($live['indexes'], $onColumn) as $indexName => $_) {
+                    $clauses[] = 'DROP INDEX ' . schema_ident($indexName);
+                }
+                $clauses[] = 'DROP COLUMN ' . schema_ident($name);
+                $clauses[] = "ADD COLUMN {$line} {$position}";
+                foreach (array_filter($want['indexes'], $onColumn) as $index) {
+                    $clauses[] = "ADD {$index}";
+                }
+                $clause = implode(', ', $clauses);
+                $op(SCHEMA_PHASE_COLUMNS, $clause, "rebuild generated column {$name}");
+            } else {
+                $op(SCHEMA_PHASE_COLUMNS, "MODIFY COLUMN {$line}", "change column {$name}");
+            }
         }
         $previous = $name;
     }

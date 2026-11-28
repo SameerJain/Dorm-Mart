@@ -168,7 +168,11 @@ function dm_cors_allowed_origins(): array
     }
 
     $requestOrigin = dm_request_origin();
-    if ($requestOrigin !== '') {
+    // Same-origin calls are already covered when FRONTEND_BASE_URL is configured.
+    // Only trust the Host-derived origin on local hosts; in production the
+    // Host header is attacker-controlled and must never become an allowlist entry.
+    $requestHost = (string)($_SERVER['HTTP_HOST'] ?? '');
+    if ($requestOrigin !== '' && dm_is_local_host($requestHost)) {
         $origins[] = $requestOrigin;
     }
 

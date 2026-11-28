@@ -69,7 +69,7 @@ export default function ChatHeader({
               </span>
             </h2>
           )}
-          <p className="hidden md:block text-xs text-gray-500 dark:text-gray-400 truncate w-full mt-0.5">
+          <p className="hidden md:block text-xs text-gray-600 dark:text-gray-400 truncate w-full mt-0.5">
             Direct message
           </p>
         </div>
@@ -108,7 +108,7 @@ export default function ChatHeader({
               }}
               className={`hidden md:flex px-3 py-1.5 text-sm text-white rounded-lg font-medium transition-colors ${
                 isSellerPerspective
-                  ? "bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600"
+                  ? "bg-green-700 hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-800"
                   : "bg-blue-600 hover:bg-blue-700 dark:bg-blue-800 dark:hover:bg-blue-900"
               }`}
               aria-label="View item"
@@ -147,7 +147,7 @@ export default function ChatHeader({
                   { state: { returnTo: `/app/chat?conv=${activeConvId}` } },
                 );
               }}
-              className="rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-amber-700 dark:bg-amber-700 dark:hover:bg-amber-600"
+              className="rounded-lg bg-amber-700 px-3 py-1.5 font-medium text-white transition-colors hover:bg-amber-800 dark:bg-amber-700 dark:hover:bg-amber-800"
             >
               Edit / Publish
             </button>
