@@ -27,11 +27,10 @@ try {
     $conn = db();
 
     [$confirmRow, $resolvedProductId, $isAuthorized] = fetch_confirm_row($conn, $userId, $productId, $confirmRequestId);
-    if (!$confirmRow) {
+    // Return 404 for both missing and unauthorized rows so one logged-in user
+    // cannot probe which confirm_request_ids exist for other users.
+    if (!$confirmRow || !$isAuthorized) {
         json_response(['success' => false, 'error' => 'Receipt not found for this listing','product_id' => $productId, 'confirm_request_id' => $confirmRequestId], 404);
-    }
-    if (!$isAuthorized) {
-        json_response(['success' => false, 'error' => 'You are not part of this transaction'], 403);
     }
 
     $scheduledRow = fetch_scheduled_request($conn, (int)$confirmRow['scheduled_request_id']);
@@ -83,7 +82,7 @@ try {
 }
 
 /**
- * Fetches the relevant confirm_purchase_requests row for the user.
+ * The confirm row this receipt shows.
  *
  * With only a product id, picks the newest request the viewer took part in: a
  * listing can have several (an unsuccessful exchange, then another buyer).

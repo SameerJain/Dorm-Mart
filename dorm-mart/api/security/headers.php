@@ -96,8 +96,7 @@ function set_secure_cors() {
 
 
 /**
- * Initialize security for API endpoints
- * Call this function at the start of every API endpoint
+ * Shared header setup for API endpoints.
  */
 function init_security() {
     set_security_headers();

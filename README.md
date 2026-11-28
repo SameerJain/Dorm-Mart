@@ -1,8 +1,8 @@
-# Dorm Mart
+# Dorm Mart: UB CSE 442 Software Engineering Project
 
-A campus marketplace for buying, selling, and trading the things students need. Dorm Mart uses a React frontend and a PHP/MySQL backend.
+A student marketplace for buying, selling, and trading the things students need, built as a UB CSE 442 Software Engineering course project. Independent student work, not affiliated with, sponsored by, or endorsed by the University at Buffalo. Dorm Mart uses a React frontend and a PHP/MySQL backend. Live at [dormmart.me](https://dormmart.me/) ([about the project](https://dormmart.me/about.html)).
 
-_Started by the No Brainers team for CSE 442: Software Engineering Concepts at the University at Buffalo._
+_Built by the No Brainers team as our course project for CSE 442: Software Engineering Concepts at the University at Buffalo (UB), Fall 2025. If you're browsing UB CSE 442 projects, this is ours._
 
 ## Try it
 
@@ -14,6 +14,10 @@ Open [Dorm Mart](https://dormmart.me/). If you don't have a UB account, use the 
 ## Why we built it
 
 At the end of the semester, students throw out furniture, textbooks, electronics, dorm supplies, and other items that incoming students still need. We built Dorm Mart to cut down on that waste and give students a better place to buy and sell campus goods.
+
+## About this project
+
+Dorm Mart is UB student work: a team software engineering project built by University at Buffalo (SUNY Buffalo) computer science students in Buffalo, NY. We made it in CSE 442, Software Engineering Concepts, taught in UB's Department of Computer Science and Engineering. The team planned, built, tested, and shipped it in Scrum sprints. Students looking for UB CSE 442 projects, UB computer science projects, or examples of UB student software can browse the code, docs, and test suite here. If you're looking for UB student showcase or UB demo day projects, Dorm Mart is live at [dormmart.me](https://dormmart.me/) and ready to demo with the login above.
 
 ## Run it locally
 

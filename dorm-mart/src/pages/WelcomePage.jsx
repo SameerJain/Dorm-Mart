@@ -24,6 +24,10 @@ function WelcomePage() {
           </h2>
         </div>
 
+        <p className="w-full max-w-md md:max-w-xl mb-4 text-center text-sm sm:text-base text-gray-700 relative z-10">
+          A student marketplace built as a UB CSE 442 Software Engineering course project. Independent student work, not affiliated with, sponsored by, or endorsed by the University at Buffalo.
+        </p>
+
         <div className="w-full max-w-md md:max-w-xl relative z-10">
           <div className="p-4 sm:p-6 md:p-10 rounded-lg relative bg-blue-600">
             <div
@@ -64,14 +68,14 @@ function WelcomePage() {
               <div className="flex flex-col sm:flex-row gap-4 md:gap-5">
                 <button
                   onClick={() => navigate("/login")}
-                  className="flex-1 min-h-[44px] px-5 py-3 sm:py-3.5 md:py-5 bg-sky-700 hover:bg-sky-800 rounded-lg text-white font-semibold text-base sm:text-lg md:text-xl transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-sky-400/30 active:scale-95"
+                  className="flex-1 min-h-[44px] px-5 py-3 sm:py-3.5 md:py-5 bg-sky-500 hover:bg-sky-600 rounded-lg text-white font-semibold text-base sm:text-lg md:text-xl transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-sky-400/30 active:scale-95"
                 >
                   Log In
                 </button>
 
                 <button
                   onClick={() => navigate("/create-account")}
-                  className="flex-1 min-h-[44px] px-5 py-3 sm:py-3.5 md:py-5 bg-teal-700 hover:bg-teal-800 rounded-lg text-white font-semibold text-base sm:text-lg md:text-xl transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-teal-300/30 active:scale-95"
+                  className="flex-1 min-h-[44px] px-5 py-3 sm:py-3.5 md:py-5 bg-teal-400 hover:bg-teal-500 rounded-lg text-white font-semibold text-base sm:text-lg md:text-xl transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-teal-300/30 active:scale-95"
                 >
                   Create Account
                 </button>
@@ -79,6 +83,14 @@ function WelcomePage() {
             </div>
           </div>
         </div>
+
+        <nav aria-label="About Dorm Mart" className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-gray-700 relative z-10">
+          <a href="about.html" className="underline hover:text-gray-900">About this project</a>
+          <a href="#/safety" className="underline hover:text-gray-900">Safety</a>
+          <a href="#/privacy-policy" className="underline hover:text-gray-900">Privacy</a>
+          <a href="#/terms-of-service" className="underline hover:text-gray-900">Terms</a>
+          <a href="https://github.com/SameerJain/Dorm-Mart" className="underline hover:text-gray-900">UB CSE 442 project on GitHub</a>
+        </nav>
       </div>
     </div>
   );

@@ -108,7 +108,7 @@ export default function ChatHeader({
               }}
               className={`hidden md:flex px-3 py-1.5 text-sm text-white rounded-lg font-medium transition-colors ${
                 isSellerPerspective
-                  ? "bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600"
+                  ? "bg-green-700 hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-800"
                   : "bg-blue-600 hover:bg-blue-700 dark:bg-blue-800 dark:hover:bg-blue-900"
               }`}
               aria-label="View item"

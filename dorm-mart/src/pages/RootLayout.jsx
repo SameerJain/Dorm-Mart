@@ -6,6 +6,7 @@ import { fetchMe } from "../utils/handleAuth.js";
 import { loadUserTheme } from "../utils/loadTheme.js";
 import { ChatContext } from "../context/ChatContext.jsx";
 import FAQModal from "./FAQ/FAQModal.jsx";
+import IdleTimeoutWatcher from "../components/IdleTimeoutWatcher.jsx";
 import { getTabForPath } from "./FAQ/faqUtils.js";
 import { AuthContext } from "../context/AuthContext.jsx";
 
@@ -146,6 +147,8 @@ function RootLayout() {
           />
           </div>
         )}
+        {/* Idle sign-out: warns after 28 quiet minutes, signs out at 30. */}
+        <IdleTimeoutWatcher />
       </AuthContext.Provider>
     </RootLayoutContext.Provider>
   );

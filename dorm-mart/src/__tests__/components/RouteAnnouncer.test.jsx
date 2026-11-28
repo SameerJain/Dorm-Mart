@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { useLocation } from "react-router-dom";
-import RouteAnnouncer, { MAIN_CONTENT_ID, SkipToContent, pageTitleForPath } from "../../components/RouteAnnouncer";
+import RouteAnnouncer, { HOME_DOCUMENT_TITLE, MAIN_CONTENT_ID, SkipToContent, pageTitleForPath } from "../../components/RouteAnnouncer";
 
 // react-router-dom 7 cannot be loaded by Jest 27, so the location is supplied directly.
 jest.mock("react-router-dom", () => ({ useLocation: jest.fn() }));
@@ -69,6 +69,11 @@ describe("RouteAnnouncer", () => {
     expect(document.title).toBe("Home | Dorm Mart");
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(document.getElementById(MAIN_CONTENT_ID)).not.toHaveFocus();
+  });
+
+  test("the welcome page keeps the full search-engine title", () => {
+    renderAt("/");
+    expect(document.title).toBe(HOME_DOCUMENT_TITLE);
   });
 
   test("navigating announces the new page, retitles the tab and moves focus to the content", () => {

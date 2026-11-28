@@ -123,7 +123,7 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
     success: {
       container:
         "bg-green-50 dark:bg-green-900/30 border-2 border-green-400 dark:border-green-700",
-      textColor: "text-green-600 dark:text-green-300",
+      textColor: "text-green-700 dark:text-green-300",
       iconColor: "text-green-600 dark:text-green-400",
       titleColor: "text-green-800 dark:text-green-200",
     },
@@ -381,7 +381,7 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
               <button
                 onClick={() => handleAction("accept")}
                 disabled={isResponding}
-                className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white text-sm font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-green-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2 bg-green-700 hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-800 text-white text-sm font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-green-400 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isResponding ? "Sending…" : "Confirm"}
               </button>

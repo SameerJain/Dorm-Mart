@@ -21,6 +21,11 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $dormMartPath = Join-Path $projectRoot "dorm-mart"
 $servePath = "C:\xampp\htdocs\serve"
 
+$envFile = Join-Path $dormMartPath ".env.local"
+if (!(Test-Path $envFile)) {
+    throw "Missing required setting file: $envFile (copy dorm-mart/.env.example and fill it in)"
+}
+
 Write-Host "Building React app..." -ForegroundColor Cyan
 Set-Location $dormMartPath
 if (Test-Path (Join-Path $dormMartPath "build")) {

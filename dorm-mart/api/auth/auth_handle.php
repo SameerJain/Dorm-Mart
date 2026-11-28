@@ -6,6 +6,8 @@ require_once __DIR__ . '/../helpers/response.php';
 
 const REMEMBER_COOKIE = 'remember_token';
 const REMEMBER_TTL_DAYS = 7; // persistent login length
+const REMEMBER_MAX_DEVICES = 10; // cap rows per user so tokens cannot grow without bound
+const REMEMBER_REUSE_GRACE_SECONDS = 60; // concurrent restores present the pre-rotation secret briefly
 const DEVICE_HISTORY_REFRESH_SECONDS = 300;
 
 function auth_boot_session(): void
@@ -54,31 +56,107 @@ function remember_cookie_expiry(): int
   return time() + REMEMBER_TTL_DAYS * 24 * 60 * 60;
 }
 
-function issue_remember_cookie(int $userId): void
+function issue_remember_cookie(int $userId): string
 {
   require_once __DIR__ . '/../database/db_connect.php';
-  $token = bin2hex(random_bytes(32));                 // 64 hex chars
-  $hash  = password_hash($token, PASSWORD_DEFAULT);   // store only the hash
+  $secret = bin2hex(random_bytes(32));               // 64 hex chars
+  $hash  = password_hash($secret, PASSWORD_DEFAULT); // store only the hash
 
   $conn = db();
-  $stmt = $conn->prepare('UPDATE user_accounts SET hash_auth = ? WHERE user_id = ?');
-  $stmt->bind_param('si', $hash, $userId);
+  $stmt = $conn->prepare('INSERT INTO remember_me_tokens (user_id, token_hash) VALUES (?, ?)');
+  $stmt->bind_param('is', $userId, $hash);
   $stmt->execute();
+  $tokenId = (int)$conn->insert_id;
   $stmt->close();
+
+  // Expired rows would otherwise accumulate: one login per week per device is
+  // the steady state, and anything older than the TTL can never verify again.
+  $exp = $conn->prepare('DELETE FROM remember_me_tokens WHERE user_id = ? AND created_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY)');
+  $exp->bind_param('i', $userId);
+  $exp->execute();
+  $exp->close();
+
+  // Bound devices per user. The just-issued row is the newest token_id, so
+  // deleting the oldest rows can never remove it.
+  $cnt = $conn->prepare('SELECT COUNT(*) FROM remember_me_tokens WHERE user_id = ?');
+  $cnt->bind_param('i', $userId);
+  $cnt->execute();
+  $total = (int)($cnt->get_result()->fetch_row()[0] ?? 0);
+  $cnt->close();
+  if ($total > REMEMBER_MAX_DEVICES) {
+    $overflow = $total - REMEMBER_MAX_DEVICES;
+    $conn->query('DELETE FROM remember_me_tokens WHERE user_id = ' . $userId . ' ORDER BY token_id ASC LIMIT ' . $overflow);
+  }
+
+  // Kill any pre-table single-slot token so a rolling old build cannot revive it.
+  $legacy = $conn->prepare('UPDATE user_accounts SET hash_auth = NULL WHERE user_id = ?');
+  $legacy->bind_param('i', $userId);
+  $legacy->execute();
+  $legacy->close();
   $conn->close();
 
-  set_remember_cookie($userId . ':' . $token, remember_cookie_expiry());
+  $value = $userId . ':' . $tokenId . ':' . $secret;
+  set_remember_cookie($value, remember_cookie_expiry());
+  return $value;
 }
 
-function clear_remember_cookie(?int $userId = null): void
+/** Delete every persistent token for a user. Never touches cookies: the caller may be a moderator. */
+function revoke_all_remember_tokens(int $userId): void
 {
-  if ($userId) {
+  require_once __DIR__ . '/../database/db_connect.php';
+  $conn = db();
+  $stmt = $conn->prepare('DELETE FROM remember_me_tokens WHERE user_id = ?');
+  $stmt->bind_param('i', $userId);
+  $stmt->execute();
+  $stmt->close();
+  $legacy = $conn->prepare('UPDATE user_accounts SET hash_auth = NULL WHERE user_id = ?');
+  $legacy->bind_param('i', $userId);
+  $legacy->execute();
+  $legacy->close();
+  $conn->close();
+}
+
+/** Parse a userId:tokenId:secret cookie. Null when it is missing, legacy, or malformed. */
+function parse_remember_cookie(string $value): ?array
+{
+  $parts = explode(':', $value, 3);
+  if (count($parts) !== 3) return null;
+  [$uidStr, $tokenIdStr, $secret] = $parts;
+  if (!ctype_digit($uidStr) || !ctype_digit($tokenIdStr)) return null;
+  if (!preg_match('/^[a-f0-9]{64}$/D', $secret)) return null;
+  $userId = (int)$uidStr;
+  $tokenId = (int)$tokenIdStr;
+  if ($userId <= 0 || $tokenId <= 0) return null;
+  return [$userId, $tokenId, $secret];
+}
+
+function clear_remember_cookie(): void
+{
+  if (!empty($_COOKIE[REMEMBER_COOKIE])) {
+    $raw = (string)$_COOKIE[REMEMBER_COOKIE];
+    $parsed = parse_remember_cookie($raw);
     require_once __DIR__ . '/../database/db_connect.php';
     $conn = db();
-    $stmt = $conn->prepare('UPDATE user_accounts SET hash_auth = NULL WHERE user_id = ?');
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $stmt->close();
+    if ($parsed !== null) {
+      [$userId, $tokenId] = $parsed;
+      $stmt = $conn->prepare('DELETE FROM remember_me_tokens WHERE token_id = ? AND user_id = ?');
+      $stmt->bind_param('ii', $tokenId, $userId);
+      $stmt->execute();
+      $stmt->close();
+    } else {
+      // Legacy userId:secret cookie: no new-table row can match it, so just
+      // kill the old single-slot hash and force a fresh login.
+      $legacyParts = explode(':', $raw, 2);
+      if (count($legacyParts) === 2 && ctype_digit($legacyParts[0])) {
+        $legacyId = (int)$legacyParts[0];
+        if ($legacyId > 0) {
+          $legacy = $conn->prepare('UPDATE user_accounts SET hash_auth = NULL WHERE user_id = ?');
+          $legacy->bind_param('i', $legacyId);
+          $legacy->execute();
+          $legacy->close();
+        }
+      }
+    }
     $conn->close();
   }
   set_remember_cookie('', time() - 3600);
@@ -86,6 +164,8 @@ function clear_remember_cookie(?int $userId = null): void
 
 /**
  * Ensure a session exists; if not, hydrate it from the persistent cookie.
+ * A presented secret that matches no current hash revokes every token for
+ * that user: either the token was stolen, or the row expired and was cleaned.
  */
 function ensure_session(): void
 {
@@ -93,30 +173,61 @@ function ensure_session(): void
   if (!empty($_SESSION['user_id'])) return;
 
   if (empty($_COOKIE[REMEMBER_COOKIE])) return;
-  $parts = explode(':', $_COOKIE[REMEMBER_COOKIE], 2);
-  if (count($parts) !== 2) return;
-
-  [$uidStr, $token] = $parts;
-  if (!ctype_digit($uidStr) || $token === '' || strlen($token) > 256) return;
-  $uid = (int)$uidStr;
+  $parsed = parse_remember_cookie((string)$_COOKIE[REMEMBER_COOKIE]);
+  if ($parsed === null) {
+    // Legacy or malformed: kill the old single-slot hash if there is one and stop.
+    clear_remember_cookie();
+    return;
+  }
+  [$uid, $tokenId, $secret] = $parsed;
 
   require_once __DIR__ . '/../database/db_connect.php';
   $conn = db();
-  $stmt = $conn->prepare('SELECT hash_auth, auth_version FROM user_accounts WHERE user_id = ? LIMIT 1');
-  $stmt->bind_param('i', $uid);
+  $stmt = $conn->prepare(
+    'SELECT rtm.token_hash, rtm.created_at, rtm.last_used_at, ua.auth_version
+       FROM remember_me_tokens rtm
+       JOIN user_accounts ua ON ua.user_id = rtm.user_id
+      WHERE rtm.token_id = ? AND rtm.user_id = ?
+      LIMIT 1'
+  );
+  $stmt->bind_param('ii', $tokenId, $uid);
   $stmt->execute();
-  $res  = $stmt->get_result();
-  if ($res->num_rows !== 1) {
-    $stmt->close();
+  $row = $stmt->get_result()->fetch_assoc();
+  $stmt->close();
+  if (!$row) {
     $conn->close();
+    set_remember_cookie('', time() - 3600);
     return;
   }
-  $row  = $res->fetch_assoc();
-  $stmt->close();
 
-  $hash = (string)($row['hash_auth'] ?? '');
-  if ($hash === '' || !password_verify($token, $hash)) {
+  $createdAt = strtotime((string)($row['created_at'] ?? ''));
+  if ($createdAt === false || $createdAt < time() - REMEMBER_TTL_DAYS * 86400) {
+    $del = $conn->prepare('DELETE FROM remember_me_tokens WHERE token_id = ? AND user_id = ?');
+    $del->bind_param('ii', $tokenId, $uid);
+    $del->execute();
+    $del->close();
     $conn->close();
+    set_remember_cookie('', time() - 3600);
+    return;
+  }
+
+  $hash = (string)($row['token_hash'] ?? '');
+  if ($hash === '' || !password_verify($secret, $hash)) {
+    // A concurrent restore that just rotated presents the previous secret for
+    // a few seconds; that is not theft, so only clear this browser's cookie.
+    $lastUsed = strtotime((string)($row['last_used_at'] ?? ''));
+    if ($lastUsed !== false && time() - $lastUsed < REMEMBER_REUSE_GRACE_SECONDS) {
+      $conn->close();
+      set_remember_cookie('', time() - 3600);
+      return;
+    }
+    $del = $conn->prepare('DELETE FROM remember_me_tokens WHERE user_id = ?');
+    $del->bind_param('i', $uid);
+    $del->execute();
+    $del->close();
+    $conn->close();
+    error_log('remember-me token mismatch for user_id ' . $uid . '; all persistent tokens revoked');
+    set_remember_cookie('', time() - 3600);
     return;
   }
 
@@ -126,20 +237,20 @@ function ensure_session(): void
   $_SESSION['auth_version'] = (int)$row['auth_version'];
   claim_or_record_login_device($uid);
 
-  $newToken = bin2hex(random_bytes(32));
-  $newHash  = password_hash($newToken, PASSWORD_DEFAULT);
+  $newSecret = bin2hex(random_bytes(32));
+  $newHash  = password_hash($newSecret, PASSWORD_DEFAULT);
   // Rotate only if nobody else has since the verify above. A concurrent restore
   // that already rotated keeps its cookie; this request still gets its session
   // but must not send a token whose hash is about to be overwritten.
-  $upd = $conn->prepare('UPDATE user_accounts SET hash_auth = ? WHERE user_id = ? AND hash_auth = ?');
-  $upd->bind_param('sis', $newHash, $uid, $hash);
+  $upd = $conn->prepare('UPDATE remember_me_tokens SET token_hash = ?, last_used_at = UTC_TIMESTAMP() WHERE token_id = ? AND user_id = ? AND token_hash = ?');
+  $upd->bind_param('siis', $newHash, $tokenId, $uid, $hash);
   $upd->execute();
   $rotated = $upd->affected_rows === 1;
   $upd->close();
   $conn->close();
   if (!$rotated) return;
 
-  set_remember_cookie($uid . ':' . $newToken, remember_cookie_expiry());
+  set_remember_cookie($uid . ':' . $tokenId . ':' . $newSecret, remember_cookie_expiry());
 }
 
 /**
@@ -226,7 +337,9 @@ function logout_destroy_session(): void
   ]);
   session_destroy();
 
-  clear_remember_cookie($uid);
+  // Per-device: logging out on this browser leaves other devices signed in.
+  // Password changes, bans, and resets revoke everywhere via revoke_all_remember_tokens().
+  clear_remember_cookie();
 }
 
 
@@ -244,9 +357,7 @@ function generate_csrf_token(): string {
 }
 
 /**
- * Validate CSRF token using timing-safe comparison
- * @param string $token Token to validate
- * @return bool True if token is valid
+ * Timing-safe compare against the session token.
  */
 function validate_csrf_token(string $token): bool {
   auth_boot_session();

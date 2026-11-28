@@ -64,6 +64,17 @@ using either payment flow so the database accepts the mock payment mode.
 Live payments require an HTTPS `FRONTEND_BASE_URL`. Never commit real Stripe keys or
 webhook secrets to the repository.
 
+## Support email
+
+`SUPPORT_EMAIL` is the public contact address shown to users: report-resolution
+notifications append "contact `<SUPPORT_EMAIL>`", and transactional emails print
+"Support: `<SUPPORT_EMAIL>`" in the footer. It defaults to `MAIL_REPLY_TO`, so
+setting only the reply-to is enough for a working address. Automated mail is
+no-reply; the address only receives mail if the mailbox behind it exists. The
+mailbox itself and its credentials live outside the repo: before closing the
+support card, confirm the mailbox exists, mail to it is read by the team, and
+the owner is recorded on the card.
+
 ## Browser push
 
 See [Browser push setup](BROWSER_PUSH.md) for VAPID keys, browser requirements,

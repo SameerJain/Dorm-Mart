@@ -1,15 +1,15 @@
 export const legalDocuments = {
   privacy: {
     title: "Privacy Policy",
-    updated: "September 27, 2026",
+    updated: "November 28, 2026",
     intro:
-      "Dorm Mart is a marketplace for UB students, built and run by UB students. This policy explains what we collect, why we collect it, who can see it, and what you can do about it. The short version: we take what we need to run the marketplace and keep it safe, we don't sell your data to anyone, and you can delete your account whenever you want.",
+      "Dorm Mart is a student-to-student marketplace built and run by students as a UB CSE 442 Software Engineering course project. It is not affiliated with, sponsored by, or endorsed by the University at Buffalo. This policy explains what we collect, why we collect it, who can see it, and what you can do about it. The short version: we take what we need to run the marketplace and keep it safe, we don't sell your data to anyone, and you can delete your account whenever you want.",
     sections: [
       {
         title: "1. What this covers",
         paragraphs: [
           "This policy covers the Dorm Mart website and app. Using Dorm Mart means you accept this policy and our Terms of Service.",
-          "Dorm Mart is student-run and is not an official University at Buffalo service. We use your UB email to confirm you're a student. It does not give us access to anything in university systems.",
+          "Dorm Mart is student-run and is not an official University at Buffalo service. It is not affiliated with, sponsored by, or endorsed by the University at Buffalo. We use your UB email to confirm you're a student. It does not give us access to anything in university systems.",
         ],
       },
       {
@@ -230,9 +230,9 @@ export const legalDocuments = {
   },
   terms: {
     title: "Terms of Service",
-    updated: "September 27, 2026",
+    updated: "November 28, 2026",
     intro:
-      "Dorm Mart is a marketplace where University at Buffalo students buy, sell, and trade with each other. These are the rules for using it. We've written them in plain English, because terms nobody reads protect nobody. If something here doesn't make sense, ask us before you agree to it.",
+      "Dorm Mart is a student-to-student marketplace for buying, selling, and trading, built by students as a UB CSE 442 Software Engineering course project. It is not affiliated with, sponsored by, or endorsed by the University at Buffalo. These are the rules for using it. We've written them in plain English, because terms nobody reads protect nobody. If something here doesn't make sense, ask us before you agree to it.",
     sections: [
       {
         title: "1. Who can use Dorm Mart",
@@ -250,7 +250,7 @@ export const legalDocuments = {
       {
         title: "2. What Dorm Mart is, and what it isn't",
         paragraphs: [
-          "We connect UB students to each other. We host listings, search, chat, scheduling, reviews, and an optional payment step when it's switched on. That's where our role stops.",
+          "We connect students to each other. We host listings, search, chat, scheduling, reviews, and an optional payment step when it's switched on. That's where our role stops.",
           "We are not:",
         ],
         items: [
@@ -482,10 +482,10 @@ export const legalDocuments = {
       {
         title: "15. Our relationship with UB",
         items: [
-          "Dorm Mart is student-built and student-run. It is not an official University at Buffalo service, and UB neither operates nor endorses it.",
+          "Dorm Mart started as a student team project in UB's CSE 442 Software Engineering course, and is student-built and student-run. It is not an official University at Buffalo service. It is not affiliated with, sponsored by, or endorsed by the University at Buffalo, and UB does not operate it.",
           "UB's Student Code of Conduct and housing policies still apply to you, regardless of what happens here.",
           "We cooperate with UB administration and UB Police when there's a safety or legal reason to.",
-          "We use the UB name to say who this is for, not to claim a partnership.",
+          "We use the UB name only to say which course this was built in and who can sign up, not to claim a partnership. The University at Buffalo and UB names and marks belong to the University at Buffalo.",
         ],
       },
       {

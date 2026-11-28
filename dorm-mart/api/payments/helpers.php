@@ -482,14 +482,18 @@ function payment_finalize_refund_transaction(
     $update->close();
 
     $productId = (int)$row['inventory_product_id'];
-    if ((int)($row['refund_relist'] ?? 0) === 1 && $productId > 0) {
+    $scheduleBuyerId = (int)($row['schedule_buyer_id'] ?? 0);
+    if ((int)($row['refund_relist'] ?? 0) === 1 && $productId > 0 && $scheduleBuyerId > 0) {
         $active = 'Active';
+        // Only relist when the item is still marked sold to this payment's buyer.
+        // Without the sold_to guard a refund for an older payment could reactivate
+        // an item that was already resold to someone else.
         $relist = $conn->prepare(
             'UPDATE INVENTORY
                 SET item_status = ?, sold = 0, final_price = NULL, date_sold = NULL, sold_to = NULL
-              WHERE product_id = ?'
+              WHERE product_id = ? AND sold_to = ?'
         );
-        $relist->bind_param('si', $active, $productId);
+        $relist->bind_param('sii', $active, $productId, $scheduleBuyerId);
         $relist->execute();
         $relist->close();
     }
