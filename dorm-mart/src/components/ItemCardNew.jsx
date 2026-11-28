@@ -49,7 +49,11 @@ export default function ItemCardNew({
       tabIndex={0}
       onClick={handleClick}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && e.target === e.currentTarget) handleClick();
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleClick();
+        }
       }}
       className={`group relative flex flex-col bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200/90 dark:border-gray-700/70 overflow-hidden
                  ${fixedWidth ? "w-[240px]" : "w-full"} h-[350px] cursor-pointer transition-all duration-200

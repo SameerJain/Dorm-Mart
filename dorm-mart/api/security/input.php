@@ -17,7 +17,7 @@ function escape_html($str) {
 }
 
 /**
- * Validate input with custom rules.
+ * Trim and check length/charset; false when it fails.
  * @param string $input Input to validate
  * @param int $maxLength Maximum length allowed
  * @param string|null $allowedChars Regex pattern for allowed characters

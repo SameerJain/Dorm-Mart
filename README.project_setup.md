@@ -31,7 +31,7 @@ Copy any necessary files to the server:
 
 # Build Method 1: Run React and PHP Server
 
-1. `npm run start-local` \*(add -win or -mac at the end depending on your machine)
+1. `npm run start-local-win` (or `npm run start-local-mac` on macOS/Linux)
 2. `npm run start:api`
    1. (`C:\xampp\php\php.exe -S localhost:8080 router.php`)
    2. (You Must be inside the dorm-mart folder for this to work)

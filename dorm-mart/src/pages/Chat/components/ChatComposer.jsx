@@ -74,7 +74,7 @@ export default function ChatComposer({
             className={`px-3 py-1.5 text-sm rounded-lg font-medium transition ${
               confirmButtonDisabled
                 ? "bg-gray-400 dark:bg-gray-600 cursor-not-allowed text-white"
-                : "bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-600 text-white"
+                : "bg-emerald-700 hover:bg-emerald-800 dark:hover:bg-emerald-800 text-white"
             }`}
             title={confirmButtonTitle}
           >
@@ -83,7 +83,7 @@ export default function ChatComposer({
           )}
 
           {!isSellerPerspective && paymentStatus?.can_pay && (
-            <button type="button" onClick={onElectronicPayment} className="ml-auto rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <button type="button" onClick={onElectronicPayment} className="ml-auto rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
               {paymentStatus.is_mock ? "Make a demo payment" : "Make an Electronic Payment"}
             </button>
           )}

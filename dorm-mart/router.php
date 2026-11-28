@@ -125,6 +125,8 @@ if ($resolvedBuildPath !== false
         'js' => 'application/javascript',
         'css' => 'text/css',
         'json' => 'application/json',
+        'txt' => 'text/plain; charset=utf-8',
+        'xml' => 'application/xml',
         'png' => 'image/png',
         'jpg' => 'image/jpeg',
         'jpeg' => 'image/jpeg',

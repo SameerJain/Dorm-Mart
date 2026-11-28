@@ -51,7 +51,7 @@ function assert_local_database(): void
 {
     $host = strtolower(trim((string)getenv('DB_HOST')));
     if (!in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
-        throw new RuntimeException('Refusing to load test data into a non-local database');
+        throw new RuntimeException('Refusing to load fixture data into a non-local database');
     }
 }
 
@@ -108,7 +108,7 @@ try {
         $name = basename($path);
         $sql = file_get_contents($path);
         if ($sql === false) {
-            throw new RuntimeException('Unable to read data migration ' . $name);
+            throw new RuntimeException('Unable to read fixture file ' . $name);
         }
 
         try {

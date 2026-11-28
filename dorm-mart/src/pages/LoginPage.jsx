@@ -247,7 +247,7 @@ function LoginPage() {
   return (
     <div className="h-dvh flex flex-col lg:flex-row pre-login-bg overflow-hidden">
       <style>{`
-        /* iPhone SE presets only (375×667 Chrome; 320×568 original) — nudge content up so bottom tagline isn’t clipped */
+        /* iPhone SE presets only (375x667 Chrome; 320x568 original), nudge content up so bottom tagline isn't clipped */
         @media (max-width: 375px) and (max-height: 667px) {
           .login-page-se-mobile-col {
             padding-top: 3rem !important;
@@ -426,7 +426,7 @@ function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full min-h-[44px] bg-sky-700 hover:bg-sky-800 disabled:bg-sky-300 disabled:cursor-not-allowed text-white py-3 sm:py-3.5 md:py-5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium disabled:hover:scale-100 text-base sm:text-lg md:text-xl active:scale-95"
+                  className="w-full min-h-[44px] bg-sky-500 hover:bg-sky-600 disabled:bg-sky-300 disabled:cursor-not-allowed text-white py-3 sm:py-3.5 md:py-5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium disabled:hover:scale-100 text-base sm:text-lg md:text-xl active:scale-95"
                 >
                   <span>
                     {loading

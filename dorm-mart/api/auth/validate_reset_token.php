@@ -16,6 +16,17 @@ if (!preg_match('/^[a-f0-9]{64}$/D', $token) || $uid <= 0) {
     json_response(['success' => false, 'error' => 'Token and user ID required'], 400);
 }
 
+$resetIpLimit = consume_password_reset_attempt();
+if (!empty($resetIpLimit['unavailable'])) {
+    json_response(['success' => false, 'error' => 'Service temporarily unavailable. Please try again shortly.'], 503);
+}
+if ($resetIpLimit['blocked']) {
+    json_response([
+        'success' => false,
+        'error' => rate_limit_retry_message('Too many reset requests.', (int)$resetIpLimit['retry_after_seconds']),
+    ], 429);
+}
+
 try {
     $conn = db();
 

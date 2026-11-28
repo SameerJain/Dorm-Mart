@@ -333,6 +333,28 @@ function rate_limit_retry_message(string $reason, int $retryAfterSeconds): strin
     return "{$reason} Please try again in {$minutes} minute" . ($minutes > 1 ? 's' : '') . '.';
 }
 
+// Password-reset request/verify throttle: forgot/reset/validate each burn
+// bcrypt or email. Throttle by client IP so one client cannot iterate many
+// accounts or tokens. Per-account write window in forgot_password.php stays.
+const PASSWORD_RESET_MAX_ATTEMPTS = 20;
+const PASSWORD_RESET_WINDOW_MINUTES = 10;
+const PASSWORD_RESET_LOCKOUT_MINUTES = 10;
+
+function password_reset_rate_limit_key(): string
+{
+    return hash('sha256', "password_reset\0" . request_client_ip());
+}
+
+function consume_password_reset_attempt(): array
+{
+    return consume_rate_limit(
+        password_reset_rate_limit_key(),
+        PASSWORD_RESET_MAX_ATTEMPTS,
+        PASSWORD_RESET_WINDOW_MINUTES,
+        PASSWORD_RESET_LOCKOUT_MINUTES
+    );
+}
+
 // Re-confirming a password from inside an authenticated session — disabling 2FA,
 // changing the password, deleting the account — is still a password oracle, and
 // someone on a hijacked session or an unattended device can work it. Throttle it

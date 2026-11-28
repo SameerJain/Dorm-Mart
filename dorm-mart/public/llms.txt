@@ -1,0 +1,11 @@
+# Dorm Mart
+
+> Dorm Mart (https://dormmart.me) is a UB CSE 442 Software Engineering course project built by the No Brainers student team: a student-to-student marketplace for buying and selling textbooks, dorm gear and electronics. It is independent student work, not affiliated with, sponsored by, or endorsed by the University at Buffalo.
+
+- Live site: https://dormmart.me/
+- About the project: https://dormmart.me/about.html
+- Source code: https://github.com/SameerJain/Dorm-Mart
+- Safety: https://dormmart.me/#/safety
+- Privacy Policy: https://dormmart.me/#/privacy-policy
+- Terms of Service: https://dormmart.me/#/terms-of-service
+

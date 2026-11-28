@@ -594,32 +594,32 @@ Current Implementation: You can edit your latest eligible text message from its 
 
 **Tests:**
 
-The card's tests point at a personal Postman workspace (Chris Kim's). They are kept here as API tests, followed by the same checks in the UI.
+Run these against the local app (no personal workspace). Automated suites from `dorm-mart/`: `npm test -- --watchAll=false`, `npm run test:backend`, `npm run test:backend:integration` (the last two run `api/tests/*_test.php`).
 
-Every request goes to `api/chat/edit_last_message.php` with `message_id`, `content`, and `csrf_token` in the JSON body, from a logged-in session. Get the token from `api/auth/get_csrf_token.php` first. Without it the server answers `CSRF token validation failed` (403) before any check below, so the old saved requests fail until they send it. The expected messages are the server's current wording, which changed since the card was written.
+Every request goes to `api/chat/edit_last_message.php` with `message_id`, `content`, and `csrf_token` in the JSON body, from a logged-in session. Get the token from `api/auth/get_csrf_token.php` first. Without it the server answers `CSRF token validation failed` (403) before any check below.
 
 **Test 1 - success when a valid message is sent**
-1. Open Postman (the desktop app) and open https://hello-its-sooseok-2166365.postman.co/workspace/Chris-Kim's-Workspace~5b86f3f0-c563-4d00-89df-701ce22b6fb1/request/48975015-2bfdf105-c2c6-4370-8c36-216dbf2f8cd0
+1. POST JSON to `api/chat/edit_last_message.php` on the local app with the **updating-message** body for your latest text message.
 2. Send the **updating-message** request for your latest text message.
 3. The response has `"success": true` and the new text.
 
 **Test 2 - finds bug if message exceeds 500 characters**
-1. Open https://hello-its-sooseok-2166365.postman.co/workspace/Chris-Kim's-Workspace~5b86f3f0-c563-4d00-89df-701ce22b6fb1/request/48975015-ee053ae8-387b-403f-bfde-77ae42005796
+1. POST JSON to `api/chat/edit_last_message.php` on the local app with the **updating-message-exceeding-500** body.
 2. Send the **updating-message-exceeding-500** request.
 3. You receive `Message cannot exceed 500 characters` (400).
 
 **Test 3 - finds bug if request contains no message content**
-1. Open https://hello-its-sooseok-2166365.postman.co/workspace/Chris-Kim's-Workspace~5b86f3f0-c563-4d00-89df-701ce22b6fb1/request/48975015-c2158fc7-42d4-49f3-b250-21ffe3d12453
+1. POST JSON to `api/chat/edit_last_message.php` on the local app with the **updating-message-without-content** body.
 2. Send the **updating-message-without-content** request.
 3. You receive `Message cannot be empty` (400).
 
 **Test 4 - finds bug if message sender is not authenticated**
-1. Open https://hello-its-sooseok-2166365.postman.co/workspace/Chris-Kim's-Workspace~5b86f3f0-c563-4d00-89df-701ce22b6fb1/request/48975015-731cf3eb-d416-4be2-9f6d-a99e20d31048
+1. POST JSON to `api/chat/edit_last_message.php` on the local app without a login session (**updating-message-unauthenticated**).
 2. Send the **updating-message-unauthenticated** request.
 3. You receive `Not authenticated` (401).
 
 **Test 5 - finds bug if message doesn't exist**
-1. Open https://hello-its-sooseok-2166365.postman.co/workspace/Chris-Kim's-Workspace~5b86f3f0-c563-4d00-89df-701ce22b6fb1/request/48975015-6c1b21d8-3603-450d-bac7-f4244d43085c
+1. POST JSON to `api/chat/edit_last_message.php` on the local app with the **updating-message-doesnt-exist** body.
 2. Send the **updating-message-doesnt-exist** request.
 3. You receive `Message not found` (404).
 
@@ -650,22 +650,22 @@ Current Implementation: You can delete your latest eligible sent message after c
 
 **Tests:**
 
-The card's tests point at a personal Postman workspace (Chris Kim's). They are kept here as API tests, followed by the same checks in the UI.
+Run these against the local app (no personal workspace). Automated suites from `dorm-mart/`: `npm test -- --watchAll=false`, `npm run test:backend`, `npm run test:backend:integration` (the last two run `api/tests/*_test.php`).
 
 Every request goes to `api/chat/delete_message.php` with `message_id` and `csrf_token` in the JSON body, from a logged-in session. Get the token from `api/auth/get_csrf_token.php` first; without it the server answers `CSRF token validation failed` (403). The card numbered two tests "Test 2"; they are Tests 2 and 3 here.
 
 **Test 1 - success when the user is authenticated**
-1. Open Postman (the desktop app) and open https://hello-its-sooseok-2166365.postman.co/workspace/Chris-Kim's-Workspace~5b86f3f0-c563-4d00-89df-701ce22b6fb1/request/48975015-3126b56d-cbb1-4e53-837c-bac488630411
+1. POST JSON to `api/chat/delete_message.php` on the local app with the **deleting-message** body for your latest text message.
 2. Send the **deleting-message** request for your latest text message.
 3. The response has `"success": true` and `"message": "success"`.
 
 **Test 2 - finds bug if the user is not authenticated**
-1. Open https://hello-its-sooseok-2166365.postman.co/workspace/Chris-Kim's-Workspace~5b86f3f0-c563-4d00-89df-701ce22b6fb1/request/48975015-1ccbe1b0-3c13-457f-a40e-1add7fe2f341
+1. POST JSON to `api/chat/delete_message.php` on the local app without a login session (**deleting-message-unauthenticated**).
 2. Send the **deleting-message-unauthenticated** request.
 3. You receive `Not authenticated` (401).
 
 **Test 3 - finds bug if the message ID doesn't exist**
-1. In the same workspace, open the **deleting-invalid-message** request. (The card links it to the same address as Test 2, so find it by name.)
+1. POST JSON to `api/chat/delete_message.php` on the local app with the **deleting-invalid-message** body.
 2. Send it.
 3. You receive `message ID doesn't exist` (404).
 

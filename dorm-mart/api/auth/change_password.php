@@ -89,6 +89,7 @@ try {
   $upd->close();
   $conn->close();
   $conn = null;
+  revoke_all_remember_tokens($userId);
   mark_all_login_devices_signed_out($userId);
 
   session_regenerate_id(true);
