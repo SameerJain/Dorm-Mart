@@ -18,6 +18,12 @@ test("renders a clickable mailto link for the seller email", () => {
 
   const link = screen.getByRole("link", { name: "seller@buffalo.edu" });
   expect(link).toHaveAttribute("href", "mailto:seller@buffalo.edu");
+  // Desktop-only link; mobile gets plain text instead.
+  expect(link).toHaveClass("hidden", "md:inline");
+  const plain = screen
+    .getAllByText("seller@buffalo.edu")
+    .find((el) => el.tagName === "SPAN");
+  expect(plain).toHaveClass("md:hidden");
 });
 
 test("shows a placeholder instead of a link when there is no seller email", () => {

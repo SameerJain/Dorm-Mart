@@ -181,14 +181,12 @@ function AboutUs() {
         </section>
 
         <p className="mt-10 text-center text-xs text-gray-400 dark:text-gray-500">
-          Think you can break this site?{" "}
           <a
             href="mailto:sameerjain501@gmail.com?subject=Dorm%20Mart"
             className="underline hover:text-gray-600 dark:hover:text-gray-300"
           >
-            Let us know
+            Break something?
           </a>
-          . Good finds may be rewarded.
         </p>
       </div>
     </SettingsLayout>

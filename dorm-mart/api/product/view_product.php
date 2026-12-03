@@ -120,7 +120,8 @@ try {
         }
     }
 
-    json_response(inventory_product_payload($row), 200, JSON_UNESCAPED_SLASHES);
+    // Signed-in item page shows the seller's school email (mailto on desktop only).
+    json_response(inventory_product_payload($row) + ['email' => $row['email'] ?? null], 200, JSON_UNESCAPED_SLASHES);
 
 } catch (Throwable $e) {
     error_log('view_product error: ' . $e->getMessage());

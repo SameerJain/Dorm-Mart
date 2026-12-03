@@ -50,6 +50,21 @@ expect_true(!str_contains((string)$migrateData, 'remember_me_tokens'), 'cascaded
 $authSrc = file_get_contents(__DIR__ . '/../auth/auth_handle.php');
 expect_true(str_contains($authSrc, 'remember_me_tokens'), 'session restore reads the device table, not the single hash column');
 
+// --- offline: server-side idle and absolute session timeout (no remember cookie) ---
+unset($_COOKIE[REMEMBER_COOKIE]);
+@auth_boot_session();
+$_SESSION = ['user_id' => 7, 'session_started_at' => time() - 60, 'last_activity_at' => time() - 60];
+@ensure_session();
+expect_same($_SESSION['user_id'] ?? null, 7, 'active session survives');
+expect_true(time() - $_SESSION['last_activity_at'] <= 1, 'request refreshes last activity');
+$_SESSION = ['user_id' => 7, 'session_started_at' => time() - 60, 'last_activity_at' => time() - SESSION_IDLE_SECONDS - 1];
+@ensure_session();
+expect_same($_SESSION['user_id'] ?? null, null, 'idle session past 30 minutes is dropped');
+$_SESSION = ['user_id' => 7, 'session_started_at' => time() - SESSION_ABSOLUTE_SECONDS - 1, 'last_activity_at' => time()];
+@ensure_session();
+expect_same($_SESSION['user_id'] ?? null, null, 'session older than 12 hours is dropped even when active');
+$_SESSION = [];
+
 // --- against a scratch database ---
 mysqli_report(MYSQLI_REPORT_OFF);
 $host = getenv('DB_HOST') ?: '127.0.0.1';

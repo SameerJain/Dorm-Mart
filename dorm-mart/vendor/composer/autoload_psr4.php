@@ -18,6 +18,8 @@ return array(
     'Psr\\Clock\\' => array($vendorDir . '/psr/clock/src'),
     'PHPMailer\\PHPMailer\\' => array($vendorDir . '/phpmailer/phpmailer/src'),
     'Minishlink\\WebPush\\' => array($vendorDir . '/minishlink/web-push/src'),
+    'Jose\\Unsecured\\' => array($vendorDir . '/web-token/jwt-unsecured'),
+    'Jose\\Rsa15\\' => array($vendorDir . '/web-token/jwt-rsa15'),
     'Jose\\Component\\' => array($vendorDir . '/web-token/jwt-library'),
     'Http\\Promise\\' => array($vendorDir . '/php-http/promise/src'),
     'Http\\Discovery\\' => array($vendorDir . '/php-http/discovery/src'),

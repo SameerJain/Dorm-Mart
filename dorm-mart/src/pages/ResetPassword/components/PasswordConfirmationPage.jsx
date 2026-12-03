@@ -11,7 +11,7 @@ export default function PasswordConfirmationPage({
   const button = (
     <button
       onClick={() => navigate("/login")}
-      className="w-full min-h-[44px] bg-sky-700 hover:bg-sky-800 text-white py-3 sm:py-3.5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium text-base sm:text-lg active:scale-95"
+      className="w-full min-h-[44px] bg-sky-500 hover:bg-sky-600 text-white py-3 sm:py-3.5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium text-base sm:text-lg active:scale-95"
     >
       <span>Go to Login</span>
       <ArrowRightIcon className="w-5 h-5" />
