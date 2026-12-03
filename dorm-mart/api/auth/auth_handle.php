@@ -9,6 +9,8 @@ const REMEMBER_TTL_DAYS = 7; // persistent login length
 const REMEMBER_MAX_DEVICES = 10; // cap rows per user so tokens cannot grow without bound
 const REMEMBER_REUSE_GRACE_SECONDS = 60; // concurrent restores present the pre-rotation secret briefly
 const DEVICE_HISTORY_REFRESH_SECONDS = 300;
+const SESSION_IDLE_SECONDS = 30 * 60;          // matches the client idle sign-out (useIdleTimer.js)
+const SESSION_ABSOLUTE_SECONDS = 12 * 60 * 60; // hard cap on one PHP session
 
 function auth_boot_session(): void
 {
@@ -170,7 +172,20 @@ function clear_remember_cookie(): void
 function ensure_session(): void
 {
   auth_boot_session();
-  if (!empty($_SESSION['user_id'])) return;
+  if (!empty($_SESSION['user_id'])) {
+    $now = time();
+    $_SESSION['session_started_at'] ??= $now;
+    $idle = $now - (int)($_SESSION['last_activity_at'] ?? $now);
+    $age = $now - (int)$_SESSION['session_started_at'];
+    if ($idle <= SESSION_IDLE_SECONDS && $age <= SESSION_ABSOLUTE_SECONDS) {
+      $_SESSION['last_activity_at'] = $now;
+      return;
+    }
+    // Expired: drop only the PHP session. A remember-me cookie (below) may
+    // still restore a fresh one; without it the user must log in again.
+    $_SESSION = [];
+    session_regenerate_id(true);
+  }
 
   if (empty($_COOKIE[REMEMBER_COOKIE])) return;
   $parsed = parse_remember_cookie((string)$_COOKIE[REMEMBER_COOKIE]);

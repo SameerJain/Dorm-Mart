@@ -452,7 +452,7 @@ function CreateAccountPage() {
                   type="submit"
                   disabled={loading || rateLimited}
                   className={`w-full min-h-[44px] text-white py-3 sm:py-3.5 md:py-5 lg:py-3 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 font-medium text-base sm:text-lg md:text-xl lg:text-base active:scale-95
-                    ${loading || rateLimited ? "bg-sky-300 cursor-not-allowed" : "bg-sky-700 hover:bg-sky-800 hover:scale-105 hover:shadow-lg"}
+                    ${loading || rateLimited ? "bg-sky-300 cursor-not-allowed" : "bg-sky-500 hover:bg-sky-600 hover:scale-105 hover:shadow-lg"}
                   `}
                 >
                   <span>
@@ -513,7 +513,7 @@ function CreateAccountPage() {
                     setShowNotice(false);
                     navigate("/login");
                   }}
-                  className="min-h-[44px] px-6 py-3 sm:py-3.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white transition-colors font-medium text-base sm:text-lg active:scale-95"
+                  className="min-h-[44px] px-6 py-3 sm:py-3.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white transition-colors font-medium text-base sm:text-lg active:scale-95"
                 >
                   Go to Login
                 </button>

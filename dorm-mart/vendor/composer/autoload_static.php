@@ -38,6 +38,8 @@ class ComposerStaticInitd26c6aba39ee08216a5e59c9936ee944
         ),
         'J' =>
         array (
+            'Jose\\Unsecured\\' => 15,
+            'Jose\\Rsa15\\' => 11,
             'Jose\\Component\\' => 15,
         ),
         'H' =>
@@ -108,6 +110,14 @@ class ComposerStaticInitd26c6aba39ee08216a5e59c9936ee944
         'Minishlink\\WebPush\\' =>
         array (
             0 => __DIR__ . '/..' . '/minishlink/web-push/src',
+        ),
+        'Jose\\Unsecured\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/web-token/jwt-unsecured',
+        ),
+        'Jose\\Rsa15\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/web-token/jwt-rsa15',
         ),
         'Jose\\Component\\' =>
         array (
