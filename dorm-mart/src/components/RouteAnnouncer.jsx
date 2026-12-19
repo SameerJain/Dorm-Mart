@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 export const MAIN_CONTENT_ID = "main-content";
-export const HOME_DOCUMENT_TITLE = "Dorm Mart · UB CSE 442 Software Engineering Student Project";
+export const HOME_DOCUMENT_TITLE = "Dorm Mart | Student Marketplace · UB CSE 442";
 
 // First match wins, so longer paths come before the paths they start with.
 const PAGE_TITLES = [
@@ -84,7 +84,7 @@ export default function RouteAnnouncer() {
 
   useEffect(() => {
     const title = pageTitleForPath(pathname);
-    // The welcome page is the only URL search engines index (hash routing), so it keeps the full title from index.html.
+    // Keep the welcome page title in sync with index.html.
     document.title = title === "Welcome" ? HOME_DOCUMENT_TITLE : `${title} · Dorm Mart`;
     if (isFirstRender.current) {
       isFirstRender.current = false;

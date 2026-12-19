@@ -239,6 +239,7 @@ export function ChatProvider({ children }) {
         .filter(Boolean);
 
       setConversations(view);
+      setConvError(false);
     } catch (err) {
       setConvError(true);
     }
@@ -798,6 +799,7 @@ export function ChatProvider({ children }) {
     removeNotificationLocal,
     clearNotificationsLocal,
     removeConversationLocal,
+    refreshConversations: () => loadConversations(),
     _config: { POLL_MS: NEW_MSG_POLL_MS, UNREAD_MSG_POLL_MS },
   };
 

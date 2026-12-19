@@ -51,6 +51,8 @@ function chat_message_payload(mysqli $conn, array $row, int $viewerId): array
     $type = is_array($metadata) ? ($metadata['type'] ?? null) : null;
     if (is_string($type) && isset($lookups[$type])) {
         [$idKey, $table, $statusKey] = $lookups[$type];
+        if (!in_array($table, ['scheduled_purchase_requests', 'confirm_purchase_requests'], true)) return $row;
+        if (!in_array($idKey, ['request_id', 'confirm_request_id'], true)) return $row;
         $stmt = isset($metadata[$idKey])
             ? $conn->prepare("SELECT status, buyer_response_at FROM {$table} WHERE {$idKey} = ? LIMIT 1")
             : false;

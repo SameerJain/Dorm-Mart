@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SettingsLayout from "./SettingsLayout";
 import {
@@ -9,7 +9,7 @@ import {
 } from "../../utils/imageFallback";
 import { API_BASE } from "../../utils/apiConfig";
 import { csrfFetch } from "../../utils/csrfFetch";
-import { STAR_EMPTY, STAR_FILLED } from "../../constants/colors";
+import StarRating from "../Reviews/StarRating";
 import {
   ALLOWED_IMAGE_EXTENSIONS,
   ALLOWED_IMAGE_MIME_TYPES,
@@ -116,59 +116,12 @@ async function uploadProfilePhoto(file, apiBase = API_BASE) {
   return data.image_url;
 }
 
-function StarIcon({ fillFraction, size = 28 }) {
-  const gradientId = `${useId()}-grad`;
-  const clampedFill = Math.max(0, Math.min(1, fillFraction));
-  const offset = `${clampedFill * 100}%`;
-
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      role="img"
-      aria-hidden="true"
-      className="drop-shadow-sm"
-    >
-      <defs>
-        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor={STAR_FILLED} />
-          <stop offset={offset} stopColor={STAR_FILLED} />
-          <stop offset={offset} stopColor={STAR_EMPTY} />
-          <stop offset="100%" stopColor={STAR_EMPTY} />
-        </linearGradient>
-      </defs>
-      <path
-        d="M12 .587l3.668 7.431 8.207 1.193-5.938 5.786 1.402 8.202L12 18.896l-7.339 4.303 1.402-8.202L.125 9.211l8.207-1.193z"
-        fill={`url(#${gradientId})`}
-        stroke={STAR_FILLED}
-        strokeWidth="1"
-      />
-    </svg>
-  );
-}
-
-function StarRating({ rating = 0, size = 28, label }) {
+function ProfileStars({ rating = 0, size = 28, label }) {
   const normalized = Math.max(0, Math.min(5, Number(rating) || 0));
-  const stars = Array.from({ length: 5 }, (_, index) => {
-    const fillFraction = Math.max(0, Math.min(1, normalized - index));
-    return (
-      <StarIcon
-        key={`${label || "rating"}-${index}`}
-        fillFraction={fillFraction}
-        size={size}
-      />
-    );
-  });
-
   return (
-    <div className="flex items-center gap-1 sm:gap-2">
-      <div
-        className="flex items-center gap-0.5 sm:gap-1"
-        role="img"
-        aria-label={label || `Rating: ${normalized} out of 5`}
-      >
-        {stars}
+    <div className="flex items-center gap-1 sm:gap-2" role="img" aria-label={label || `Rating: ${normalized} out of 5`}>
+      <div className="flex items-center gap-0.5 sm:gap-1" aria-hidden="true">
+        <StarRating rating={normalized} readOnly size={size} />
       </div>
       <span className="text-xs sm:text-sm font-semibold text-gray-600 dark:text-gray-300">
         {normalized.toFixed(1)}
@@ -206,7 +159,7 @@ function ReviewRow({ review }) {
             )}
           </div>
           <div className="flex-shrink-0">
-            <StarRating
+            <ProfileStars
               rating={review.rating}
               size={16}
               label={`${review.reviewer_name || "Reviewer"} rating`}
@@ -612,7 +565,7 @@ function MyProfilePage() {
                   </div>
                 </div>
                 <div className="mt-4 flex flex-col items-center gap-1 text-center text-xs sm:text-sm text-slate-500 dark:text-gray-400 sm:items-start sm:text-left">
-                  <StarRating
+                  <ProfileStars
                     rating={ratingValue}
                     size={20}
                     label="Average rating"

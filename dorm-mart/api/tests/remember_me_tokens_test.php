@@ -40,6 +40,17 @@ expect_same(parse_remember_cookie('7:42:' . str_repeat('z', 64)), null, 'non-hex
 expect_same(parse_remember_cookie('0:42:' . str_repeat('a', 64)), null, 'zero user id rejected');
 expect_same(parse_remember_cookie('7:0:' . str_repeat('a', 64)), null, 'zero token id rejected');
 
+// Generated ids and secrets must survive the cookie format unchanged; the
+// examples above only cover one length of each part.
+mt_srand(20261207);
+for ($i = 0; $i < 200; $i++) {
+    $uid = mt_rand(1, 999999999);
+    $tid = mt_rand(1, 999999999);
+    $secret = bin2hex(random_bytes(32));
+    expect_same(parse_remember_cookie("{$uid}:{$tid}:{$secret}"), [$uid, $tid, $secret],
+        'a generated device cookie parses back unchanged');
+}
+
 // --- offline: table shape guards the cascade decision ---
 $schemaFile = dirname(__DIR__, 2) . '/schema/remember_me_tokens.sql';
 $schemaSql = file_get_contents($schemaFile);

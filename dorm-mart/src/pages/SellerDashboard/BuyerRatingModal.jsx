@@ -8,7 +8,7 @@ import { apiGetJson, csrfPostJson } from "../../utils/apiClient";
 import { formatDate } from "../../utils/formatters";
 import logger from "../../utils/logger";
 import { readRatingValue } from "./utils/sellerDashboardUtils";
-import SubmitConfirmationDialog from "../../components/SubmitConfirmationDialog";
+import { ConfirmDialog } from "../../components/Dialog";
 import ReviewTextArea from "../../components/forms/ReviewTextArea";
 import { CloseIcon } from "../../components/Icons";
 
@@ -323,12 +323,23 @@ function BuyerRatingModal({
         </div>
       </div>
 
-      <SubmitConfirmationDialog
-        isOpen={showConfirmModal}
-        message={confirmMessage}
-        onCancel={resetConfirmation}
-        onConfirm={confirmCallback}
-      />
+      {showConfirmModal && (
+        <ConfirmDialog
+          title="Ready to Submit?"
+          description={<p className="break-words">{confirmMessage}</p>}
+          tone="primary"
+          onConfirm={async () => {
+            if (!confirmCallback) return resetConfirmation();
+            try {
+              await confirmCallback();
+            } catch (_) {
+              resetConfirmation();
+            }
+          }}
+          onCancel={resetConfirmation}
+          layerClassName="z-[70]"
+        />
+      )}
     </div>
   );
 }

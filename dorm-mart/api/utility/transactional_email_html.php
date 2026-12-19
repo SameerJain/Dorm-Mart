@@ -69,7 +69,7 @@ function dm_transactional_welcome_package(string $firstName, string $tempPasswor
         . '<tr><td style="padding:22px 20px;background-color:#0f172a;text-align:center;">'
         . '<p style="margin:0;font-family:\'Courier New\',Courier,monospace;font-size:22px;font-weight:700;letter-spacing:0.1em;color:#38bdf8;">' . $p . '</p>'
         . '</td></tr></table>'
-        . '<p style="margin:0 0 26px;color:#94a3b8;font-size:14px;line-height:1.5;">You can change your password anytime under <em>Settings</em> &rarr; <em>Change Password</em>.</p>'
+        . '<p style="margin:0 0 26px;color:#94a3b8;font-size:14px;line-height:1.5;">It stops working after 7 days. Change it anytime under <em>Settings</em> &rarr; <em>Change Password</em>.</p>'
         . '<p style="margin:0;color:#e2e8f0;">Happy trading,<br><span style="color:#38bdf8;font-weight:600;">The Dorm Mart Team</span></p>';
 
     $html = dm_transactional_shell($subject, $preheader, $inner);

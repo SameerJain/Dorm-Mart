@@ -9,11 +9,6 @@ init_json_endpoint('GET');
 require_once __DIR__ . '/../auth/auth_handle.php';
 require_once __DIR__ . '/../database/db_connect.php';
 
-function wishlist_seller_name(array $row): string
-{
-    return inventory_display_name($row);
-}
-
 try {
     $userId = require_login();
     
@@ -31,9 +26,6 @@ try {
                 i.seller_id,
                 i.item_location,
                 i.item_condition,
-                i.description,
-                i.trades,
-                i.price_nego,
                 i.date_listed,
                 ua.first_name,
                 ua.last_name,
@@ -62,7 +54,7 @@ try {
             'image_url' => $photos[0] ?? null,
             'categories' => $categories,
             'tags' => $categories, // For compatibility with ItemCardNew
-            'seller' => wishlist_seller_name($row),
+            'seller' => inventory_display_name($row),
             'seller_id' => (int)$row['seller_id'],
             'seller_username' => inventory_username_from_email($row['email'] ?? null),
             'item_location' => $row['item_location'] ?? '',

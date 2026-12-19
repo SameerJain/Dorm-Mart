@@ -336,9 +336,18 @@ export default function MessageList({
           )}
         </div>
       ) : chatByConvError[activeConvId] === true ? (
-        <p className="text-center text-sm text-red-600 dark:text-red-400">
-          Something went wrong, please try again later
-        </p>
+        <div className="text-center">
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Something went wrong, please try again later
+          </p>
+          <button
+            type="button"
+            onClick={() => fetchConversation(activeConvId)}
+            className="mt-3 rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+          >
+            Try again
+          </button>
+        </div>
       ) : messagesByConv[activeConvId] === undefined ? (
         <div className="flex h-full items-center justify-center">
           <p role="status" className="text-sm text-gray-500 dark:text-gray-400">

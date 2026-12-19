@@ -11,7 +11,9 @@ function payment_complete_purchase_transaction(
     ?string $stripeChargeId = null
 ): array {
     $stmt = $conn->prepare(
-        'SELECT ep.*, spr.*, inv.title AS item_title
+        'SELECT ep.scheduled_request_id, ep.amount_cents, spr.payment_mode,
+                spr.inventory_product_id, spr.buyer_user_id, spr.seller_user_id, spr.meet_location,
+                spr.meeting_at, spr.description, spr.conversation_id, inv.title AS item_title
            FROM electronic_payments ep
            INNER JOIN scheduled_purchase_requests spr ON spr.request_id = ep.scheduled_request_id
            INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
@@ -26,7 +28,7 @@ function payment_complete_purchase_transaction(
     if (!$row) throw new RuntimeException('Electronic payment not found');
 
     $inventoryId = (int)$row['inventory_product_id'];
-    $inventoryStmt = $conn->prepare('SELECT product_id, sold FROM INVENTORY WHERE product_id = ? LIMIT 1 FOR UPDATE');
+    $inventoryStmt = $conn->prepare('SELECT sold FROM INVENTORY WHERE product_id = ? LIMIT 1 FOR UPDATE');
     $inventoryStmt->bind_param('i', $inventoryId);
     $inventoryStmt->execute();
     $inventoryRow = $inventoryStmt->get_result()->fetch_assoc();

@@ -29,7 +29,8 @@ try {
         $conn->rollback();
         json_response(['success' => false, 'error' => 'This purchase is not a demo transaction'], 409);
     }
-    $stmt = $conn->prepare('SELECT * FROM electronic_payments WHERE scheduled_request_id = ? LIMIT 1 FOR UPDATE');
+    $stmt = $conn->prepare('SELECT payment_mode, status, electronic_payment_id
+        FROM electronic_payments WHERE scheduled_request_id = ? LIMIT 1 FOR UPDATE');
     $stmt->bind_param('i', $requestId);
     $stmt->execute();
     $payment = $stmt->get_result()->fetch_assoc();

@@ -137,12 +137,8 @@ export const router = createHashRouter([
       },
       { path: "viewProduct", element: <ViewProduct /> },
       { path: "viewProduct/:id", element: <ViewProduct /> },
-      { path: "viewproduct", element: <ViewProduct /> },
-      { path: "viewproduct/:id", element: <ViewProduct /> },
       { path: "viewReceipt", element: <ViewReceipt /> },
       { path: "viewReceipt/:id", element: <ViewReceipt /> },
-      { path: "viewreceipt", element: <ViewReceipt /> },
-      { path: "viewreceipt/:id", element: <ViewReceipt /> },
       {
         path: "purchase-history",
         element: <PurchaseHistoryLayout />,

@@ -149,6 +149,22 @@ foreach (['Active', 'Draft', 'Pending', 'Sold', 'sold_flag'] as $state) {
     }
 }
 
+// A draft may be saved before the seller has chosen a photo; publishing still
+// requires one. This was the draft bug: the photo check ran for both statuses.
+[$draftProduct] = fixture();
+$conn->query("UPDATE INVENTORY SET item_status='Draft', photos=NULL WHERE product_id=$draftProduct");
+$draftPayload = [
+    'mode' => 'update', 'id' => (string)$draftProduct,
+    'title' => 'Draft without a photo', 'description' => 'Still deciding',
+    'price' => '25', 'categories[0]' => 'Furniture',
+    'itemLocation' => 'North Campus', 'condition' => 'Good',
+];
+$draftSave = api_multipart(1, 'seller_dashboard/product_listing.php', $draftPayload + ['status' => 'Draft']);
+check(ok($draftSave), 'a draft can be saved before any photo is added');
+$publishSave = api_multipart(1, 'seller_dashboard/product_listing.php', $draftPayload + ['status' => 'Active']);
+check($publishSave['status'] === 400 && str_contains((string)($publishSave['body']['error'] ?? ''), 'At least one photo'),
+    'publishing the same listing still requires a photo');
+
 foreach (['Draft', 'Sold'] as $state) {
     [$product, $conversation] = fixture();
     $conn->query("UPDATE INVENTORY SET item_status='$state' WHERE product_id=$product");
@@ -195,7 +211,10 @@ check($secondConfirmationId > $confirmationId, 'second buyer has a newer confirm
 $firstBuyerReceipt = api(2, 'receipt/view_receipt.php?product_id=' . $product, null);
 check(ok($firstBuyerReceipt), 'first buyer can still open their receipt after another buyer confirms');
 check(ok(api(3, 'receipt/view_receipt.php?product_id=' . $product, null)), 'second buyer can open their receipt');
-check(!ok(api(4, 'receipt/view_receipt.php?product_id=' . $product, null)), 'an unrelated user cannot open a receipt for the listing');
+$otherReceipt = api(4, 'receipt/view_receipt.php?product_id=' . $product, null);
+$missingReceipt = api(4, 'receipt/view_receipt.php?product_id=' . ($product + 1000000), null);
+check($otherReceipt['status'] === 404 && $missingReceipt['status'] === 404,
+    'an unrelated user cannot open a receipt, and the answer matches an unknown one');
 
 [$product, $conversation] = fixture();
 $request = accepted($product, $conversation);

@@ -64,7 +64,8 @@ function payment_handle_account_updated(mysqli $conn, string $mode, \Stripe\Even
     }
 
     $lookup = $conn->prepare(
-        'SELECT * FROM connected_payment_accounts
+        'SELECT user_id, disconnected_at
+           FROM connected_payment_accounts
           WHERE payment_mode = ? AND stripe_account_id = ?
           LIMIT 1 FOR UPDATE'
     );
@@ -83,23 +84,9 @@ function payment_handle_account_updated(mysqli $conn, string $mode, \Stripe\Even
 
     $synced = payment_upsert_account($conn, (int)$local['user_id'], $mode, $account->toArray());
     if (!payment_account_ready($synced)) {
-        $scheduleStmt = $conn->prepare(
-            "SELECT * FROM scheduled_purchase_requests
-              WHERE seller_user_id = ?
-                AND payment_mode = ?
-                AND payment_option = 'stripe'
-                AND status = 'accepted'
-                AND payment_fallback_at IS NULL
-              FOR UPDATE"
-        );
-        $sellerId = (int)$local['user_id'];
-        $scheduleStmt->bind_param('is', $sellerId, $mode);
-        $scheduleStmt->execute();
-        $result = $scheduleStmt->get_result();
-        while ($schedule = $result->fetch_assoc()) {
+        foreach (payment_fallback_schedules($conn, (int)$local['user_id'], $mode) as $schedule) {
             payment_apply_fallback($conn, $schedule, 'seller_unavailable');
         }
-        $scheduleStmt->close();
     }
     $conn->commit();
 }
@@ -240,7 +227,8 @@ function payment_handle_refund(mysqli $conn, string $mode, \Stripe\Event $event)
     }
     $payment = $intentId !== '' ? payment_row_by_intent($conn, $mode, $intentId, true) : null;
     if (!$payment) {
-        $lookup = $conn->prepare('SELECT * FROM electronic_payments WHERE payment_mode = ? AND stripe_refund_id = ? LIMIT 1 FOR UPDATE');
+        $lookup = $conn->prepare('SELECT electronic_payment_id, stripe_connected_account_id, status, amount_cents
+            FROM electronic_payments WHERE payment_mode = ? AND stripe_refund_id = ? LIMIT 1 FOR UPDATE');
         $lookup->bind_param('ss', $mode, $refundId);
         $lookup->execute();
         $payment = $lookup->get_result()->fetch_assoc();
@@ -321,7 +309,8 @@ function payment_handle_dispute(mysqli $conn, string $mode, \Stripe\Event $event
         return;
     }
     $lookup = $conn->prepare(
-        'SELECT * FROM electronic_payments
+        'SELECT electronic_payment_id, stripe_connected_account_id, dispute_status, seller_user_id, scheduled_request_id
+           FROM electronic_payments
           WHERE payment_mode = ? AND (stripe_charge_id = ? OR stripe_payment_intent_id = ?)
           LIMIT 1 FOR UPDATE'
     );
@@ -491,7 +480,8 @@ function handle_payment_account_webhook(string $mode): void
             payment_webhook_json(200, ['received' => true]);
         }
         $lookup = $conn->prepare(
-            'SELECT * FROM connected_payment_accounts
+            'SELECT user_id, disconnected_at
+           FROM connected_payment_accounts
               WHERE payment_mode = ? AND stripe_account_id = ?
               LIMIT 1 FOR UPDATE'
         );
@@ -506,20 +496,9 @@ function handle_payment_account_webhook(string $mode): void
 
         $synced = payment_upsert_account($conn, (int)$local['user_id'], $mode, $remote->toArray());
         if (!payment_account_ready($synced)) {
-            $scheduleStmt = $conn->prepare(
-                "SELECT * FROM scheduled_purchase_requests
-                  WHERE seller_user_id = ? AND payment_mode = ? AND payment_option = 'stripe'
-                    AND status = 'accepted' AND payment_fallback_at IS NULL
-                  FOR UPDATE"
-            );
-            $sellerId = (int)$local['user_id'];
-            $scheduleStmt->bind_param('is', $sellerId, $mode);
-            $scheduleStmt->execute();
-            $result = $scheduleStmt->get_result();
-            while ($schedule = $result->fetch_assoc()) {
+            foreach (payment_fallback_schedules($conn, (int)$local['user_id'], $mode) as $schedule) {
                 payment_apply_fallback($conn, $schedule, 'seller_unavailable');
             }
-            $scheduleStmt->close();
         }
         $conn->commit();
         payment_webhook_json(200, ['received' => true]);

@@ -1,7 +1,6 @@
 import {
   HOME_FEED_TAB_SESSION_KEY,
   MIN_EXPLORE_ITEMS,
-  buildHomeFeed,
   computeExploreLimit,
   getQuickFilterCategories,
   normalizeLandingItem,
@@ -120,8 +119,7 @@ describe("normalizeLandingItem", () => {
       sellerEmail: null,
       rating: 4.7,
       location: "North Campus",
-      recommendationScore: 0,
-      recommendationReason: null,
+      isWishlisted: false,
       personalized: false,
     });
   });
@@ -179,19 +177,11 @@ describe("normalizeLandingItem", () => {
     expect(normalizeLandingItem({ rating: null }).rating).toBe(4.7);
   });
 
-  test("recommendation fields and the personalized flag", () => {
-    const item = normalizeLandingItem({
-      recommendation_score: "2.5",
-      recommendation_reason: "Because you liked Books",
-      personalized: 1,
-    });
-    expect(item.recommendationScore).toBe(2.5);
-    expect(item.recommendationReason).toBe("Because you liked Books");
-    expect(item.personalized).toBe(true);
-    expect(normalizeLandingItem({ personalized: true }).personalized).toBe(true);
+  test("only a saved flag from the server marks the card as wishlisted", () => {
+    expect(normalizeLandingItem({ is_wishlisted: true }).isWishlisted).toBe(true);
+    expect(normalizeLandingItem({ is_wishlisted: "false", personalized: true }).isWishlisted).toBe(false);
+    expect(normalizeLandingItem({ personalized: 1 }).personalized).toBe(true);
     expect(normalizeLandingItem({ personalized: "1" }).personalized).toBe(false);
-    expect(normalizeLandingItem({ personalized: 0 }).personalized).toBe(false);
-    expect(normalizeLandingItem({ recommendation_score: "abc" }).recommendationScore).toBe(0);
   });
 
   test("the price is numeric, and an image is resolved or replaced by the placeholder", () => {
@@ -240,62 +230,5 @@ describe("getQuickFilterCategories", () => {
     const starter = ["Electronics", "Kitchen", "Furniture", "Dorm Essentials"];
     expect(getQuickFilterCategories([], [])).toEqual(starter);
     expect(getQuickFilterCategories([], [{ category: "", tags: [] }])).toEqual(starter);
-  });
-});
-
-describe("buildHomeFeed", () => {
-  const many = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1 }));
-
-  test("For You ranks by score, then newest, treating missing values as zero", () => {
-    const items = [
-      { id: "oldest-no-score" },
-      { id: "score2-new", recommendationScore: 2, createdAtTs: 9 },
-      { id: "score2-old", recommendationScore: 2, createdAtTs: 1 },
-      { id: "score5", recommendationScore: 5 },
-      { id: "no-score-new", createdAtTs: 4 },
-    ];
-    // A three-way tie, oldest first, so a comparator that ignores age cannot pass.
-    items.push(
-      { id: "tie-1", recommendationScore: 7, createdAtTs: 1 },
-      { id: "tie-3", recommendationScore: 7, createdAtTs: 3 },
-      { id: "tie-2", recommendationScore: 7, createdAtTs: 2 },
-    );
-    const before = items.map((item) => item.id);
-    expect(buildHomeFeed(items, 30).forYouItems.map((item) => item.id)).toEqual([
-      "tie-3",
-      "tie-2",
-      "tie-1",
-      "score5",
-      "score2-new",
-      "score2-old",
-      "no-score-new",
-      "oldest-no-score",
-    ]);
-    expect(items.map((item) => item.id)).toEqual(before);
-  });
-
-  test("For You is capped at 50; Explore at the window's limit within 30 to 50", () => {
-    const items = many(80);
-    expect(buildHomeFeed(items, 30).forYouItems).toHaveLength(50);
-    expect(buildHomeFeed(items, 10).exploreItems).toHaveLength(30);
-    expect(buildHomeFeed(items, 42).exploreItems).toHaveLength(42);
-    expect(buildHomeFeed(items, 500).exploreItems).toHaveLength(50);
-    expect(buildHomeFeed(many(5), 42).exploreItems).toHaveLength(5);
-  });
-
-  test("Explore uses the supplied order only when it matches the item count", () => {
-    const items = many(40);
-    const reversed = [...items].reverse();
-    expect(buildHomeFeed(items, 30, reversed).exploreItems[0].id).toBe(40);
-
-    jest.spyOn(Math, "random").mockReturnValue(0);
-    const shorter = reversed.slice(0, 39);
-    const fromShuffle = buildHomeFeed(items, 30, shorter).exploreItems.map((item) => item.id);
-    expect(fromShuffle).not.toEqual(shorter.slice(0, 30).map((item) => item.id));
-    expect(fromShuffle).toEqual(shuffleArray(items).slice(0, 30).map((item) => item.id));
-    Math.random.mockRestore();
-
-    const fromNull = buildHomeFeed(items, 30, null).exploreItems;
-    expect(fromNull).toHaveLength(30);
   });
 });

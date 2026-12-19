@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>About Dorm Mart · UB CSE 442 Software Engineering Student Project</title>
+    <title>UB CSE 442 Demo Day Project | Dorm Mart by No Brainers</title>
     <meta
       name="description"
-      content="Dorm Mart is a student-to-student marketplace built by the No Brainers team as a UB CSE 442 Software Engineering course project (Fall 2025). See what it does, how it was built, and who built it. Not affiliated with, sponsored by, or endorsed by the University at Buffalo."
+      content="Try Dorm Mart, the No Brainers marketplace from UB CSE 442. See the Fall 2025 Demo Day listing, our source code and answers to student questions from Reddit."
     />
     <link rel="canonical" href="https://dormmart.me/about.html" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
@@ -14,10 +14,10 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Dorm Mart" />
     <meta property="og:url" content="https://dormmart.me/about.html" />
-    <meta property="og:title" content="About Dorm Mart | UB CSE 442 Software Engineering Student Project" />
+    <meta property="og:title" content="UB CSE 442 Demo Day Project | Dorm Mart by No Brainers" />
     <meta
       property="og:description"
-      content="A student marketplace built as a UB CSE 442 Software Engineering course project. Not affiliated with, sponsored by, or endorsed by the University at Buffalo."
+      content="See how our University at Buffalo team built a campus marketplace, from the first listing to a pickup arranged in chat. Try the app or browse the code."
     />
     <meta property="og:image" content="https://dormmart.me/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -28,8 +28,9 @@
       {
         "@context": "https://schema.org",
         "@type": "AboutPage",
-        "name": "About Dorm Mart",
+        "name": "UB CSE 442 Demo Day Project | Dorm Mart by No Brainers",
         "url": "https://dormmart.me/about.html",
+        "citation": "https://ub-cse-demo-day.github.io/by_year/2025fa",
         "about": {
           "@type": "SoftwareSourceCode",
           "name": "Dorm Mart",
@@ -74,7 +75,7 @@
   <body>
     <header>
       <div class="wrap">
-        <h1>Dorm Mart: a UB CSE 442 Software Engineering student project</h1>
+        <h1>Dorm Mart, our UB CSE 442 project</h1>
         <p class="lede">
           A student-to-student marketplace for buying and selling textbooks, dorm gear, and electronics. Built by the
           No Brainers team in CSE 442, Software Engineering Concepts, at the University at Buffalo in Fall 2025.
@@ -89,6 +90,18 @@
         Dorm Mart is independent student work. It is not affiliated with, sponsored by, or endorsed by the University at
         Buffalo. The University at Buffalo and UB names belong to the University at Buffalo and are used here only to
         name the course this project was built in.
+      </p>
+
+      <h2 id="demo-day">CSE 442 Demo Day at the University at Buffalo</h2>
+      <p>
+        The <a href="https://ub-cse-demo-day.github.io/by_year/2025fa#:~:text=No%20Brainers">Fall 2025 UB CSE Demo Day program</a>
+        lists our marketplace under <strong>No Brainers</strong> in the CSE 442 Software Engineering section.
+        The event took place on December 8 in Davis Hall.
+      </p>
+      <p>
+        To try the project, use the <a href="https://github.com/SameerJain/Dorm-Mart#try-it">demo login</a>,
+        open a listing and select <strong>Message Seller</strong>. The listing follows you into chat so you can
+        discuss a pickup without copying a link.
       </p>
 
       <h2>Why we built it</h2>
@@ -118,12 +131,24 @@
         <figcaption>Buyer and seller chat.</figcaption>
       </figure>
 
-      <h2>How it was built</h2>
+      <h2 id="course">CSE 442 questions from Reddit</h2>
       <p>
-        The team planned, built, tested, and shipped Dorm Mart in Scrum sprints, tracking every user story and its
-        acceptance tests on a GitHub project board. The frontend is React with Tailwind CSS, built with Vite. The
-        backend is PHP with a MySQL database. The app has Jest tests for the frontend and PHP tests for the API, and it
-        runs on Railway at <a href="/">dormmart.me</a>.
+        In <a href="https://www.reddit.com/r/UBreddit/comments/1404j3g/tips_for_cse_442/">Tips for CSE 442?</a>
+        and <a href="https://www.reddit.com/r/UBreddit/comments/1qc6s4y/how_is_cse442/">How is CSE442?</a>,
+        students ask about project scope and programming languages. Here's how our group approached the course.
+      </p>
+      <h3>How big should a group project be?</h3>
+      <p>
+        Start with one exchange you can test from both sides. For Dorm Mart, a seller lists a backpack and a buyer
+        messages them. One test is to list two backpacks with the same seller and check that each conversation
+        opens the right listing. We tracked user stories and acceptance tests in GitHub and worked in Scrum sprints.
+      </p>
+      <h3>What languages and tools did you use?</h3>
+      <p>
+        Our <a href="https://github.com/cse442-software-engineering-ub/f25-no-brainers">Fall 2025 class repository</a>
+        shows the React frontend, PHP API and MySQL database. Work continued after Demo Day.
+        The <a href="https://github.com/SameerJain/Dorm-Mart">current version</a> uses Vite for builds,
+        Jest for frontend tests and PHP tests for the API. It runs on Railway.
       </p>
 
       <h2>The team</h2>

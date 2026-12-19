@@ -30,7 +30,7 @@ try {
     $conn->begin_transaction();
 
     $selectStmt = $conn->prepare('
-        SELECT cpr.*, inv.title AS item_title
+        SELECT cpr.confirm_request_id, cpr.scheduled_request_id, cpr.buyer_user_id, cpr.status, cpr.expires_at
         FROM confirm_purchase_requests cpr
         INNER JOIN INVENTORY inv ON inv.product_id = cpr.inventory_product_id
         WHERE cpr.confirm_request_id = ?
@@ -62,7 +62,7 @@ try {
         json_response(['success' => false, 'error' => 'This purchase is waiting for built-in payment'], 409);
     }
 
-    $row = auto_finalize_confirm_request($conn, $row) ?? $row;
+    $row = auto_finalize_confirm_request($conn, $row);
     if (($row['status'] ?? '') !== 'pending') {
         // Keep an auto-accept that just ran; exiting would roll it back.
         $conn->commit();
@@ -80,12 +80,7 @@ try {
         json_response(['success' => false, 'error' => 'Confirmation status already updated'], 409);
     }
 
-    $selectStmt = $conn->prepare('SELECT * FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1');
-    $selectStmt->bind_param('i', $confirmRequestId);
-    $selectStmt->execute();
-    $res = $selectStmt->get_result();
-    $row = $res ? $res->fetch_assoc() : $row;
-    $selectStmt->close();
+    $row = confirm_purchase_result($conn, $confirmRequestId);
 
     if ($action === 'accept' && (bool)$row['is_successful']) {
         complete_successful_purchase($conn, $row, [

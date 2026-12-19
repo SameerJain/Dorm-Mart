@@ -35,7 +35,10 @@ try {
 
     $selectSql = <<<SQL
         SELECT
-            spr.*,
+            spr.request_id, spr.buyer_user_id, spr.seller_user_id, spr.status, spr.inventory_product_id,
+            spr.meeting_at, spr.meet_location, spr.conversation_id, spr.verification_code,
+            spr.payment_option, spr.payment_mode, spr.payment_fallback_at, spr.payment_amount_cents,
+            spr.snapshot_price_nego, spr.snapshot_trades, spr.snapshot_meet_location, spr.negotiated_price,
             inv.title AS item_title,
             inv.photos AS item_photos,
             inv.item_status AS item_status,

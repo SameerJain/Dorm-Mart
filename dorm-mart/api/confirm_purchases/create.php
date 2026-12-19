@@ -91,9 +91,11 @@ try {
 
     $schedStmt = $conn->prepare('
         SELECT
-            spr.*,
+            spr.request_id, spr.conversation_id, spr.inventory_product_id, spr.status,
+            spr.seller_user_id, spr.buyer_user_id, spr.meeting_at, spr.meet_location,
+            spr.description, spr.negotiated_price, spr.is_trade, spr.trade_item_description,
+            spr.payment_option, spr.payment_mode, spr.payment_fallback_at, spr.payment_amount_cents,
             inv.title AS item_title,
-            inv.listing_price,
             inv.photos AS item_photos,
             buyer.first_name AS buyer_first,
             buyer.last_name AS buyer_last,
@@ -141,7 +143,8 @@ try {
     }
 
     // Note: buyer_declined status allows new confirm purchases to be created
-    $pendingStmt = $conn->prepare('SELECT * FROM confirm_purchase_requests WHERE scheduled_request_id = ? AND status = \'pending\' ORDER BY confirm_request_id DESC LIMIT 1');
+    $pendingStmt = $conn->prepare('SELECT confirm_request_id, scheduled_request_id, status, expires_at
+        FROM confirm_purchase_requests WHERE scheduled_request_id = ? AND status = \'pending\' ORDER BY confirm_request_id DESC LIMIT 1');
     $pendingStmt->bind_param('i', $scheduledRequestId);
     $pendingStmt->execute();
     $pendingRes = $pendingStmt->get_result();
@@ -150,7 +153,7 @@ try {
 
     if ($pendingRow) {
         $pendingRow = auto_finalize_confirm_request($conn, $pendingRow);
-        if ($pendingRow && ($pendingRow['status'] ?? '') === 'pending') {
+        if ($pendingRow['status'] === 'pending') {
             json_response(['success' => false, 'error' => 'There is already a pending confirmation for this scheduled purchase'], 409);
         }
     }

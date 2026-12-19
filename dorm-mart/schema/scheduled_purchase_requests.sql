@@ -39,6 +39,9 @@ CREATE TABLE scheduled_purchase_requests (
   INDEX idx_scheduled_purchase_meeting_at (meeting_at),
   INDEX idx_scheduled_purchase_canceled_by (canceled_by_user_id),
   INDEX idx_scheduled_payment_window (payment_option, payment_mode, meeting_at),
+  INDEX fk_sched_purchase_inventory (inventory_product_id),
+  INDEX idx_sched_product_status (inventory_product_id, status),
+  INDEX idx_sched_seller_status_meeting (seller_user_id, status, meeting_at),
   CONSTRAINT fk_sched_purchase_inventory
     FOREIGN KEY (inventory_product_id) REFERENCES INVENTORY(product_id) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT fk_sched_purchase_seller

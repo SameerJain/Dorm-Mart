@@ -85,7 +85,7 @@ function WelcomePage() {
         </div>
 
         <nav aria-label="About Dorm Mart" className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-gray-700 relative z-10">
-          <a href="about.html" className="underline hover:text-gray-900">About this project</a>
+          <a href="about.html" className="underline hover:text-gray-900">About our CSE 442 Demo Day project</a>
           <a href="#/safety" className="underline hover:text-gray-900">Safety</a>
           <a href="#/privacy-policy" className="underline hover:text-gray-900">Privacy</a>
           <a href="#/terms-of-service" className="underline hover:text-gray-900">Terms</a>

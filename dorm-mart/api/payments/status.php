@@ -47,7 +47,8 @@ try {
     $currentMode = payment_modes_for_pair($conn, (int)$schedule['seller_user_id'], (int)$schedule['buyer_user_id']);
     $isMock = $schedule['payment_mode'] === 'mock';
 
-    $paymentStmt = $conn->prepare('SELECT * FROM electronic_payments WHERE scheduled_request_id = ? LIMIT 1 FOR UPDATE');
+    $paymentStmt = $conn->prepare('SELECT status, payment_mode, stripe_payment_intent_id, stripe_connected_account_id
+        FROM electronic_payments WHERE scheduled_request_id = ? LIMIT 1 FOR UPDATE');
     $paymentStmt->bind_param('i', $requestId);
     $paymentStmt->execute();
     $payment = $paymentStmt->get_result()->fetch_assoc();

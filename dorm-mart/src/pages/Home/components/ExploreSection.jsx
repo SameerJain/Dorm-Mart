@@ -1,6 +1,6 @@
 import ListingGrid from "./ListingGrid";
 
-export default function ExploreSection({ isLoading = false, items, wishlistedIds }) {
+export default function ExploreSection({ isLoading = false, items }) {
   return (
     <section className="space-y-4">
       <header>
@@ -13,7 +13,7 @@ export default function ExploreSection({ isLoading = false, items, wishlistedIds
       </header>
 
       {items.length ? (
-        <ListingGrid items={items} wishlistedIds={wishlistedIds} />
+        <ListingGrid items={items} />
       ) : isLoading ? null : (
         <p className="text-sm text-gray-500 dark:text-gray-400 italic">
           No active listings are available yet.

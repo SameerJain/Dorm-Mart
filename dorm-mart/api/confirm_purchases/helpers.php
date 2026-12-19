@@ -30,7 +30,10 @@ function confirm_purchase_latest_accepted_schedule(
     ?int $sellerId = null
 ): ?array {
     $stmt = $conn->prepare(
-        'SELECT spr.*, inv.title AS item_title, inv.listing_price,
+        'SELECT spr.request_id, spr.inventory_product_id, spr.seller_user_id, spr.buyer_user_id,
+                spr.meeting_at, spr.meet_location, spr.description, spr.negotiated_price,
+                spr.is_trade, spr.trade_item_description, spr.payment_option, spr.payment_mode,
+                spr.payment_fallback_at, spr.payment_amount_cents, inv.title AS item_title, inv.listing_price,
                 buyer.first_name AS buyer_first, buyer.last_name AS buyer_last
            FROM scheduled_purchase_requests spr
            INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
@@ -277,11 +280,23 @@ function release_inventory_after_unsuccessful_confirm(mysqli $conn, array $row):
     scheduled_purchase_release_listing($conn, $productId, $scheduledRequestId, 'confirm');
 }
 
-/**
- * If the pending confirm request is past expires_at, mark it as auto accepted,
- * deliver a chat message, and record purchase history. Returns the updated row.
- */
-function auto_finalize_confirm_request(mysqli $conn, array $row): ?array
+function confirm_purchase_result(mysqli $conn, int $confirmId): array
+{
+    $stmt = $conn->prepare(
+        'SELECT confirm_request_id, scheduled_request_id, inventory_product_id, conversation_id,
+                seller_user_id, buyer_user_id, status, is_successful, final_price, seller_notes,
+                failure_reason, failure_reason_notes, payload_snapshot, expires_at, buyer_response_at
+           FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1'
+    );
+    $stmt->bind_param('i', $confirmId);
+    $stmt->execute();
+    $result = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $result ?? throw new RuntimeException('Missing purchase confirmation after update');
+}
+
+/** Auto-accept expired requests, notify the chat and record purchase history. */
+function auto_finalize_confirm_request(mysqli $conn, array $row): array
 {
     if (($row['status'] ?? '') !== 'pending') {
         return $row;
@@ -327,50 +342,42 @@ function auto_finalize_confirm_request(mysqli $conn, array $row): ?array
     }
     notification_clear_prompt($conn, (int)($row['scheduled_request_id'] ?? 0), 'confirm_request');
 
-    $selectStmt = $conn->prepare('SELECT * FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1');
-    $selectStmt->bind_param('i', $confirmId);
-    $selectStmt->execute();
-    $res = $selectStmt->get_result();
-    $updatedRow = $res ? $res->fetch_assoc() : $row;
-    $selectStmt->close();
+    $updatedRow = confirm_purchase_result($conn, $confirmId) + $row;
 
-    if ($updatedRow) {
-        $conversationId = (int)$updatedRow['conversation_id'];
-        $buyerId = (int)$updatedRow['buyer_user_id'];
-        $metadata = build_confirm_response_metadata($updatedRow, 'confirm_auto_accepted');
-        
-        if ($conversationId > 0) {
-            $receiverId = get_conversation_receiver_id($conn, $conversationId, $buyerId);
-            if ($receiverId !== null) {
-                delete_confirm_request_message($conn, $conversationId, $confirmId, ' (auto-accept)');
-                chat_insert_system_message(
-                    $conn,
-                    $conversationId,
-                    $buyerId,
-                    $receiverId,
-                    'Confirmation automatically accepted after 24 hours.',
-                    $metadata
-                );
-            }
+    $conversationId = (int)$updatedRow['conversation_id'];
+    $buyerId = (int)$updatedRow['buyer_user_id'];
+    $metadata = build_confirm_response_metadata($updatedRow, 'confirm_auto_accepted');
+
+    if ($conversationId > 0) {
+        $receiverId = get_conversation_receiver_id($conn, $conversationId, $buyerId);
+        if ($receiverId !== null) {
+            delete_confirm_request_message($conn, $conversationId, $confirmId, ' (auto-accept)');
+            chat_insert_system_message(
+                $conn,
+                $conversationId,
+                $buyerId,
+                $receiverId,
+                'Confirmation automatically accepted after 24 hours.',
+                $metadata
+            );
         }
-
-        if ((bool)$updatedRow['is_successful']) {
-            complete_successful_purchase($conn, $updatedRow, [
-                'confirm_request_id' => $confirmId,
-                'is_successful' => true,
-                'final_price' => $updatedRow['final_price'] !== null ? (float)$updatedRow['final_price'] : null,
-                'failure_reason' => $updatedRow['failure_reason'],
-                'seller_notes' => $updatedRow['seller_notes'],
-                'failure_reason_notes' => $updatedRow['failure_reason_notes'],
-                'auto_accepted' => true,
-            ]);
-        } else {
-            release_inventory_after_unsuccessful_confirm($conn, $updatedRow);
-        }
-
-        notify_seller_confirm_outcome($conn, $updatedRow, 'auto_accepted');
     }
 
+    if ((bool)$updatedRow['is_successful']) {
+        complete_successful_purchase($conn, $updatedRow, [
+            'confirm_request_id' => $confirmId,
+            'is_successful' => true,
+            'final_price' => $updatedRow['final_price'] !== null ? (float)$updatedRow['final_price'] : null,
+            'failure_reason' => $updatedRow['failure_reason'],
+            'seller_notes' => $updatedRow['seller_notes'],
+            'failure_reason_notes' => $updatedRow['failure_reason_notes'],
+            'auto_accepted' => true,
+        ]);
+    } else {
+        release_inventory_after_unsuccessful_confirm($conn, $updatedRow);
+    }
+
+    notify_seller_confirm_outcome($conn, $updatedRow, 'auto_accepted');
     return $updatedRow;
 }
 
@@ -379,13 +386,7 @@ function auto_finalize_confirm_request(mysqli $conn, array $row): ?array
  */
 function build_confirm_response_metadata(array $row, string $type): array
 {
-    $snapshot = [];
-    if (!empty($row['payload_snapshot'])) {
-        $decoded = json_decode($row['payload_snapshot'], true);
-        if (is_array($decoded)) {
-            $snapshot = $decoded;
-        }
-    }
+    $snapshot = get_confirm_snapshot($row);
 
     $confirmPurchaseStatus = null;
     if ($type === 'confirm_accepted') {

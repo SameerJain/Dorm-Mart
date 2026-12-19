@@ -12,34 +12,19 @@ function recommendation_record_behavior(
     int $productId,
     string $event
 ): void {
-    if ($userId <= 0 || $productId <= 0) {
+    if ($userId <= 0 || $productId <= 0 || !in_array($event, ['view', 'wishlist_add', 'wishlist_remove'], true)) {
         return;
     }
 
-    if ($event === 'view') {
-        $sql = 'INSERT INTO user_listing_behavior (user_id, product_id, view_count)
-                VALUES (?, ?, 1)
-                ON DUPLICATE KEY UPDATE
-                  view_count = view_count + 1,
-                  last_interacted_at = CURRENT_TIMESTAMP';
-    } elseif ($event === 'wishlist_add' || $event === 'wishlist_remove') {
-        $wishlisted = $event === 'wishlist_add' ? 1 : 0;
-        $sql = 'INSERT INTO user_listing_behavior (user_id, product_id, is_wishlisted)
-                VALUES (?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                  is_wishlisted = ?,
-                  last_interacted_at = CURRENT_TIMESTAMP';
-    } else {
-        return;
-    }
-
+    // Saving and removing update recency. Only the wishlist table owns membership.
+    $views = (int)($event === 'view');
     try {
-        $stmt = $conn->prepare($sql);
-        if ($event === 'view') {
-            $stmt->bind_param('ii', $userId, $productId);
-        } else {
-            $stmt->bind_param('iiii', $userId, $productId, $wishlisted, $wishlisted);
-        }
+        $stmt = $conn->prepare(
+            'INSERT INTO user_listing_behavior (user_id, product_id, view_count)
+             VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE view_count = view_count + ?, last_interacted_at = CURRENT_TIMESTAMP'
+        );
+        $stmt->bind_param('iiii', $userId, $productId, $views, $views);
         $stmt->execute();
         $stmt->close();
     } catch (Throwable $e) {
@@ -70,89 +55,66 @@ function recommendation_add_category(
     }
 }
 
-/**
- * Builds category and exact-product signals for one buyer.
- *
- * @return array{categories: array, products: array, personalized: bool}
- */
+/** @return list<string> */
+function recommendation_interests(mysqli $conn, int $userId): array
+{
+    $stmt = $conn->prepare(
+        'SELECT interested_category_1, interested_category_2, interested_category_3
+         FROM user_accounts WHERE user_id = ? LIMIT 1'
+    );
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_row() ?? [];
+    $stmt->close();
+
+    $interests = [];
+    foreach ($row as $value) {
+        $category = trim((string)$value);
+        if ($category !== '' && !in_array($category, $interests, true)) {
+            $interests[] = $category;
+        }
+    }
+    return $interests;
+}
+
+/** @return array{categories: array, products: array, interests: list<string>} */
 function recommendation_build_context(mysqli $conn, int $userId): array
 {
     $profile = [];
     $productSignals = [];
-
-    $preferenceStmt = $conn->prepare(
-        'SELECT interested_category_1, interested_category_2, interested_category_3
-         FROM user_accounts WHERE user_id = ? LIMIT 1'
-    );
-    if ($preferenceStmt) {
-        $preferenceStmt->bind_param('i', $userId);
-        $preferenceStmt->execute();
-        $row = $preferenceStmt->get_result()->fetch_assoc();
-        $preferenceStmt->close();
-        foreach ([
-            $row['interested_category_1'] ?? '',
-            $row['interested_category_2'] ?? '',
-            $row['interested_category_3'] ?? '',
-        ] as $category) {
-            recommendation_add_category($profile, (string)$category, 3.0, 'interest');
-        }
+    $interests = recommendation_interests($conn, $userId);
+    foreach ($interests as $category) {
+        recommendation_add_category($profile, $category, 3.0, 'interest');
     }
 
-    $behaviorStmt = $conn->prepare(
-        'SELECT b.product_id, b.view_count, b.is_wishlisted, b.last_interacted_at, i.categories
-         FROM user_listing_behavior b
-         INNER JOIN INVENTORY i ON i.product_id = b.product_id
-         WHERE b.user_id = ?'
+    // A listing may have views, a save, or both. Score its categories only once.
+    $stmt = $conn->prepare(
+        'SELECT s.product_id, b.view_count, b.last_interacted_at, i.categories,
+                w.product_id IS NOT NULL AS saved
+         FROM (
+             SELECT user_id, product_id FROM user_listing_behavior WHERE user_id = ? AND view_count > 0
+             UNION
+             SELECT user_id, product_id FROM wishlist WHERE user_id = ?
+         ) s
+         JOIN INVENTORY i ON i.product_id = s.product_id
+         LEFT JOIN user_listing_behavior b ON b.user_id = s.user_id AND b.product_id = s.product_id
+         LEFT JOIN wishlist w ON w.user_id = s.user_id AND w.product_id = s.product_id'
     );
-    if ($behaviorStmt) {
-        $behaviorStmt->bind_param('i', $userId);
-        $behaviorStmt->execute();
-        $result = $behaviorStmt->get_result();
-        while ($row = $result->fetch_assoc()) {
-            $viewCount = min(5, max(0, (int)$row['view_count']));
-            $isWishlisted = (bool)$row['is_wishlisted'];
-            $ageDays = max(0.0, (time() - (strtotime((string)$row['last_interacted_at']) ?: time())) / 86400);
-            $recency = max(0.25, 1.0 - ($ageDays / 120));
-            $weight = (($viewCount * 0.75) + ($isWishlisted ? 5.0 : 0.0)) * $recency;
-            $source = $isWishlisted ? 'wishlist' : 'view';
-
-            foreach (inventory_string_list($row['categories'] ?? null) as $category) {
-                recommendation_add_category($profile, $category, $weight, $source);
-            }
-            $productSignals[(int)$row['product_id']] = [
-                'views' => $viewCount,
-                'wishlisted' => $isWishlisted,
-            ];
+    $stmt->bind_param('ii', $userId, $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $now = time();
+    while ($row = $result->fetch_assoc()) {
+        $views = min(5, max(0, (int)$row['view_count']));
+        $saved = (bool)$row['saved'];
+        $ageDays = max(0.0, ($now - (strtotime((string)$row['last_interacted_at']) ?: $now)) / 86400);
+        $weight = ($views * 0.75 + ($saved ? 5.0 : 0.0)) * max(0.25, 1.0 - $ageDays / 120);
+        foreach (inventory_string_list($row['categories']) as $category) {
+            recommendation_add_category($profile, $category, $weight, $saved ? 'wishlist' : 'view');
         }
-        $behaviorStmt->close();
+        $productSignals[(int)$row['product_id']] = ['views' => $views, 'wishlisted' => $saved];
     }
-
-    // Include wishlist rows created before behavior tracking was introduced.
-    $wishlistStmt = $conn->prepare(
-        'SELECT w.product_id, i.categories
-         FROM wishlist w
-         INNER JOIN INVENTORY i ON i.product_id = w.product_id
-         WHERE w.user_id = ?'
-    );
-    if ($wishlistStmt) {
-        $wishlistStmt->bind_param('i', $userId);
-        $wishlistStmt->execute();
-        $result = $wishlistStmt->get_result();
-        while ($row = $result->fetch_assoc()) {
-            $productId = (int)$row['product_id'];
-            if (!empty($productSignals[$productId]['wishlisted'])) {
-                continue;
-            }
-            foreach (inventory_string_list($row['categories'] ?? null) as $category) {
-                recommendation_add_category($profile, $category, 5.0, 'wishlist');
-            }
-            $productSignals[$productId] = [
-                'views' => (int)($productSignals[$productId]['views'] ?? 0),
-                'wishlisted' => true,
-            ];
-        }
-        $wishlistStmt->close();
-    }
+    $stmt->close();
 
     $purchaseStmt = $conn->prepare(
         'SELECT categories FROM INVENTORY WHERE sold_to = ? AND sold = 1'
@@ -172,7 +134,7 @@ function recommendation_build_context(mysqli $conn, int $userId): array
     return [
         'categories' => $profile,
         'products' => $productSignals,
-        'personalized' => !empty($profile),
+        'interests' => $interests,
     ];
 }
 

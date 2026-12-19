@@ -282,6 +282,32 @@ check(ok(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => $chair])) && ok
     '#20 two buyers can wishlist the same item');
 $chairRow = array_values(array_filter(api(1, 'seller_dashboard/manage_seller_listings.php', [])['body']['data'] ?? [], static fn($l) => (int)$l['id'] === $chair))[0] ?? [];
 check((int)($chairRow['wishlisted'] ?? -1) === 2, '#20 the seller dashboard counts both wishlists');
+
+// A failed tracking write must not change a buyer's saved badge or ranking.
+$conn->query("DELETE FROM user_listing_behavior WHERE user_id = 2 AND product_id = $chair");
+$conn->query("INSERT INTO user_listing_behavior (user_id, product_id, is_wishlisted) VALUES (4, $chair, 1)");
+$conn->query("UPDATE user_accounts SET interested_category_1='Furniture', interested_category_2='Furniture' WHERE user_id=2");
+$feedPath = 'listings/landing_listings.php?feed=1';
+$feed = api(2, $feedPath, null)['body'];
+$byId = array_column($feed['items'] ?? [], null, 'id');
+check(($byId[$chair]['is_wishlisted'] ?? null) === true && ($feed['interests'] ?? null) === ['Furniture'],
+    'Home returns saved listings without tracking history and unique buyer interests');
+$outsider = array_column(api(4, $feedPath, null)['body']['items'] ?? [], null, 'id');
+check(($outsider[$chair]['is_wishlisted'] ?? null) === false && !$outsider[$chair]['personalized'],
+    "Home ignores stale tracking flags and other buyers' saves");
+check(ok(api(2, 'wishlist/remove_from_wishlist.php', ['product_id' => $chair]))
+    && (array_column(api(2, $feedPath, null)['body']['items'] ?? [], null, 'id')[$chair]['is_wishlisted'] ?? null) === false,
+    'Removing a save clears the badge even while a second buyer still has it saved');
+check(ok(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => $chair]))
+    && (array_column(api(2, $feedPath, null)['body']['items'] ?? [], null, 'id')[$chair]['is_wishlisted'] ?? null) === true,
+    'Saving again restores the badge');
+$tie1 = listing(1, 'Tie one');
+$tie2 = listing(1, 'Tie two');
+$ranked = array_column(api(2, $feedPath, null)['body']['items'] ?? [], 'id');
+check(array_values(array_intersect($ranked, [$chair, $tie1, $tie2])) === [$chair, $tie2, $tie1],
+    'For You ranks saved items first on equal categories and breaks same-day ties by newest ID');
+check(api(harness_guest(), $feedPath, null)['status'] === 401, 'Guest cannot fetch a personalized feed');
+check(isset(api(2, 'listings/landing_listings.php', null)['body'][0]['recommendation_score']), 'Existing clients can still read the ranked array');
 check(error_is(api(1, 'wishlist/add_to_wishlist.php', ['product_id' => $chair]), 400, 'Cannot add your own listing to wishlist'), '#47 a seller cannot wishlist their own item');
 check(error_is(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => 0]), 400, 'Invalid product_id'), '#47 an invalid product id is refused');
 check(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => 999999])['status'] === 404, '#47 a missing product is refused');

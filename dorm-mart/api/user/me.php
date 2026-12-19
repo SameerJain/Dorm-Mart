@@ -12,49 +12,11 @@ try {
     auth_boot_session();
     $userId = require_login();
 
-    $mysqli = db();
-
-    $stmt = $mysqli->prepare("
-        SELECT 
-           email,
-           interested_category_1, 
-           interested_category_2,
-           interested_category_3
-        FROM user_accounts
-        WHERE user_id = ?
-        LIMIT 1
-    ");
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    $row = $res->fetch_assoc();
-    $stmt->close();
-
-    if (!$row) {
-        json_response([
-            'ok' => true,
-            'id' => $userId,
-            'name' => null,
-            'email' => null,
-            'interested_categories' => [],
-        ]);
-    }
-
-    $cats = [];
-    $c1 = trim((string)($row['interested_category_1'] ?? ''));
-    $c2 = trim((string)($row['interested_category_2'] ?? ''));
-    $c3 = trim((string)($row['interested_category_3'] ?? ''));
-    if ($c1 !== '') $cats[] = $c1;
-    if ($c2 !== '' && $c2 !== $c1) $cats[] = $c2;
-    if ($c3 !== '' && $c3 !== $c1 && $c3 !== $c2) $cats[] = $c3;
-
-    $cats = array_slice($cats, 0, 3);
-
+    require_once __DIR__ . '/../helpers/recommendations.php';
     json_response([
         'ok' => true,
-        'interested_categories' => $cats,
+        'interested_categories' => recommendation_interests(db(), $userId),
     ]);
-
 } catch (Throwable $e) {
     error_log('me.php error: ' . $e->getMessage());
     json_response(['ok' => false, 'error' => 'Server error'], 500);

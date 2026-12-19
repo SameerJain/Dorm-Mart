@@ -1227,6 +1227,33 @@ Verify transactional email templates display the correct address.
 
 ## DevOps, tooling and docs cards
 
+### Cloudflare microservice card: NEW
+
+**Card title:** Add a Cloudflare Edge Microservice for Safe, Measured Workloads
+
+**Card description (verbatim from the board):**
+
+Current Implementation: Dorm Mart runs its PHP/MySQL API and React frontend on the existing deployment platform. A small Cloudflare Worker may be useful for one stateless edge concern, but the repository has no approved Cloudflare service, bindings, or production route yet.
+
+Build the smallest independently deployable Cloudflare Worker for one approved workload, such as caching a public, non-personalized response or receiving a verified webhook. Keep authentication, private data, payments, and database writes in the existing API until an explicit design review approves moving them.
+
+**Tests:**
+
+**Test 1: Local worker check**
+1. Run the Worker locally with a documented test binding. A valid request returns the documented response shape and an invalid request returns a safe 4xx response.
+
+**Test 2: No private data crosses the edge**
+1. Review the route and tests. It does not accept session cookies, CSRF tokens, payment data, or private listing/chat data.
+
+**Test 3: Existing app is unchanged**
+1. Run `npm test -- --watchAll=false`, `npm run test:backend`, and `npm run build`. They pass without requiring Cloudflare credentials.
+
+**Test 4: Failure and rollback**
+1. Disable the Worker route in a test environment. The existing PHP endpoint or static page remains usable, and the rollback procedure is documented.
+
+**Test 5: Production evidence**
+1. Before enabling a production route, record the account, zone, environment variables, logs, rate limit, cache policy, data-retention rule, and owner. No production deployment is part of this card without approval.
+
 ### #145 Setup Railway Deployment System and #253 Set Up Local Railway Deployment: NEW
 
 **Card #145 title:** Setup Railway Deployment System

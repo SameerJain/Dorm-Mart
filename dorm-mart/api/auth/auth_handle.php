@@ -87,7 +87,10 @@ function issue_remember_cookie(int $userId): string
   $cnt->close();
   if ($total > REMEMBER_MAX_DEVICES) {
     $overflow = $total - REMEMBER_MAX_DEVICES;
-    $conn->query('DELETE FROM remember_me_tokens WHERE user_id = ' . $userId . ' ORDER BY token_id ASC LIMIT ' . $overflow);
+    $del = $conn->prepare('DELETE FROM remember_me_tokens WHERE user_id = ? ORDER BY token_id ASC LIMIT ?');
+    $del->bind_param('ii', $userId, $overflow);
+    $del->execute();
+    $del->close();
   }
 
   // Kill any pre-table single-slot token so a rolling old build cannot revive it.

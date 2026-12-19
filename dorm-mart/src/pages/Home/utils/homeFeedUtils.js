@@ -1,3 +1,4 @@
+// @ts-check
 import { API_BASE, PUBLIC_BASE } from "../../../utils/apiConfig";
 import { coerceNumber, dateTimestamp, parseListField } from "../../../utils/formatters";
 import {
@@ -18,6 +19,7 @@ export function readStoredFeedTab() {
   return null;
 }
 
+/** @param {"forYou" | "explore"} tab */
 export function writeStoredFeedTab(tab) {
   try {
     if (tab === "forYou" || tab === "explore") {
@@ -37,6 +39,8 @@ export function computeExploreLimit() {
   return MIN_EXPLORE_ITEMS;
 }
 
+/** @template T
+ * @param {T[]} items */
 export function shuffleArray(items) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -46,6 +50,8 @@ export function shuffleArray(items) {
   return copy;
 }
 
+/** @param {string | null | undefined} sellerUsername
+ * @param {string | null} sellerEmail */
 function deriveSellerUsername(sellerUsername, sellerEmail) {
   if (sellerUsername) return sellerUsername;
   if (!sellerEmail) return null;
@@ -53,6 +59,14 @@ function deriveSellerUsername(sellerUsername, sellerEmail) {
   return localPart || null;
 }
 
+/**
+ * @param {{id?: number, title?: string, price?: number | string, image?: string | null,
+ *   image_url?: string, created_at?: string, tags?: string[] | string, category?: string,
+ *   status?: string, seller?: string, sold_by?: string, seller_name?: string,
+ *   seller_username?: string | null, email?: string, seller_email?: string,
+ *   rating?: number, location?: string, campus?: string, is_wishlisted?: boolean,
+ *   personalized?: boolean | number}} data
+ */
 export function normalizeLandingItem(data, index = 0) {
   const price = coerceNumber(data.price) ?? 0;
   const rawImg = data.image || data.image_url || null;
@@ -63,7 +77,7 @@ export function normalizeLandingItem(data, index = 0) {
         proxyUnknown: true,
       })
     : null;
-  const createdAtTs = dateTimestamp(data.created_at, 0);
+  const createdAtTs = dateTimestamp(data.created_at) ?? 0;
   const hours = createdAtTs ? (Date.now() - createdAtTs) / 36e5 : null;
   const tags = parseListField(data.tags);
   const category = data.category || (tags.length ? tags[0] : "General");
@@ -83,12 +97,13 @@ export function normalizeLandingItem(data, index = 0) {
     sellerEmail,
     rating: typeof data.rating === "number" ? data.rating : 4.7,
     location: data.location || data.campus || "North Campus",
-    recommendationScore: coerceNumber(data.recommendation_score) ?? 0,
-    recommendationReason: data.recommendation_reason || null,
+    isWishlisted: data.is_wishlisted === true,
     personalized: data.personalized === true || data.personalized === 1,
   };
 }
 
+/** @param {string[]} allCategories
+ * @param {ReturnType<typeof normalizeLandingItem>[]} allItems */
 export function getQuickFilterCategories(allCategories, allItems) {
   if (allCategories.length) return allCategories;
   const derived = Array.from(
@@ -105,39 +120,4 @@ export function getQuickFilterCategories(allCategories, allItems) {
   return derived.length
     ? derived
     : ["Electronics", "Kitchen", "Furniture", "Dorm Essentials"];
-}
-
-/**
- * Build the two home feeds from the landing listings.
- *
- * - forYouItems: ranked by the server's recommendation score, newest first on ties.
- * - exploreItems: a random mix of every listing. Pass `exploreOrder` (a shuffled
- *   copy made once per load) so resizing the window, which changes
- *   `exploreLimit`, does not reshuffle what the user is looking at.
- *
- * Explore used to skip listings matching the user's interests because they were
- * meant to appear in per-interest rows that were never rendered, so those
- * listings silently disappeared from Explore.
- */
-export function buildHomeFeed(allItems, exploreLimit, exploreOrder = null) {
-  const maxTotalItems = 50;
-  const exploreCap = Math.min(
-    maxTotalItems,
-    Math.max(MIN_EXPLORE_ITEMS, exploreLimit),
-  );
-  const order =
-    Array.isArray(exploreOrder) && exploreOrder.length === allItems.length
-      ? exploreOrder
-      : shuffleArray(allItems);
-
-  return {
-    forYouItems: [...allItems]
-      .sort(
-        (a, b) =>
-          (b.recommendationScore || 0) - (a.recommendationScore || 0) ||
-          (b.createdAtTs || 0) - (a.createdAtTs || 0),
-      )
-      .slice(0, maxTotalItems),
-    exploreItems: order.slice(0, exploreCap),
-  };
 }
