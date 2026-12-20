@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import StarRating from "../Reviews/StarRating";
 import EditableStarRating from "../Reviews/EditableStarRating";
 import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
@@ -12,20 +12,7 @@ import { ConfirmDialog } from "../../components/Dialog";
 import ReviewTextArea from "../../components/forms/ReviewTextArea";
 import { CloseIcon } from "../../components/Icons";
 
-/**
- * BuyerRatingModal Component
- *
- * Modal for sellers to rate buyers (star rating only)
- *
- * @param {boolean} isOpen - Controls modal visibility
- * @param {function} onClose - Callback when modal is closed
- * @param {number} productId - ID of the product
- * @param {string} productTitle - Title of the product (for display)
- * @param {number} buyerId - ID of the buyer being rated
- * @param {function} onRatingSubmitted - Callback after successful rating submission
- */
 function BuyerRatingModal({
-  isOpen,
   onClose,
   productId,
   productTitle = "Product",
@@ -34,14 +21,13 @@ function BuyerRatingModal({
 }) {
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
-  const [charCount, setCharCount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [existingRating, setExistingRating] = useState(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const panelRef = useRef(null);
   // The confirmation dialog traps focus itself while it is open.
-  useModalFocus(panelRef, { active: isOpen && !showConfirmModal, onClose });
+  useModalFocus(panelRef, { active: !showConfirmModal, onClose });
   const [confirmMessage, setConfirmMessage] = useState("");
   const [confirmCallback, setConfirmCallback] = useState(null);
   const [pendingSubmit, setPendingSubmit] = useState(false);
@@ -55,68 +41,22 @@ function BuyerRatingModal({
     setPendingSubmit(false);
   };
 
-  const fetchExistingRating = useCallback(async () => {
-    try {
-      const result = await apiGetJson(
-        `${API_BASE}/reviews/get_buyer_rating.php?product_id=${productId}`,
-      );
-
-      if (result?.success && result.has_rating) {
-        const existing = result.rating || null;
-        const existingReviewText = existing?.review_text || "";
-        setExistingRating(existing);
-        setRating(readRatingValue(existing) || 0);
-        setReviewText(existingReviewText);
-        setCharCount(existingReviewText.length);
-      } else {
-        setExistingRating(null);
-        setRating(0);
-        setReviewText("");
-        setCharCount(0);
-      }
-    } catch (error) {
-      logger.error("Error fetching buyer rating:", error);
-      setExistingRating(null);
-      setRating(0);
-      setReviewText("");
-      setCharCount(0);
-    }
+  useEffect(() => {
+    let ignore = false;
+    apiGetJson(`${API_BASE}/reviews/get_buyer_rating.php?product_id=${productId}`)
+      .then((result) => {
+        if (!ignore && result?.success && result.has_rating) {
+          setExistingRating(result.rating);
+        }
+      })
+      .catch((error) => logger.error("Error fetching buyer rating:", error));
+    return () => {
+      ignore = true;
+    };
   }, [productId]);
 
-  useEffect(() => {
-    if (isOpen && productId && buyerId) {
-      fetchExistingRating();
-    } else if (!isOpen) {
-      setExistingRating(null);
-      setRating(0);
-      setReviewText("");
-      setCharCount(0);
-      setError(null);
-      setShowConfirmModal(false);
-      setConfirmMessage("");
-      setConfirmCallback(null);
-      setPendingSubmit(false);
-    }
-  }, [isOpen, productId, buyerId, fetchExistingRating]);
-
-  useEffect(() => {
-    if (isOpen && !existingRating) {
-      setRating(0);
-      setReviewText("");
-      setCharCount(0);
-      setError(null);
-    }
-  }, [isOpen, existingRating]);
-
-  const handleReviewTextChange = (e) => {
-    const text = e.target.value;
-    if (text.length <= maxChars) {
-      setReviewText(text);
-      setCharCount(text.length);
-    }
-  };
-
-  useBodyScrollLock(isOpen);
+  useBodyScrollLock(true);
+  const savedRating = readRatingValue(existingRating) || 0;
 
   const handleSubmit = async (e) => {
     if (e) {
@@ -183,8 +123,6 @@ function BuyerRatingModal({
 
   const isFormValid = rating > 0;
 
-  if (!isOpen) return null;
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
@@ -236,9 +174,9 @@ function BuyerRatingModal({
                   Your Rating
                 </p>
                 <div className="flex items-center gap-4">
-                  <StarRating rating={rating} readOnly={true} size={40} />
+                  <StarRating rating={savedRating} readOnly={true} size={40} />
                   <span className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                    {rating.toFixed(1)} / 5.0
+                    {savedRating.toFixed(1)} / 5.0
                   </span>
                 </div>
               </div>
@@ -286,10 +224,10 @@ function BuyerRatingModal({
                   label="Review"
                   optional
                   value={reviewText}
-                  onChange={handleReviewTextChange}
+                  onChange={(event) => setReviewText(event.target.value)}
                   placeholder="Share your experience with this buyer..."
                   maxChars={maxChars}
-                  charCount={charCount}
+                  charCount={reviewText.length}
                 />
               </div>
 

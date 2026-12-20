@@ -66,7 +66,7 @@ function ProductListingPage() {
   const [submitting, setSubmitting] = useState(false);
   const runExclusive = useSubmitLock();
   const [serverMsg, setServerMsg] = useState(null);
-  const [loadingExisting, setLoadingExisting] = useState(false);
+  const [loadingExisting, setLoadingExisting] = useState(isEdit);
   const [showTopErrorBanner, setShowTopErrorBanner] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [isEditBlocked, setIsEditBlocked] = useState(false);
@@ -187,12 +187,17 @@ function ProductListingPage() {
         setServerMsg(null);
 
         const res = await fetch(
-          `${API_BASE}/product/view_product.php?product_id=${encodeURIComponent(id)}`,
+          `${API_BASE}/product/view_product.php?product_id=${encodeURIComponent(id)}&edit=1`,
           {
             credentials: "include",
           },
         );
 
+        if (ignore) return;
+        if (res.status === 404) {
+          navigate("/app/seller-dashboard", { replace: true });
+          return;
+        }
         if (!res.ok) {
           throw new Error(`Failed to load listing: HTTP ${res.status}`);
         }

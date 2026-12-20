@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>UB CSE 442 Demo Day Project | Dorm Mart by No Brainers</title>
+    <title>UB CSE 442 Software Engineering | Dorm Mart Demo Day Project</title>
     <meta
       name="description"
-      content="Try Dorm Mart, the No Brainers marketplace from UB CSE 442. See the Fall 2025 Demo Day listing, our source code and answers to student questions from Reddit."
+      content="Find the UB CSE 442 syllabus and class website for your section, explore our Fall 2025 Demo Day project, and read our answers to student questions from Reddit."
     />
     <link rel="canonical" href="https://dormmart.me/about.html" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
@@ -14,7 +14,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Dorm Mart" />
     <meta property="og:url" content="https://dormmart.me/about.html" />
-    <meta property="og:title" content="UB CSE 442 Demo Day Project | Dorm Mart by No Brainers" />
+    <meta property="og:title" content="UB CSE 442 Software Engineering | Dorm Mart Demo Day Project" />
     <meta
       property="og:description"
       content="See how our University at Buffalo team built a campus marketplace, from the first listing to a pickup arranged in chat. Try the app or browse the code."
@@ -28,7 +28,7 @@
       {
         "@context": "https://schema.org",
         "@type": "AboutPage",
-        "name": "UB CSE 442 Demo Day Project | Dorm Mart by No Brainers",
+        "name": "UB CSE 442 Software Engineering | Dorm Mart Demo Day Project",
         "url": "https://dormmart.me/about.html",
         "citation": "https://ub-cse-demo-day.github.io/by_year/2025fa",
         "about": {
@@ -92,11 +92,46 @@
         name the course this project was built in.
       </p>
 
-      <h2 id="demo-day">CSE 442 Demo Day at the University at Buffalo</h2>
+      <nav aria-label="On this page">
+        <a href="#class">Class information and syllabus</a> ·
+        <a href="#demo-day">Demo Day</a> ·
+        <a href="#course">Questions from Reddit</a> ·
+        <a href="#team">Team</a>
+      </nav>
+
+      <h2 id="class">UB CSE 442 class information</h2>
+      <p>
+        Looking for Software Engineering at the University at Buffalo? If you searched for
+        “CS 442” or “CS 40”, use <strong>CSE 442</strong> in UB’s class search to find the course
+        we took. Choose the semester first, then check the section number and instructor.
+      </p>
+      <h3 id="syllabus">Where can I find the CSE 442 syllabus and class website?</h3>
+      <p>
+        If you’re enrolled, sign in to <a href="https://www.buffalo.edu/lms.html">UB Learns</a>
+        and open your section. Check the syllabus and instructor announcements for the course website,
+        grading policy, sprint deadlines and presentation dates. These can change each semester.
+      </p>
+      <p>
+        Before registering, use the
+        <a href="https://www.buffalo.edu/registrar/classes-and-grades/class-schedules/view-and-understand-the-class-schedule.html">UB class schedule</a>
+        to find meeting times and the instructor. Ask the instructor for a current syllabus if you
+        don’t have course access yet.
+      </p>
+      <h3>What does a CSE 442 project involve?</h3>
+      <p>
+        Our team turned a campus problem into a working marketplace. For example, a seller needed to
+        change a price without losing the listing’s photos or buyer conversations. We wrote a user
+        story, built the edit form and tested the change from a buyer’s account.
+        For more examples, the <a href="https://cse.buffalo.edu/~mikeb/CSE442.html">Fall 2022 CSE 442 website</a>
+        has lecture notes and sample project requirements from earlier teams.
+      </p>
+
+      <h2 id="demo-day">UB CSE 442 Demo Day, Fall 2025</h2>
       <p>
         The <a href="https://ub-cse-demo-day.github.io/by_year/2025fa#:~:text=No%20Brainers">Fall 2025 UB CSE Demo Day program</a>
         lists our marketplace under <strong>No Brainers</strong> in the CSE 442 Software Engineering section.
-        The event took place on December 8 in Davis Hall.
+        The event took place on December 8 in Davis Hall. To see other CSE 442 project examples,
+        open the program and look for the Software Engineering section.
       </p>
       <p>
         To try the project, use the <a href="https://github.com/SameerJain/Dorm-Mart#try-it">demo login</a>,
@@ -131,19 +166,27 @@
         <figcaption>Buyer and seller chat.</figcaption>
       </figure>
 
-      <h2 id="course">CSE 442 questions from Reddit</h2>
+      <h2 id="course">UB CSE 442 questions from Reddit</h2>
       <p>
         In <a href="https://www.reddit.com/r/UBreddit/comments/1404j3g/tips_for_cse_442/">Tips for CSE 442?</a>
         and <a href="https://www.reddit.com/r/UBreddit/comments/1qc6s4y/how_is_cse442/">How is CSE442?</a>,
         students ask about project scope and programming languages. Here's how our group approached the course.
       </p>
-      <h3>How big should a group project be?</h3>
+      <h3>What’s a manageable CSE 442 group project?</h3>
       <p>
         Start with one exchange you can test from both sides. For Dorm Mart, a seller lists a backpack and a buyer
         messages them. One test is to list two backpacks with the same seller and check that each conversation
         opens the right listing. We tracked user stories and acceptance tests in GitHub and worked in Scrum sprints.
       </p>
-      <h3>What languages and tools did you use?</h3>
+      <h3>How did you split up the work?</h3>
+      <p>
+        One question in <a href="https://www.reddit.com/r/UBreddit/comments/wfkzh4/">r/UBreddit</a>
+        is what to expect from the group work. Our chat and listing pages needed to agree on which item
+        a buyer was asking about. We used the listing ID to connect them. That way, even if two listings
+        have the same title, the seller can tell which one a message refers to.
+        See <a href="#team">who built each part</a>.
+      </p>
+      <h3>Where’s the CSE 442 project code on GitHub?</h3>
       <p>
         Our <a href="https://github.com/cse442-software-engineering-ub/f25-no-brainers">Fall 2025 class repository</a>
         shows the React frontend, PHP API and MySQL database. Work continued after Demo Day.
@@ -151,7 +194,7 @@
         Jest for frontend tests and PHP tests for the API. It runs on Railway.
       </p>
 
-      <h2>The team</h2>
+      <h2 id="team">The team</h2>
       <div class="team">
         <div class="card">
           <h3>Sameer Jain</h3>

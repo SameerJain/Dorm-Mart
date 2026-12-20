@@ -126,6 +126,18 @@ check($unknown['status'] === 202 && $known['status'] === 202 && $unknown['body']
 check($unknownSeconds >= 1.9 && $knownSeconds >= 1.9, '#60 both answers take the same minimum time');
 check(row('SELECT reset_token_hash FROM user_accounts WHERE user_id = 4')['reset_token_hash'] === 'sentinel', '#60 a second request within 10 minutes does not issue a new link');
 
+// A link issued before a shared demo account was protected must stop working.
+$setResetToken($resetToken, 'UTC_TIMESTAMP() + INTERVAL 1 HOUR');
+$conn->query("UPDATE user_accounts SET is_protected = 1 WHERE user_id = $changer");
+check($reset($resetToken, 'Other-Pass-4')['status'] === 403
+    && ok(login_as(harness_email($changer), 'Reset-Pass-3')), '#226 a protected account keeps its password');
+$resetKey = hash('sha256', "password_reset\0" . '127.0.0.1');
+$conn->query("UPDATE login_rate_limits SET failed_login_attempts=19, last_failed_attempt=UTC_TIMESTAMP() WHERE session_id='$resetKey'");
+check($reset($resetToken, 'Other-Pass-4')['status'] === 403, '#226 the twentieth request reaches the protected account check');
+check($reset($resetToken, 'Other-Pass-4')['status'] === 429
+    && api(harness_guest(), 'auth/forgot_password.php', ['email' => harness_email(4)])['status'] === 429,
+    '#226 requesting and redeeming password resets share the same client limit');
+
 // --- #93 / #100 Create account ----------------------------------------------------
 $signup = static fn(array $fields): array => api(harness_guest(), 'auth/create_account.php', $fields + [
     'firstName' => 'Card', 'lastName' => 'Tester', 'email' => 'new-card-user@buffalo.edu',
@@ -137,7 +149,15 @@ check(error_is($signup(['firstName' => '']), 400, 'Invalid input format'), '#93 
 $duplicate = $signup(['email' => strtoupper(harness_email(1))]);
 check($duplicate['status'] === 202 && (int)row("SELECT COUNT(*) AS c FROM user_accounts WHERE email = '" . harness_email(1) . "'")['c'] === 1,
     '#93 an existing email, in any case, gets the generic answer and no second account');
-check(error_is($signup([]), 429, 'Too many account requests. Please try again in a few minutes.'), '#93 account requests from one network are rate limited');
+$limited = $signup([]);
+check(error_is($limited, 429, 'Too many account requests. Please try again in a few minutes.'), '#223 invalid submissions count toward the fifth-request block');
+$existing = $signup(['email' => harness_email(1)]);
+check(error_is($existing, 429, $limited['body']['error']), '#223 the limit does not reveal which accounts exist');
+$signupKey = hash('sha256', "account_creation\0" . '127.0.0.1');
+$conn->query("UPDATE login_rate_limits SET last_failed_attempt=UTC_TIMESTAMP() - INTERVAL 11 MINUTE,
+              lockout_until=UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE session_id='$signupKey'");
+check($signup(['email' => harness_email(1)])['status'] === 202, '#223 signup resumes after the window expires');
+check(ok(login_as(harness_email(1), $password)), '#223 normal login still works after the signup limit expires');
 
 // --- #72 CSRF protection and CORS -------------------------------------------------
 $freshToken = api(harness_guest(), 'auth/get_csrf_token.php', null)['body']['csrf_token'] ?? '';

@@ -59,7 +59,7 @@ try {
     $row = $res ? $res->fetch_assoc() : null;
     $stmt->close();
 
-    if (!$row) {
+    if (!$row || (($_GET['edit'] ?? '') === '1' && (int)$row['seller_id'] !== $userId)) {
         json_response(['ok' => false, 'error' => 'Product not found'], 404);
     }
 

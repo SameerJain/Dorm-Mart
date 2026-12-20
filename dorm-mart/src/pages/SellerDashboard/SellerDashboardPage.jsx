@@ -31,7 +31,6 @@ function SellerDashboardPage() {
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [selectedReview, setSelectedReview] = useState(null);
   const [selectedReviewProduct, setSelectedReviewProduct] = useState(null);
-  const [buyerRatingModalOpen, setBuyerRatingModalOpen] = useState(false);
   const [selectedBuyerRatingProduct, setSelectedBuyerRatingProduct] =
     useState(null);
 
@@ -61,7 +60,6 @@ function SellerDashboardPage() {
         title: navState.productTitle || "Product",
         buyerId: navState.buyerId,
       });
-      setBuyerRatingModalOpen(true);
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.state, location.pathname, navigate]);
@@ -224,7 +222,6 @@ function SellerDashboardPage() {
                     title: item.title,
                     buyerId: item.buyer_user_id,
                   });
-                  setBuyerRatingModalOpen(true);
                 }}
                 onViewReview={handleViewReview}
               />
@@ -257,11 +254,8 @@ function SellerDashboardPage() {
 
       {selectedBuyerRatingProduct && (
         <BuyerRatingModal
-          isOpen={buyerRatingModalOpen}
-          onClose={() => {
-            setBuyerRatingModalOpen(false);
-            setSelectedBuyerRatingProduct(null);
-          }}
+          key={selectedBuyerRatingProduct.id}
+          onClose={() => setSelectedBuyerRatingProduct(null)}
           productId={selectedBuyerRatingProduct.id}
           productTitle={selectedBuyerRatingProduct.title}
           buyerId={selectedBuyerRatingProduct.buyerId}
