@@ -91,12 +91,15 @@
   },
   "overrides": {
     "qs": "^6.17.1",
+    "file-entry-cache": {
+      "flat-cache": "^4.0.1"
+    },
     "@stryker-mutator/core": {
-      "minimatch": "^11.0.9"
+      "minimatch": "^11.0.10"
     },
     "test-exclude": {
       "glob": "^14.0.2",
-      "minimatch": "^11.0.9"
+      "minimatch": "^11.0.10"
     },
     "@jest/reporters": {
       "glob": "^14.0.2"

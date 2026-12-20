@@ -516,7 +516,7 @@ function MyProfilePage() {
             {error}
           </div>
         ) : (
-          <div className="flex w-full max-w-[1500px] flex-1 flex-col gap-8 sm:gap-10 overflow-visible min-h-0 xl:flex-row xl:gap-12">
+          <div className="flex w-full max-w-[1500px] flex-1 flex-col gap-8 sm:gap-10 xl:flex-row xl:gap-12">
             <section className="flex w-full flex-col gap-6 sm:gap-8 xl:max-w-[520px]">
               <div className="rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/80 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow">
                 <input
@@ -737,7 +737,7 @@ function MyProfilePage() {
               </div>
             </section>
 
-            <section className="flex flex-1 flex-col overflow-visible xl:overflow-hidden rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/90 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow xl:min-h-0">
+            <section className="flex flex-1 flex-col rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/90 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-gray-100">
@@ -756,9 +756,9 @@ function MyProfilePage() {
                   View how sellers have rated you
                 </button>
               </div>
-              <div className="mt-4 flex-1 xl:overflow-y-auto xl:pr-1">
+              <div className="mt-4 flex-1">
                 {reviewList.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-sm text-slate-400">
+                  <div className="flex h-full items-center justify-center text-sm text-slate-600 dark:text-slate-300">
                     No reviews yet.
                   </div>
                 ) : (

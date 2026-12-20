@@ -227,12 +227,19 @@ $sendImage = static fn(string $path, string $type, string $name, string $caption
         'content' => $caption, 'image' => new CURLFile($path, $type, $name)]);
 $photo = $sendImage($tinyPng, 'image/png', 'photo.png');
 check(ok($photo), '#33 a photo can be sent with no caption');
-$photoUrl = (string)($photo['body']['message']['image_url'] ?? '');
-harness_on_cleanup(static function () use ($photoUrl): void {
-    if ($photoUrl === '') return;
+$videoPath = __DIR__ . '/fixtures/review-video.webm';
+$video = $sendImage($videoPath, 'video/webm', 'desk.webm');
+harness_on_cleanup(static function () use ($photo, $video): void {
     require_once __DIR__ . '/../helpers/image_upload.php';
-    @unlink(data_media_dir('chat-images') . '/' . basename($photoUrl));
+    foreach ([$photo, $video] as $upload) {
+        $url = $upload['body']['message']['image_url'] ?? '';
+        if ($url !== '') @unlink(data_media_dir('chat-attachments') . '/' . basename($url));
+    }
 });
+$videoRoute = 'chat/serve_chat_image.php?message_id=' . (int)($video['body']['message']['message_id'] ?? 0);
+check(ok($video) && http_get(1, $videoRoute)['raw'] === file_get_contents($videoPath),
+    '#132 the recipient can watch the original chat video');
+check(http_get(4, $videoRoute)['status'] === 403, '#132 outsiders cannot load a chat video');
 check(error_is($sendImage($bigPng, 'image/png', 'huge.png'), 400, 'image_too_large'), '#33 a photo over 2 MB is refused');
 check(error_is($sendImage($notImage, 'image/jpeg', 'photo.jpg'), 400, 'unsupported_image_type'), '#33 a file that only claims to be a JPEG is refused');
 $photoMessage = (int)($photo['body']['message']['message_id'] ?? 0);
@@ -295,6 +302,11 @@ check($held['item_status'] === 'Pending' && (int)$held['price_nego'] === 1
     && (float)$held['listing_price'] === 18.5 && $held['item_location'] === 'North Campus',
     '#27 accepting holds the listing at the scheduled terms and the agreed price');
 
+$pendingPage = "product/view_product.php?product_id=$rug";
+check(ok(api(1, $pendingPage, null)) && ok(api(2, $pendingPage, null)),
+    '#171 the seller and accepted buyer can open the pending listing');
+check(api(4, $pendingPage, null)['status'] === 404, '#171 a pending listing is hidden from other users');
+
 // --- #28 / #48 Reviews ---------------------------------------------------------------------
 $notebook = listing(1, 'Card notebook');
 $entry = json_encode([['product_id' => $notebook, 'recorded_at' => gmdate('c'), 'confirm_payload' => ['is_successful' => true]]]);
@@ -343,6 +355,7 @@ check(ok(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => $chair]))
 $tie1 = listing(1, 'Tie one');
 $tie2 = listing(1, 'Tie two');
 $ranked = array_column(api(2, $feedPath, null)['body']['items'] ?? [], 'id');
+check(!in_array($chair, array_column(api(1, $feedPath, null)['body']['items'], 'id')), '#164 For You excludes the viewer\'s own listings');
 check(array_values(array_intersect($ranked, [$chair, $tie1, $tie2])) === [$chair, $tie2, $tie1],
     'For You ranks saved items first on equal categories and breaks same-day ties by newest ID');
 check(api(harness_guest(), $feedPath, null)['status'] === 401, 'Guest cannot fetch a personalized feed');
@@ -372,6 +385,24 @@ $found = static fn(string $query): array => array_map(static fn($r) => (int)($r[
     (array)(api(2, 'search/get_search_items.php', ['q' => $query])['body'] ?? []));
 check(in_array($chair, $found('Card chair'), true), '#65 searching by title finds the listing');
 check($found("' OR '1'='1") === [] && $found('%') === [], '#71 injection or wildcard text matches nothing');
+
+// #132 A video may arrive first, but the listing thumbnail must be a photo.
+$listingFields = [
+    'mode' => 'create', 'title' => 'Desk', 'description' => 'A nice desk', 'price' => '50',
+    'categories[0]' => 'Furniture', 'itemLocation' => 'North Campus', 'condition' => 'Good',
+    'images[0]' => new CURLFile($videoPath, 'video/webm', 'desk.webm'),
+];
+$videoOnly = api_multipart(1, 'seller_dashboard/product_listing.php', $listingFields);
+check($videoOnly['status'] === 400 && isset($videoOnly['body']['errors']['images']),
+    '#132 a video alone cannot replace the required listing photo');
+$listingFields['images[1]'] = new CURLFile($tinyPng, 'image/png', 'desk.png');
+$media = api_multipart(1, 'seller_dashboard/product_listing.php', $listingFields)['body']['image_urls'] ?? [];
+harness_on_cleanup(static function () use ($media): void {
+    require_once __DIR__ . '/../helpers/image_upload.php';
+    foreach ($media as $url) @unlink(data_images_dir() . '/' . basename($url));
+});
+check(array_map(static fn($url) => pathinfo($url, PATHINFO_EXTENSION), $media) === ['png', 'webm'],
+    '#132 publishing keeps the photo first and the video second');
 
 // --- Upload quota (added for review videos after the uploads audit) ---------------------------------
 // Twenty uploads per ten minutes: prime nineteen, so the twentieth is the last one allowed.
