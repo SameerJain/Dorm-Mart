@@ -84,12 +84,28 @@ check(error_is(login_as(harness_email(3), str_repeat('a', 65)), 400, 'Invalid pa
 // --- #87 Change password backend ----------------------------------------------
 $changer = 6;
 $newPassword = 'Changed-Pass-2';
+$profilePath = 'profile/account_info.php';
+$historyPath = 'auth/login_history.php';
+foreach ([$profilePath, $historyPath] as $path) {
+    check(api(harness_guest(), $path, null)['status'] === 401, "#131 #134 guests cannot read $path");
+}
+$account = api($changer, "$profilePath?user_id=1", null)['body']['account'];
+check($account['email'] === harness_email($changer)
+    && !array_diff(array_keys($account), ['first_name', 'last_name', 'email', 'grad_month', 'grad_year', 'join_date']),
+    '#131 the signed-in account exposes only profile fields, even with another user ID');
+harness_login('secondDevice', harness_email($changer));
+$devices = api($changer, "$historyPath?user_id=1", null)['body']['devices'];
+$secondDevices = api('secondDevice', $historyPath, null)['body']['devices'];
+check(count($devices) === 2 && $devices[0]['is_current'] && !$devices[1]['is_current']
+    && $devices[1]['id'] === $secondDevices[0]['id'] && $secondDevices[0]['is_current'],
+    '#134 each session sees its own device first and cannot select another account');
 check(error_is(api(harness_guest(), 'auth/change_password.php', ['currentPassword' => $password, 'newPassword' => $newPassword]), 401, 'Not authenticated'), '#87 changing a password requires a session');
 check(api($changer, 'auth/change_password.php', ['currentPassword' => $password, 'newPassword' => $newPassword, 'csrf_token' => str_repeat('0', 64)])['body']['code'] === 'csrf_invalid', '#87 a forged CSRF token is refused');
 check(error_is(api($changer, 'auth/change_password.php', ['currentPassword' => 'Not-the-password-1', 'newPassword' => $newPassword]), 401, 'Invalid current password'), '#87 the current password must match');
 check(error_is(api($changer, 'auth/change_password.php', ['currentPassword' => $password, 'newPassword' => 'short']), 400, 'Password does not meet policy'), '#87 a weak new password is refused');
 check(ok(api($changer, 'auth/change_password.php', ['currentPassword' => $password, 'newPassword' => $newPassword])), '#87 a valid change succeeds');
 check(api($changer, 'auth/me.php', null)['status'] === 401, '#87 the session that changed the password is signed out');
+check(api('secondDevice', $historyPath, null)['status'] === 401, '#134 a password change invalidates the other session');
 check(login_as(harness_email($changer), $password)['status'] === 401, '#87 the old password stops working');
 check(ok(login_as(harness_email($changer), $newPassword)), '#87 the new password works');
 
@@ -129,6 +145,9 @@ check(row('SELECT reset_token_hash FROM user_accounts WHERE user_id = 4')['reset
 // A link issued before a shared demo account was protected must stop working.
 $setResetToken($resetToken, 'UTC_TIMESTAMP() + INTERVAL 1 HOUR');
 $conn->query("UPDATE user_accounts SET is_protected = 1 WHERE user_id = $changer");
+harness_login($changer, null, 'Reset-Pass-3');
+check(api($changer, 'auth/delete_account.php', ['confirmation' => harness_email($changer), 'currentPassword' => 'Reset-Pass-3'])['status'] === 403,
+    '#168 even a correct password cannot delete a protected account');
 check($reset($resetToken, 'Other-Pass-4')['status'] === 403
     && ok(login_as(harness_email($changer), 'Reset-Pass-3')), '#226 a protected account keeps its password');
 $resetKey = hash('sha256', "password_reset\0" . '127.0.0.1');

@@ -332,7 +332,14 @@ check((int)row("SELECT COUNT(*) AS c FROM notifications WHERE notification_id=$t
 // Last: this deletes buyer 2.
 [$product, $conversation] = fixture();
 accepted($product, $conversation);
-check(ok(api(2, 'auth/delete_account.php', ['confirmation' => 'lifecycle2@buffalo.edu', 'currentPassword' => $password])), 'buyer can delete their account');
+$deleteBuyer = static fn(string $email, string $pass): array =>
+    api(2, 'auth/delete_account.php', ['confirmation' => $email, 'currentPassword' => $pass]);
+check($deleteBuyer(harness_email(3), $password)['status'] === 400, '#168 deletion requires the matching email');
+check($deleteBuyer(harness_email(2), 'Wrong-Pass-1')['status'] === 401
+    && ok(api(2, 'auth/me.php', null)), '#168 an incorrect password leaves the account intact');
+check(ok($deleteBuyer(harness_email(2), $password)), '#168 buyer can delete their account');
+check(api(harness_guest(), 'auth/login.php', ['email' => harness_email(2), 'password' => $password])['status'] === 401,
+    '#168 the deleted account can no longer sign in');
 check(row("SELECT item_status FROM INVENTORY WHERE product_id=$product")['item_status'] === 'Active', 'buyer account deletion puts their reserved item back on sale');
 
 // Ban: seller 1 is banned by moderator 4 while buyer 3 holds a reservation.
