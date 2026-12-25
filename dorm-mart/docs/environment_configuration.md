@@ -10,7 +10,7 @@ Dorm Mart should get deployment-specific values from env vars, not hardcoded hos
 - `ENV_FILE` can point at a specific env file when needed.
 - Without `APP_ENV`, PHP keeps the legacy development-then-local fallback.
 - Railway uses service environment variables and runs schema migrations through the
-  `railway.toml` pre-deploy command. Fixture/data migrations are local-only.
+  `.railway/railway.ts` pre-deploy command. Fixture/data migrations are local-only.
 
 ## Frontend build (Vite)
 

@@ -7,7 +7,7 @@ Production is [dormmart.me](https://dormmart.me), hosted on Railway.
 1. Work on a feature branch and open a pull request into **`dev`**.
 2. When the pull request merges, Railway builds the `dev` branch. Pushing to any other branch, including `main`, deploys nothing.
 3. Railway builds [`dorm-mart/Dockerfile`](https://github.com/SameerJain/Dorm-Mart/blob/dev/dorm-mart/Dockerfile): Node builds the frontend, Composer installs the PHP packages, and the result runs on PHP 8.3 with Apache.
-4. Before switching traffic, Railway runs `php api/database/migrate_schema.php` against the production database. This is the `preDeployCommand` in [`railway.toml`](https://github.com/SameerJain/Dorm-Mart/blob/dev/dorm-mart/railway.toml).
+4. Before switching traffic, Railway runs `php api/database/migrate_schema.php` against the production database. This is the `preDeploy` setting in [`railway.ts`](https://github.com/SameerJain/Dorm-Mart/blob/dev/dorm-mart/.railway/railway.ts).
 5. Traffic moves to the new version only once `/` responds, within 120 seconds. A failed deploy leaves the previous version running.
 
 ## Testing a branch on Railway without merging
@@ -40,5 +40,5 @@ Every variable is described in [environment_configuration.md](https://github.com
 
 ## Background services
 
-- Promotional digest emails run as a Railway cron service ([`railway.promotional.toml`](https://github.com/SameerJain/Dorm-Mart/blob/dev/dorm-mart/railway.promotional.toml)).
+- Promotional digest emails need a Railway cron service ([RESEND_SETUP.md](https://github.com/SameerJain/Dorm-Mart/blob/dev/dorm-mart/docs/RESEND_SETUP.md)).
 - Browser push needs a worker service and VAPID keys ([BROWSER_PUSH.md](https://github.com/SameerJain/Dorm-Mart/blob/dev/dorm-mart/docs/BROWSER_PUSH.md)).
