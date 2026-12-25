@@ -100,7 +100,7 @@ try {
         $conn->close();
         // Spend the same bcrypt time as a real check, so response timing does
         // not reveal which emails have accounts (forgot_password hides it too).
-        password_verify($password, '$2y$12$' . str_repeat('a', 53));
+        $timingOnly = password_verify($password, '$2y$12$' . str_repeat('a', 53));
 
         $logLoginOutcome('failed_unknown_account');
         json_response(['ok' => false, 'error' => 'Invalid credentials'], 401);
