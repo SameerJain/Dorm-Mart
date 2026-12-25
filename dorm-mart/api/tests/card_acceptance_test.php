@@ -199,6 +199,26 @@ check(ok($sameSite) && stripos($sameSite['headers'], 'Access-Control-Allow-Origi
 check(stripos($sameSite['headers'], 'X-Content-Type-Options: nosniff') !== false
     && stripos($sameSite['headers'], 'Content-Security-Policy:') !== false, '#71 API responses carry the security headers');
 
+// Two requests can restore one remembered device at once. The slower one still
+// carries the old secret, and its reply must not erase the cookie just rotated in.
+$conn->query("INSERT INTO remember_me_tokens (user_id, token_hash, last_used_at) VALUES (4, '"
+    . password_hash(str_repeat('b', 64), PASSWORD_DEFAULT) . "', UTC_TIMESTAMP())");
+$device = '4:' . $conn->insert_id . ':';
+$late = api(harness_guest('late'), 'auth/me.php', null, ['Cookie: remember_token=' . $device . str_repeat('a', 64)]);
+check($late['status'] === 401 && stripos($late['headers'], 'remember_token=') === false,
+    'a restore that lost the race leaves the remember-me cookie alone');
+$next = api(harness_guest('next'), 'auth/me.php', null, ['Cookie: remember_token=' . $device . str_repeat('b', 64)]);
+check(ok($next) && stripos($next['headers'], 'remember_token=' . rawurlencode($device)) !== false,
+    'the rotated cookie still signs that device back in');
+$other = api(harness_guest('other'), 'auth/me.php', null, ['Cookie: remember_token=' . $device . str_repeat('b', 64)]);
+check(ok($other) && stripos($other['headers'], 'remember_token=') === false,
+    'a second tab holding the previous secret signs in without a new cookie');
+$conn->query('UPDATE remember_me_tokens SET last_used_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 MINUTE) WHERE user_id = 4');
+$replayed = api(harness_guest('replayed'), 'auth/me.php', null, ['Cookie: remember_token=' . $device . str_repeat('b', 64)]);
+$left = (int)$conn->query('SELECT COUNT(*) FROM remember_me_tokens WHERE user_id = 4')->fetch_row()[0];
+check($replayed['status'] === 401 && $left === 0,
+    'the previous secret is refused after the grace period and revokes the saved logins');
+
 // --- #24 Message Seller starts a chat ----------------------------------------------
 $desk = listing(1);
 $intro = api(2, 'chat/ensure_conversation.php', ['product_id' => $desk]);
@@ -244,8 +264,8 @@ check(error_is($sendImage($bigPng, 'image/png', 'huge.png'), 400, 'image_too_lar
 check(error_is($sendImage($notImage, 'image/jpeg', 'photo.jpg'), 400, 'unsupported_image_type'), '#33 a file that only claims to be a JPEG is refused');
 $photoMessage = (int)($photo['body']['message']['message_id'] ?? 0);
 $download = http_get(1, 'chat/serve_chat_image.php?message_id=' . $photoMessage . '&download=1');
-check($download['status'] === 200 && $download['raw'] === $png && stripos($download['headers'], 'Content-Disposition: attachment') !== false,
-    '#33 the receiver can download the exact photo');
+check($download['status'] === 200 && array_slice(getimagesizefromstring($download['raw']) ?: [], 0, 3) === array_slice(getimagesizefromstring($png), 0, 3) && stripos($download['headers'], 'Content-Disposition: attachment') !== false,
+    '#33 the receiver can download the photo');
 check(http_get(4, 'chat/serve_chat_image.php?message_id=' . $photoMessage)['status'] === 403, '#33 an outsider cannot download it');
 
 // --- #25 Typing indicator ---------------------------------------------------------------
@@ -307,10 +327,24 @@ check(ok(api(1, $pendingPage, null)) && ok(api(2, $pendingPage, null)),
     '#171 the seller and accepted buyer can open the pending listing');
 check(api(4, $pendingPage, null)['status'] === 404, '#171 a pending listing is hidden from other users');
 
+$soldFan = listing(1, 'Card fan');
+$conn->query("UPDATE INVENTORY SET item_status = 'Sold', sold = 1, sold_to = 2 WHERE product_id = $soldFan");
+$soldTo = static fn(int $viewer) => api($viewer, "product/view_product.php?product_id=$soldFan", null)['body']['sold_to'] ?? null;
+check([$soldTo(1), $soldTo(2), $soldTo(3)] === [2, 2, null], '#221 only the seller and the buyer can see who bought an item');
+
 // --- #28 / #48 Reviews ---------------------------------------------------------------------
 $notebook = listing(1, 'Card notebook');
 $entry = json_encode([['product_id' => $notebook, 'recorded_at' => gmdate('c'), 'confirm_payload' => ['is_successful' => true]]]);
 $conn->query("INSERT INTO purchase_history (user_id, items) VALUES (2, '$entry')");
+// Older sales sit in purchased_items as well. A row for the same sale must not list it twice,
+// while one that only shares the id belongs to a different item and must stay.
+$oldMug = listing(1, 'Card mug');
+$conn->query("UPDATE purchase_history SET items = JSON_ARRAY_APPEND(items, '$', JSON_OBJECT('product_id', $oldMug, 'recorded_at', UTC_TIMESTAMP())) WHERE user_id = 2");
+$conn->query("INSERT INTO purchased_items (item_id, title, sold_by, transacted_at, buyer_user_id) VALUES
+    ($notebook, 'Card notebook', 'Seller', UTC_TIMESTAMP() - INTERVAL 1 DAY, 2), ($oldMug, 'Older lamp', 'Seller', UTC_TIMESTAMP() - INTERVAL 1 DAY, 2)");
+$bought = array_count_values(array_column(api(2, 'purchase_history/purchase_history.php', [])['body']['data'] ?? [], 'title'));
+check(($bought['Card notebook'] ?? 0) === 1 && ($bought['Card mug'] ?? 0) === 1 && ($bought['Older lamp'] ?? 0) === 1,
+    'purchase history lists each sale once and keeps unrelated older rows');
 $review = static fn(int $user, array $fields): array => api($user, 'reviews/submit_review.php', $fields + [
     'product_id' => $notebook, 'rating' => 4, 'product_rating' => 4.5, 'review_text' => 'Solid notebook.',
 ]);

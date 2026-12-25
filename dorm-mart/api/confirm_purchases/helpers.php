@@ -53,6 +53,19 @@ function confirm_purchase_latest_accepted_schedule(
     return $row ?: null;
 }
 
+const CONFIRM_DECLINED_TWICE_MESSAGE = 'The buyer declined this form twice. Message them to sort it out, or cancel the scheduled purchase and set up a new one.';
+
+/** After a decline the seller may send the form once more; a second decline ends it for this schedule. */
+function confirm_purchase_declined_twice(mysqli $conn, int $scheduledRequestId): bool
+{
+    $stmt = $conn->prepare("SELECT COUNT(*) FROM confirm_purchase_requests WHERE scheduled_request_id = ? AND status = 'buyer_declined'");
+    $stmt->bind_param('i', $scheduledRequestId);
+    $stmt->execute();
+    $declines = (int)$stmt->get_result()->fetch_row()[0];
+    $stmt->close();
+    return $declines >= 2;
+}
+
 function get_conversation_receiver_id(mysqli $conn, int $conversationId, int $senderId): ?int
 {
     $stmt = $conn->prepare('SELECT user1_id, user2_id FROM conversations WHERE conv_id = ? LIMIT 1');
@@ -454,7 +467,9 @@ function notify_seller_confirm_outcome(mysqli $conn, array $row, string $outcome
         if ($outcome === 'buyer_declined') {
             $type = 'confirm_declined';
             $severity = 'warning';
-            $message = "{$buyer} declined the Confirm Purchase form. Check the chat to sort out what happened, then send an updated form.";
+            $message = confirm_purchase_declined_twice($conn, (int)($row['scheduled_request_id'] ?? 0))
+                ? CONFIRM_DECLINED_TWICE_MESSAGE
+                : "{$buyer} declined the Confirm Purchase form. Check the chat to sort out what happened, then send an updated form.";
         } elseif ($outcome === 'auto_accepted') {
             $type = 'confirm_auto_accepted';
             $severity = $successful ? 'success' : 'info';

@@ -184,6 +184,14 @@ register_shutdown_function(static function () use ($conn, $scratch, $dir): void 
     expect_same($columns('pets'), ['pet_id', 'owner_id', 'nickname'], 'a column removed from the file is dropped');
     expect_same((string)$conn->query('SELECT nickname FROM pets')->fetch_row()[0], 'Rex', 'existing rows survive every change');
 
+    // The previous release can have either an automatic FK index or just its composite replacement.
+    $pets = file_get_contents("{$dir}/pets.sql");
+    foreach (['fk_pet_owner', 'idx_owner_name'] as $index) {
+        $write('pets', str_replace('  CONSTRAINT fk_pet_owner', "  INDEX {$index} (owner_id, nickname),\n  CONSTRAINT fk_pet_owner", $pets));
+        expect_same($sync()['warnings'], [], 'replace the index without losing the foreign key');
+        expect_same($sync(['dry_run' => true])['plan'], [], 'one sync converges after replacing the foreign key index');
+    }
+
     unlink("{$dir}/pets.sql");
     $report = $sync();
     expect_same([$report['unmanaged'], $report['dropped_tables']], [['pets'], []], 'a table without a file is reported, not dropped');

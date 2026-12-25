@@ -1,10 +1,14 @@
+import { useRef } from "react";
+import { useModalFocus } from "../../../hooks/useModalFocus";
+
 export default function ImageCropperModal({
   cropCanvasRef,
   cropContainerRef,
   cropImageSrc,
   handleCropCancel,
   handleCropConfirm,
-  handlePreviewImgLoaded,
+  cropAxis,
+  moveSelection,
   onCropMouseMove,
   onCropMouseUp,
   previewBoxSize,
@@ -12,16 +16,19 @@ export default function ImageCropperModal({
   showCropper,
   startDrag,
 }) {
+  const panelRef = useRef(null);
+  useModalFocus(panelRef, { active: showCropper, onClose: handleCropCancel });
+
   if (!showCropper) return null;
 
   return (
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 p-4">
-      <div className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-3 shadow-2xl dark:bg-gray-950 md:p-5">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50 mb-2">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="crop-image-title" className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-3 shadow-2xl dark:bg-gray-950 md:p-5">
+        <h2 id="crop-image-title" className="text-lg font-semibold text-gray-900 dark:text-gray-50 mb-2">
           Crop Image
         </h2>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-          Drag the square to choose the area you want. The square size is fixed.
+          Drag the square or use the slider to position the crop.
         </p>
 
         <div className="flex justify-center">
@@ -45,7 +52,6 @@ export default function ImageCropperModal({
                 <img
                   src={cropImageSrc}
                   alt="to crop"
-                  onLoad={handlePreviewImgLoaded}
                   draggable={false}
                   className="w-full h-full object-contain pointer-events-none"
                 />
@@ -76,6 +82,22 @@ export default function ImageCropperModal({
             )}
           </div>
         </div>
+
+        {cropImageSrc && (
+          <label className="mt-3 block text-sm text-gray-900 dark:text-gray-100">
+            {cropAxis === "x" ? "Horizontal" : "Vertical"} crop position
+            <input
+              type="range"
+              min={0}
+              max={Math.ceil(previewBoxSize - selection.size)}
+              value={Math.round(selection[cropAxis])}
+              onChange={({ target }) => cropAxis === "x"
+                ? moveSelection(target.valueAsNumber, selection.y)
+                : moveSelection(selection.x, target.valueAsNumber)}
+              className="block w-full h-8 accent-blue-600"
+            />
+          </label>
+        )}
 
         <canvas
           ref={cropCanvasRef}

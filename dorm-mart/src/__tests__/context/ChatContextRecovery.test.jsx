@@ -26,6 +26,23 @@ function ConversationList() {
   );
 }
 
+beforeEach(() => jest.clearAllMocks());
+
+test("retry recovers the signed-in user when the first profile request failed", async () => {
+  fetchMe.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ user_id: 2 });
+  fetchConversations.mockResolvedValueOnce({
+    success: true,
+    conversations: [{ conv_id: 8, user1_id: 1, user2_id: 2, user1_fname: "Buyer" }],
+  });
+
+  render(<ChatProvider><ConversationList /></ChatProvider>);
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Buyer")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(fetchMe).toHaveBeenCalledTimes(2);
+});
+
 test("a successful retry replaces the conversation error with the loaded list", async () => {
   fetchMe.mockResolvedValue({ user_id: 1 });
   fetchConversations

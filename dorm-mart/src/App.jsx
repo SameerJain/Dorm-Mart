@@ -29,7 +29,6 @@ import SellerDashboardPage from "./pages/SellerDashboard/SellerDashboardPage.jsx
 import SchedulePurchasePage from "./pages/ScheduledPurchases/SchedulePurchasePage.jsx";
 import ConfirmPurchasePage from "./pages/ScheduledPurchases/ConfirmPurchasePage.jsx";
 import OngoingPurchasesPage from "./pages/ScheduledPurchases/OngoingPurchasesPage.jsx";
-import MarkCompletedPage from "./pages/ScheduledPurchases/MarkCompletedPage.jsx";
 import ViewProduct from "./pages/ItemDetails/ViewProductPage.jsx";
 import ViewReceipt from "./pages/ItemDetails/ViewReceiptPage.jsx";
 import SearchResults from "./pages/Search/SearchResultsPage.jsx";
@@ -178,10 +177,6 @@ export const router = createHashRouter([
       {
         path: "seller-dashboard/ongoing-purchases",
         element: <OngoingPurchasesPage />,
-      },
-      {
-        path: "scheduled-purchases/mark-completed/:requestId",
-        element: <MarkCompletedPage />,
       },
       {
         path: "setting",

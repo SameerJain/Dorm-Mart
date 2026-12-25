@@ -17,19 +17,16 @@ export default function SellerMetaRow({ normalized }) {
       </ProfileLink>
 
       {normalized.tags && normalized.tags.length ? (
-        <>
-          <span className="text-gray-300 dark:text-gray-600">|</span>
-          <div className="flex flex-wrap gap-1">
-            {normalized.tags.slice(0, 3).map((tag, idx) => (
-              <span
-                key={`tag-top-${idx}`}
-                className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-700 rounded-full px-2 py-0.5"
-              >
-                {String(tag)}
-              </span>
-            ))}
-          </div>
-        </>
+        <div className="flex flex-wrap gap-1">
+          {normalized.tags.slice(0, 3).map((tag, idx) => (
+            <span
+              key={`tag-top-${idx}`}
+              className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-700 rounded-full px-2 py-0.5"
+            >
+              {String(tag)}
+            </span>
+          ))}
+        </div>
       ) : null}
     </div>
   );

@@ -61,7 +61,7 @@ function dm_resolve_env_file(string $root): ?string
     }
 
     $safeEnv = strtolower(trim($appEnv));
-    $allowed = ['development', 'local', 'production', 'cattle'];
+    $allowed = ['development', 'local', 'production'];
     if (!in_array($safeEnv, $allowed, true)) {
         error_log("load_env: unsupported APP_ENV '{$safeEnv}'");
         return null;

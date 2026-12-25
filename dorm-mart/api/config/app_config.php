@@ -189,10 +189,8 @@ function dm_cors_allowed_origins(): array
 
 function dm_is_local_host(string $host): bool
 {
-    return $host === 'localhost'
-        || str_starts_with($host, 'localhost:')
-        || str_starts_with($host, '127.0.0.1')
-        || str_starts_with($host, '[::1]');
+    // Match the whole host: 127.0.0.1.example.com is a public name.
+    return preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/D', $host) === 1;
 }
 
 function dm_is_allowed_redirect_host(string $host): bool

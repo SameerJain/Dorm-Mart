@@ -75,11 +75,9 @@ try {
     $destPath   = $imageDirFs . $filename;
     $publicPath = $imageBaseUrl . '/' . $filename;
 
-    $processed = process_profile_image($imageInfo['tmp_name'], $imageInfo['mime'], $destPath);
-    if (!$processed) {
-        if (!@move_uploaded_file($imageInfo['tmp_name'], $destPath)) {
-            json_response(['success' => false, 'error' => 'Could not save uploaded photo'], 500);
-        }
+    if (!save_photo_without_metadata($imageInfo['tmp_name'], $imageInfo['mime'], $destPath, 800)
+        && !@move_uploaded_file($imageInfo['tmp_name'], $destPath)) {
+        json_response(['success' => false, 'error' => 'Could not save uploaded photo'], 500);
     }
 
     json_response([
@@ -106,90 +104,4 @@ function extract_upload(): ?array
         }
     }
     return null;
-}
-
-/**
- * Process and compress profile image to reduce file size
- * Resizes to max 800x800px and compresses JPEG/PNG/WebP
- * Returns true if processing succeeded, false otherwise
- */
-function process_profile_image(string $sourcePath, ?string $mime, string $destPath): bool
-{
-    if (!extension_loaded('gd')) {
-        return false;
-    }
-
-    $maxWidth = 800;
-    $maxHeight = 800;
-    $quality = 85; // JPEG/WebP quality (0-100)
-
-    $sourceImage = null;
-    switch ($mime) {
-        case 'image/jpeg':
-            $sourceImage = @imagecreatefromjpeg($sourcePath);
-            break;
-        case 'image/png':
-            $sourceImage = @imagecreatefrompng($sourcePath);
-            break;
-        case 'image/webp':
-            $sourceImage = @imagecreatefromwebp($sourcePath);
-            break;
-        default:
-            return false;
-    }
-
-    if ($sourceImage === false) {
-        return false;
-    }
-
-    $origWidth = imagesx($sourceImage);
-    $origHeight = imagesy($sourceImage);
-
-    $ratio = min($maxWidth / $origWidth, $maxHeight / $origHeight);
-    $newWidth = (int)($origWidth * $ratio);
-    $newHeight = (int)($origHeight * $ratio);
-
-    if ($origWidth <= $maxWidth && $origHeight <= $maxHeight) {
-        $newWidth = $origWidth;
-        $newHeight = $origHeight;
-    }
-
-    $newImage = imagecreatetruecolor($newWidth, $newHeight);
-    if ($newImage === false) {
-        imagedestroy($sourceImage);
-        return false;
-    }
-
-    // Preserve transparency for PNG
-    if ($mime === 'image/png') {
-        imagealphablending($newImage, false);
-        imagesavealpha($newImage, true);
-        $transparent = imagecolorallocatealpha($newImage, 255, 255, 255, 127);
-        imagefilledrectangle($newImage, 0, 0, $newWidth, $newHeight, $transparent);
-    }
-
-    if (!imagecopyresampled($newImage, $sourceImage, 0, 0, 0, 0, $newWidth, $newHeight, $origWidth, $origHeight)) {
-        imagedestroy($sourceImage);
-        imagedestroy($newImage);
-        return false;
-    }
-
-    $saved = false;
-    switch ($mime) {
-        case 'image/jpeg':
-            $saved = @imagejpeg($newImage, $destPath, $quality);
-            break;
-        case 'image/png':
-            // PNG compression level 6 (0-9, where 9 is highest compression)
-            $saved = @imagepng($newImage, $destPath, 6);
-            break;
-        case 'image/webp':
-            $saved = @imagewebp($newImage, $destPath, $quality);
-            break;
-    }
-
-    imagedestroy($sourceImage);
-    imagedestroy($newImage);
-
-    return $saved !== false;
 }

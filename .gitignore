@@ -30,9 +30,7 @@ dorm-mart/media/*
 !dorm-mart/media/profile-photos/**
 
 # Deploy scripts
-dorm-mart/deploy-aptitude.sh
 dorm-mart/deploy-local.sh
-dorm-mart/deploy-cattle.sh
 deploy.bat
 dorm-mart/deploy.bat
 

@@ -19,8 +19,7 @@ CREATE TABLE messages (
 
   PRIMARY KEY (message_id),
   INDEX idx_messages_flagged_created (is_flagged, created_at),
-  INDEX fk_msg_conv (conv_id),
-  INDEX idx_messages_conv_created (conv_id, created_at),
+  INDEX fk_msg_conv (conv_id, created_at),
   CONSTRAINT fk_msg_conv
     FOREIGN KEY (conv_id) REFERENCES conversations(conv_id) ON DELETE CASCADE,
   CONSTRAINT fk_msg_sender

@@ -22,7 +22,7 @@ If you're new, read these in order:
 
 | Document | What it covers |
 | --- | --- |
-| [README.project_setup.md](https://github.com/SameerJain/Dorm-Mart/blob/dev/README.project_setup.md) | Every build method, including the older Aptitude and Cattle servers |
+| [README.project_setup.md](https://github.com/SameerJain/Dorm-Mart/blob/dev/README.project_setup.md) | Every build method |
 | [PROJECT_HANDOFF.md](https://github.com/SameerJain/Dorm-Mart/blob/dev/dorm-mart/docs/PROJECT_HANDOFF.md) | Feature-by-feature description of how the app behaves today |
 | [environment_configuration.md](https://github.com/SameerJain/Dorm-Mart/blob/dev/dorm-mart/docs/environment_configuration.md) | Every environment variable and which env file is read when |
 | [TESTING_AND_RELIABILITY.md](https://github.com/SameerJain/Dorm-Mart/blob/dev/dorm-mart/docs/TESTING_AND_RELIABILITY.md) | Test commands, test-writing rules, and mutation testing |

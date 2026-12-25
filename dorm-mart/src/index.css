@@ -4,7 +4,7 @@
 
 @layer base {
   button {
-    @apply appearance-none bg-transparent border-0 outline-none;
+    @apply appearance-none bg-transparent border-0;
   }
 }
 

@@ -87,6 +87,8 @@ function ResetPasswordForm() {
   const enforceMax = (setter) => (e) => setter(e.target.value);
 
   useEffect(() => {
+    // Keep the link in this form only. Reloading requires reopening the email.
+    window.history.replaceState(window.history.state, "", "#/reset-password");
     // Reset links are scoped to one account so token validation stays O(1).
     if (!token || !uid || !/^\d+$/.test(uid)) {
       navigate("/login?error=invalid_reset_link", { replace: true });
@@ -125,6 +127,7 @@ function ResetPasswordForm() {
   }, [token, uid, navigate]);
 
   const handleSubmit = useCallback(async () => {
+    if (isVerifyingToken || !isTokenValid) return;
     setSubmitError("");
     setPasswordMismatchError("");
 
@@ -196,7 +199,7 @@ function ResetPasswordForm() {
     } finally {
       setIsLoading(false);
     }
-  }, [token, uid, navigate, newPassword, confirmPassword]);
+  }, [token, uid, navigate, newPassword, confirmPassword, isVerifyingToken, isTokenValid]);
 
   // Key auto-repeat fires this for as long as Enter is held, so it has to go
   // through the same lock as the button.

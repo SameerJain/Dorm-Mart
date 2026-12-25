@@ -235,6 +235,23 @@ $missingReceipt = api(4, 'receipt/view_receipt.php?product_id=' . ($product + 10
 check($otherReceipt['status'] === 404 && $missingReceipt['status'] === 404,
     'an unrelated user cannot open a receipt, and the answer matches an unknown one');
 
+// A declined Confirm Purchase form can be sent once more, not over and over.
+[$product, $conversation] = fixture();
+$request = accepted($product, $conversation);
+$decline = fn(array $form): array => api(2, 'confirm_purchases/respond.php',
+    ['confirm_request_id' => (int)($form['body']['data']['confirm_request_id'] ?? 0), 'action' => 'decline']);
+$canConfirm = fn(): array => api(1, 'confirm_purchases/status.php', ['conversation_id' => $conversation, 'product_id' => $product])['body']['data'] ?? [];
+$declineNotice = fn(): string => (string)(row("SELECT message FROM notifications WHERE scheduled_request_id=$request AND type='confirm_declined' ORDER BY notification_id DESC LIMIT 1")['message'] ?? '');
+check(ok($decline(confirm($product, $conversation, $request))) && ($canConfirm()['can_confirm'] ?? null) === true
+    && str_contains($declineNotice(), 'send an updated form'), 'seller may send the form again after one decline');
+check(ok($decline(confirm($product, $conversation, $request))), 'buyer can decline the second form');
+$third = confirm($product, $conversation, $request);
+check($third['status'] === 409 && ($canConfirm()['can_confirm'] ?? null) === false && ($canConfirm()['reason_code'] ?? '') === 'declined_twice'
+    && !str_contains($declineNotice(), 'send an updated form'), 'a form declined twice cannot be sent a third time');
+check(ok(api(1, 'scheduled_purchases/cancel.php', ['request_id' => $request])), 'seller can still cancel after two declines');
+$request = accepted($product, $conversation);
+check(ok(confirm($product, $conversation, $request)), 'a new schedule starts with a fresh form');
+
 [$product, $conversation] = fixture();
 $request = accepted($product, $conversation);
 check(ok(api(1, 'seller_dashboard/delete_listing.php', ['id' => $product])), 'seller can delete unsold listing with a schedule');

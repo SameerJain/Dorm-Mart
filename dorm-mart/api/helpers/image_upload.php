@@ -82,6 +82,60 @@ if (!function_exists('uploaded_image_dimensions_are_safe')) {
     }
 }
 
+if (!function_exists('save_photo_without_metadata')) {
+    /**
+     * Redraw an uploaded photo into $destPath. Phone photos carry hidden GPS
+     * coordinates, and only the pixels survive a redraw. The camera's rotation
+     * flag is lost too, so it is applied to the pixels first.
+     * Returns false when GD cannot read the file (an animated WebP, for example).
+     */
+    function save_photo_without_metadata(string $sourcePath, string $mime, string $destPath, ?int $maxSide = null): bool
+    {
+        if (!extension_loaded('gd')) {
+            return false;
+        }
+        $image = match ($mime) {
+            'image/jpeg' => @imagecreatefromjpeg($sourcePath),
+            'image/png' => @imagecreatefrompng($sourcePath),
+            'image/webp' => @imagecreatefromwebp($sourcePath),
+            default => false,
+        };
+        if ($image === false) {
+            return false;
+        }
+
+        if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+            $orientation = (int)((@exif_read_data($sourcePath) ?: [])['Orientation'] ?? 1);
+            if (in_array($orientation, [2, 4, 5, 7], true)) {
+                imageflip($image, $orientation === 4 ? IMG_FLIP_VERTICAL : IMG_FLIP_HORIZONTAL);
+            }
+            $degrees = [3 => 180, 5 => 90, 6 => 270, 7 => 270, 8 => 90][$orientation] ?? 0;
+            if ($degrees !== 0) {
+                $image = imagerotate($image, $degrees, 0);
+            }
+        }
+
+        $width = imagesx($image);
+        $height = imagesy($image);
+        if ($maxSide !== null && max($width, $height) > $maxSide) {
+            $ratio = $maxSide / max($width, $height);
+            $newWidth = max(1, (int)($width * $ratio));
+            $newHeight = max(1, (int)($height * $ratio));
+            $resized = imagecreatetruecolor($newWidth, $newHeight);
+            imagealphablending($resized, false);
+            imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+            $image = $resized;
+        }
+
+        imagesavealpha($image, true);
+        return match ($mime) {
+            'image/jpeg' => @imagejpeg($image, $destPath, 85),
+            'image/png' => @imagepng($image, $destPath, 6),
+            'image/webp' => @imagewebp($image, $destPath, 85),
+        };
+    }
+}
+
 if (!function_exists('project_root_path')) {
     function project_root_path(): string
     {

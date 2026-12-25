@@ -99,6 +99,51 @@ $_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.7, invalid';
 expect_same(request_client_ip(), '2001:db8:1::5', 'invalid appended hop fails closed');
 putenv('TRUSTED_PROXY_IPS=invalid,0.0.0.0/99');
 expect_same(request_client_ip(), '2001:db8:1::5', 'malformed proxy configuration fails closed');
+foreach ([
+    '2001:db8:2:3::5' => '2001:db8:2:3::',
+    '2001:db8:2:3:ffff::9' => '2001:db8:2:3::',
+    '2001:db8:2:4::5' => '2001:db8:2:4::',
+    '::ffff:198.51.100.10' => '::ffff:198.51.100.10',
+    '198.51.100.10' => '198.51.100.10',
+] as $address => $counted) {
+    $_SERVER = ['REMOTE_ADDR' => $address];
+    expect_same(request_throttle_ip(), $counted, "rate limits count {$address} as {$counted}");
+}
+foreach (['localhost', 'localhost:8080', '127.0.0.1', '127.0.0.1:18273', '[::1]:80'] as $host) {
+    expect_same(dm_is_local_host($host), true, "{$host} is local");
+}
+foreach (['127.0.0.1.evil.test', '127.0.0.10', '[::1].evil.test', 'localhost:80.evil.test', 'dormmart.me'] as $host) {
+    expect_same(dm_is_local_host($host), false, "{$host} is not local");
+}
+
+// --- save_photo_without_metadata ---
+require_once __DIR__ . '/../helpers/image_upload.php';
+$photo = imagecreatetruecolor(40, 20);
+imagefilledrectangle($photo, 0, 0, 19, 19, imagecolorallocate($photo, 255, 0, 0));
+ob_start();
+imagejpeg($photo);
+$jpeg = (string)ob_get_clean();
+$photoPath = (string)tempnam(sys_get_temp_dir(), 'dm_photo');
+// Orientation 6: the camera was held upright, so the red left half belongs on top.
+$exif = "Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0GPS-SECRET";
+file_put_contents($photoPath, substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2));
+expect_same(save_photo_without_metadata($photoPath, 'image/jpeg', $photoPath . '.jpg'), true, 'photo is saved');
+expect_same(str_contains((string)file_get_contents($photoPath . '.jpg'), 'GPS-SECRET'), false, 'hidden photo details are dropped');
+$saved = imagecreatefromjpeg($photoPath . '.jpg');
+expect_same([imagesx($saved), imagesy($saved)], [20, 40], 'photo is stored upright');
+expect_same((imagecolorat($saved, 10, 5) >> 16) > 200 && (imagecolorat($saved, 10, 35) >> 16) < 50, true, 'photo is turned the right way');
+$clear = imagecreatetruecolor(1000, 500);
+imagealphablending($clear, false);
+imagesavealpha($clear, true);
+imagefill($clear, 0, 0, imagecolorallocatealpha($clear, 0, 0, 0, 127));
+imagepng($clear, $photoPath);
+save_photo_without_metadata($photoPath, 'image/png', $photoPath . '.png', 800);
+$saved = imagecreatefrompng($photoPath . '.png');
+expect_same([imagesx($saved), imagesy($saved), imagecolorat($saved, 5, 5) >> 24], [800, 400, 127], 'resized PNG keeps its transparency');
+file_put_contents($photoPath, 'not a photo');
+expect_same(save_photo_without_metadata($photoPath, 'image/webp', $photoPath . '.webp'), false, 'unreadable files are reported');
+array_map('unlink', glob($photoPath . '*'));
+
 $_SERVER = ['REMOTE_ADDR' => '198.51.100.10', 'HTTPS' => 'on', 'HTTP_X_FORWARDED_PROTO' => 'http'];
 expect_same(is_https_request(), true, 'native TLS takes precedence');
 $_SERVER = $originalServer;

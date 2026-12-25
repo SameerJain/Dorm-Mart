@@ -124,7 +124,7 @@ try {
         }
     }
 
-$conn->commit();
+    $conn->commit();
 
     json_response([
         'success' => true,

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { MessageDialog } from "../../../components/Dialog";
 import { API_BASE } from "../../../utils/apiConfig";
 import { resolveProductPhotoUrl } from "../../../utils/imageFallback";
 import logger from "../../../utils/logger";
 import { useBodyScrollLock } from "../../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../../hooks/useModalFocus";
 import { CloseIcon } from "../../../components/Icons";
 
 const reviewImageUrl = (url) =>
@@ -26,24 +27,14 @@ export default function ReviewImageGallery({ review, viewMode }) {
   const [selectedImage, setSelectedImage] = useState(null);
   const [downloadFailed, setDownloadFailed] = useState(false);
 
-  const closeButtonRef = useRef(null);
+  const lightboxRef = useRef(null);
 
   useBodyScrollLock(Boolean(selectedImage));
 
-  // The lightbox is a plain overlay, so it handles Escape and focus itself.
-  useEffect(() => {
-    if (!selectedImage) return undefined;
-    const opener = document.activeElement;
-    closeButtonRef.current?.focus();
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setSelectedImage(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      opener?.focus?.();
-    };
-  }, [selectedImage]);
+  useModalFocus(lightboxRef, {
+    active: Boolean(selectedImage),
+    onClose: () => setSelectedImage(null),
+  });
 
   if (images.length === 0) return null;
 
@@ -109,24 +100,31 @@ export default function ReviewImageGallery({ review, viewMode }) {
       ) : (
         <div className="grid grid-cols-3 gap-3">
           {images.map((imageUrl, index) => (
-            <div key={imageUrl} className={thumbnailFrameClass}>
+            <button
+              key={imageUrl}
+              type="button"
+              onClick={() => setSelectedImage(imageUrl)}
+              aria-label={`Enlarge review attachment ${index + 1}`}
+              className={`${thumbnailFrameClass} focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
+            >
               <img
                 src={reviewImageUrl(imageUrl)}
                 alt={`Review attachment ${index + 1}`}
-                className="max-h-full max-w-full object-contain cursor-pointer hover:opacity-90"
+                className="max-h-full max-w-full object-contain hover:opacity-90"
               />
-            </div>
+            </button>
           ))}
         </div>
       )}
 
-      {viewMode === "seller" && selectedImage && (
+      {selectedImage && (
         <div
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-75 p-4"
           role="presentation"
           onClick={(e) => e.target === e.currentTarget && setSelectedImage(null)}
         >
           <div
+            ref={lightboxRef}
             role="dialog"
             aria-modal="true"
             aria-label="Review image"
@@ -138,7 +136,6 @@ export default function ReviewImageGallery({ review, viewMode }) {
               className="max-h-[85vh] max-w-full w-auto h-auto object-contain rounded-lg"
             />
             <button
-              ref={closeButtonRef}
               type="button"
               onClick={() => setSelectedImage(null)}
               className="absolute top-4 right-4 bg-white hover:bg-gray-100 text-gray-900 rounded-full p-2 shadow-lg"

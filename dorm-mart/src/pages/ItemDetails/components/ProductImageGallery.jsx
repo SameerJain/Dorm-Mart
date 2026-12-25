@@ -36,7 +36,7 @@ export default function ProductImageGallery({ photoUrls = [], title }) {
   return (
     <section className={`flex gap-3 items-start justify-center lg:sticky lg:top-20 ${isMobileDevice ? "flex-col" : ""}`}>
       {hasMultiplePhotos && !isMobileDevice ? (
-        <div className="hidden md:flex md:flex-col gap-2 md:max-h-[32rem] overflow-y-auto pr-1">
+        <div className="hidden md:flex md:flex-col gap-2 md:max-h-[32rem] overflow-y-auto shrink-0 p-0.5">
           {photoUrls.map((url, idx) => (
             <GalleryThumb
               key={`thumb-${idx}`}

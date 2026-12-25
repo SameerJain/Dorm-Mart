@@ -156,9 +156,10 @@ try {
                 $reasonCode = 'closed_unsuccessful';
                 $message = 'This exchange was closed as unsuccessful. Schedule a new purchase to try again.';
             }
-        } else {
-            // buyer_declined or seller_cancelled: the seller may resend
-            $canConfirm = true;
+        } elseif (confirm_purchase_declined_twice($conn, (int)$schedRow['request_id'])) {
+            $canConfirm = false;
+            $reasonCode = 'declined_twice';
+            $message = CONFIRM_DECLINED_TWICE_MESSAGE;
         }
     }
 

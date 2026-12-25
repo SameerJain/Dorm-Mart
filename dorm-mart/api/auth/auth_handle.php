@@ -202,7 +202,7 @@ function ensure_session(): void
   require_once __DIR__ . '/../database/db_connect.php';
   $conn = db();
   $stmt = $conn->prepare(
-    'SELECT rtm.token_hash, rtm.created_at, rtm.last_used_at, ua.auth_version
+    'SELECT rtm.token_hash, rtm.prev_token_hash, rtm.created_at, rtm.last_used_at, ua.auth_version
        FROM remember_me_tokens rtm
        JOIN user_accounts ua ON ua.user_id = rtm.user_id
       WHERE rtm.token_id = ? AND rtm.user_id = ?
@@ -230,15 +230,20 @@ function ensure_session(): void
   }
 
   $hash = (string)($row['token_hash'] ?? '');
-  if ($hash === '' || !password_verify($secret, $hash)) {
-    // A concurrent restore that just rotated presents the previous secret for
-    // a few seconds; that is not theft, so only clear this browser's cookie.
+  $isCurrent = $hash !== '' && password_verify($secret, $hash);
+  if (!$isCurrent) {
+    // Another tab may have rotated the secret a moment ago, or a reload may have
+    // dropped the response with the new cookie. The previous secret still signs
+    // in briefly. An older one is refused, but its reply must not wipe the new cookie.
     $lastUsed = strtotime((string)($row['last_used_at'] ?? ''));
-    if ($lastUsed !== false && time() - $lastUsed < REMEMBER_REUSE_GRACE_SECONDS) {
+    $inGrace = $lastUsed !== false && time() - $lastUsed < REMEMBER_REUSE_GRACE_SECONDS;
+    $isPrevious = $inGrace && password_verify($secret, (string)($row['prev_token_hash'] ?? ''));
+    if ($inGrace && !$isPrevious) {
       $conn->close();
-      set_remember_cookie('', time() - 3600);
       return;
     }
+  }
+  if (!$isCurrent && !$isPrevious) {
     $del = $conn->prepare('DELETE FROM remember_me_tokens WHERE user_id = ?');
     $del->bind_param('i', $uid);
     $del->execute();
@@ -254,13 +259,17 @@ function ensure_session(): void
   $_SESSION['user_id'] = $uid;
   $_SESSION['auth_version'] = (int)$row['auth_version'];
   claim_or_record_login_device($uid);
+  if (!$isCurrent) {
+    $conn->close();
+    return;
+  }
 
   $newSecret = bin2hex(random_bytes(32));
   $newHash  = password_hash($newSecret, PASSWORD_DEFAULT);
   // Rotate only if nobody else has since the verify above. A concurrent restore
   // that already rotated keeps its cookie; this request still gets its session
   // but must not send a token whose hash is about to be overwritten.
-  $upd = $conn->prepare('UPDATE remember_me_tokens SET token_hash = ?, last_used_at = UTC_TIMESTAMP() WHERE token_id = ? AND user_id = ? AND token_hash = ?');
+  $upd = $conn->prepare('UPDATE remember_me_tokens SET prev_token_hash = token_hash, token_hash = ?, last_used_at = UTC_TIMESTAMP() WHERE token_id = ? AND user_id = ? AND token_hash = ?');
   $upd->bind_param('siis', $newHash, $tokenId, $uid, $hash);
   $upd->execute();
   $rotated = $upd->affected_rows === 1;

@@ -145,7 +145,7 @@ function ReviewModal({
       setConfirmMessage(
         "You have unsaved changes. Are you sure you want to close?",
       );
-      setConfirmCallback(() => {
+      setConfirmCallback(() => () => {
         setShowConfirmModal(false);
         onClose();
       });
@@ -583,7 +583,7 @@ function ReviewModal({
 
       {showConfirmModal && (
         <ConfirmDialog
-          title="Ready to Submit?"
+          title={pendingSubmit ? "Ready to Submit?" : "Discard Review?"}
           description={<p className="break-words">{confirmMessage}</p>}
           tone="primary"
           onConfirm={async () => {

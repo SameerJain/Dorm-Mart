@@ -60,7 +60,7 @@ Unknown routes use `NotFoundPage`. The December raw-loader behavior for unfinish
 - Disabling 2FA requires the current password. Enabling it must successfully send the confirmation email before the setting is saved.
 - Successful sessions are recorded with browser, operating system, device type, IP address, approximate location, login time, last-seen time, and sign-out time.
 - `/app/setting/security-options` is now the Logged Devices page. It is currently a read-only history view; users secure an unknown login by changing their password, which invalidates other sessions.
-- Sessions use a server-side session plus a rotated remember token. `auth_version` provides centralized invalidation after password resets, password changes, bans, and other security-sensitive changes.
+- Sessions use a server-side session plus a rotated remember token. The previous secret (`prev_token_hash`) still signs in for 60 seconds, so several tabs can restore at once. `auth_version` provides centralized invalidation after password resets, password changes, bans, and other security-sensitive changes.
 
 ### Account information, preferences, and deletion
 
@@ -78,7 +78,8 @@ Unknown routes use `NotFoundPage`. The December raw-loader behavior for unfinish
 
 - The December category-only home logic has become a ranked recommendation feed.
 - `api/helpers/recommendations.php` combines selected interests, listing views, wishlist activity, purchase categories, popularity, recency, and exact-product signals.
-- Product views and wishlist changes are stored in `user_listing_behavior`; behavior tracking is best-effort so a missing/new migration does not break the buyer action.
+- The `wishlist` table determines which items are saved. `user_listing_behavior` tracks views and interaction times. A saved item can have no tracking history.
+- Home requests `api/listings/landing_listings.php?feed=1` for ranked items, saved flags and interests. Active categories load separately. Callers without `feed=1` still get the original array.
 - The home API excludes the current user's own listings and only returns active, unsold listings.
 - “For You” remains usable when no interests are selected. In that case it shows popular/recent listings while the system learns behavior; it is no longer disabled as the old handoff stated.
 - “Explore More” shows randomized items, with a responsive target of at least 30 when enough listings exist.
@@ -89,7 +90,7 @@ Unknown routes use `NotFoundPage`. The December raw-loader behavior for unfinish
 
 - Search lives under `src/pages/Search` and calls `api/search/get_search_items.php`.
 - Current filtering supports query text, one or more allowed categories, condition, location, price range, negotiable/trades flags, and allowed sort modes.
-- Search can optionally include descriptions and ranks best-match results using exact/prefix/title/description relevance.
+- Apply saves the description preference with the other filters. Clear filters keeps the search text. On phones, closing the filter dialog discards unapplied edits.
 - Search returns only active, unsold listings and enforces a bounded result limit.
 - Price fields use strict decimal validation. Malformed values, out-of-range values, and `minPrice > maxPrice` are rejected instead of being silently coerced.
 
@@ -199,6 +200,9 @@ Shared code lives under `api/config`, `api/helpers`, `api/security`, `api/utilit
 - Authentication checks session version and banned state on each protected request.
 - Password reset tokens and remember-me tokens have separate storage/state.
 - Uploads use MIME inspection, safe dimension limits, randomized user-scoped filenames, and path-containment checks.
+- Chat, review and profile photos are redrawn on upload (`save_photo_without_metadata()`), which drops hidden camera and location data. Videos, animated WebP files and photos uploaded before December 2026 keep theirs.
+- Per-address rate limits use `request_throttle_ip()`, which counts a whole IPv6 /64 network as one client. Login history still records the full address.
+- `view_product.php` returns `sold_to` only to the seller and the buyer.
 - Product/profile/review media use `api/media/image.php`; private chat media requires conversation membership.
 - The Railway router rejects traversal/null bytes, non-PHP API targets, raw `/media` access, and HTTP access to config, helper, database, utility, security, and test directories.
 - Static responses include content-type, frame, referrer, permissions, opener, HSTS-on-HTTPS, and HTML CSP headers.
@@ -266,12 +270,9 @@ npm run build
 
 `test:backend` runs nine offline CLI scripts under `api/tests/` with no database and no network: adversarial validation, login location, promotional digest, helpers, profanity, schedule proposal, schema sync, database migrations, and browser-push crypto. `test:backend:integration` runs six suites that each build a scratch database and a private `php -S`: purchase lifecycle, card acceptance, mock payment, recent searches, browser push, and input fuzz. `npm run check` runs the PHP/JS/a11y lints, the `scripts/check-*.js` guards, `npm test`, and `test:backend`.
 
-### Apache, Aptitude, and Cattle packages
+### Local Apache package
 
-- `build-scripts-win\apache.bat` builds and replaces `C:\xampp\htdocs\serve`.
-- `build-scripts-win\aptitude.bat` builds and replaces `C:\xampp\htdocs\prod-build`.
-- `build-scripts-win\cattle.bat` builds and replaces `C:\xampp\htdocs\cattle-build`.
-- These scripts deliberately clear their named target directories. Review the script and target before running it.
+- `build-scripts-win\apache.bat` builds and replaces `C:\xampp\htdocs\serve`. It deliberately clears that directory, so review the script before running it.
 
 ### Railway
 

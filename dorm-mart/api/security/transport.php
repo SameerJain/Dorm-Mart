@@ -36,6 +36,16 @@ function request_client_ip(): string
     return filter_var($remote, FILTER_VALIDATE_IP) ? inet_ntop(inet_pton($remote)) : 'unknown';
 }
 
+// The address that rate limits count. One home or phone controls a whole IPv6
+// /64, so counting single addresses would let it reset every limit at will.
+function request_throttle_ip(): string
+{
+    $ip = request_client_ip();
+    $packed = @inet_pton($ip);
+    if ($packed === false || strlen($packed) !== 16 || str_starts_with($ip, '::ffff:')) return $ip;
+    return inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8));
+}
+
 function is_https_request(): bool
 {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')

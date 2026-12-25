@@ -10,9 +10,10 @@ import TypingIndicatorMessage from "./TypingIndicatorMessage";
 import PaymentSystemMessageCard from "./PaymentSystemMessageCard";
 import { API_BASE } from "../../../utils/apiConfig";
 import { isVideoMediaUrl } from "../../../utils/imageFallback";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBodyScrollLock } from "../../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../../hooks/useModalFocus";
 import { withFirstFrame } from "../../../utils/videoSrc";
 import { CHAT_MAX_LENGTH, chatCharCount } from "../utils/chatConstants";
 import { formatDateTime } from "../../../utils/formatters";
@@ -185,12 +186,9 @@ function TextMessage({ message, canEdit, onEdit, canDelete, onDelete }) {
 
 // Full-screen photo view sized to the screen, so phones don't need pinch-zoom.
 function ImageViewer({ src, onClose }) {
+  const panelRef = useRef(null);
   useBodyScrollLock(true);
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useModalFocus(panelRef, { onClose });
 
   return createPortal(
     <div
@@ -198,12 +196,11 @@ function ImageViewer({ src, onClose }) {
       role="presentation"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label="Chat photo" className="contents">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Chat photo" className="contents">
         <img src={src} alt="Chat attachment, full size" className="max-h-[100dvh] max-w-full object-contain" />
         <button
           type="button"
           onClick={onClose}
-          autoFocus
           aria-label="Close"
           className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white focus:outline-none focus:ring-2 focus:ring-white"
         >

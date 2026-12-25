@@ -251,6 +251,14 @@ function schema_diff_table(string $table, array $live, array $want): array
 
     foreach ($live['indexes'] as $name => $line) {
         if (!isset($want['indexes'][$name])) {
+            // A renamed index may be the only one supporting a live foreign key.
+            foreach (array_diff_key($want['indexes'], $live['indexes']) as $newName => $definition) {
+                $renamed = str_replace('KEY ' . schema_ident($name) . ' (', 'KEY ' . schema_ident($newName) . ' (', $line);
+                if ($renamed !== $definition) continue;
+                $op(SCHEMA_PHASE_INDEXES, 'DROP INDEX ' . schema_ident($name) . ", ADD {$definition}", "rename index {$name} to {$newName}");
+                $live['indexes'][$newName] = $definition;
+                continue 2;
+            }
             $op(SCHEMA_PHASE_DROP_INDEXES, 'DROP INDEX ' . schema_ident($name), "drop index {$name}");
         }
     }

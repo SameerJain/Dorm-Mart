@@ -4,6 +4,8 @@ The uploaded Good Prompts collection is a menu, not a checklist. Running all 59 
 
 ## Highest value for fewer lines and faster execution
 
+For the home feed, start with three checks. Measure a signed-in reload, compare the fields returned with what the cards render, and check that saved badges agree with the wishlist. Use the same account and listings across runs. Count the feed and category requests separately from chat polling. See [Home feed and recommendations](PROJECT_HANDOFF.md#home-feed-and-recommendations).
+
 1. **Full project audit / delete half the codebase** — read-only first; delete only code proven unused by repository searches and tests.
 2. **Refactor codebase for readability and proper scope** — merge repeated helpers and remove wrappers, while preserving existing user flows.
 3. **Find accidentally quadratic code** — inspect feed, search, wishlist, chat, and moderation paths for repeated scans over growing lists.

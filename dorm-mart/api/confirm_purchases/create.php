@@ -142,7 +142,6 @@ try {
         }
     }
 
-    // Note: buyer_declined status allows new confirm purchases to be created
     $pendingStmt = $conn->prepare('SELECT confirm_request_id, scheduled_request_id, status, expires_at
         FROM confirm_purchase_requests WHERE scheduled_request_id = ? AND status = \'pending\' ORDER BY confirm_request_id DESC LIMIT 1');
     $pendingStmt->bind_param('i', $scheduledRequestId);
@@ -177,6 +176,10 @@ try {
                 ? 'This transaction has already been confirmed'
                 : 'This exchange was already closed as unsuccessful. Schedule a new purchase to try again.',
         ], 409);
+    }
+
+    if (confirm_purchase_declined_twice($conn, $scheduledRequestId)) {
+        json_response(['success' => false, 'error' => CONFIRM_DECLINED_TWICE_MESSAGE], 409);
     }
 
     $buyerId = (int)$schedRow['buyer_user_id'];

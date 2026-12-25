@@ -133,7 +133,8 @@ $fname = sprintf(
 );
 $destPath = $destDir . '/' . $fname;
 
-if (!@move_uploaded_file($imageInfo['tmp_name'], $destPath)) {
+if (!save_photo_without_metadata($imageInfo['tmp_name'], $imageInfo['mime'], $destPath)
+    && !@move_uploaded_file($imageInfo['tmp_name'], $destPath)) {
     json_response(['success' => false, 'error' => 'media_save_failed'], 500);
 }
 

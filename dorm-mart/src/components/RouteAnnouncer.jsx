@@ -21,7 +21,6 @@ const PAGE_TITLES = [
   ["/app/seller-dashboard/confirm-purchase", "Confirm a purchase"],
   ["/app/seller-dashboard/ongoing-purchases", "Ongoing purchases"],
   ["/app/seller-dashboard", "Seller dashboard"],
-  ["/app/scheduled-purchases/mark-completed", "Mark purchase completed"],
   ["/app/setting/my-profile", "My profile settings"],
   ["/app/setting/change-password", "Change password"],
   ["/app/setting/buyer-reviews", "How sellers rated you"],

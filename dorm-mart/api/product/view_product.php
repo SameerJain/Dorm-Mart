@@ -70,6 +70,11 @@ try {
         json_response(['ok' => false, 'error' => 'Product not found'], 404);
     }
 
+    // Who bought an item is between the seller and the buyer.
+    if ((int)$row['seller_id'] !== $userId && (int)($row['sold_to'] ?? 0) !== $userId) {
+        $row['sold_to'] = null;
+    }
+
     // Drafts are private to their seller, including direct product URLs.
     if (($row['item_status'] ?? '') === 'Draft' && (int)$row['seller_id'] !== $userId) {
         json_response(['ok' => false, 'error' => 'Product not found'], 404);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { decimalNumericKeyDownHandler } from "../../../utils/numericInputKeyHandlers";
 import {
   buildSearchUrl,
@@ -11,11 +11,10 @@ export default function SearchFiltersSidebar({
   categories,
   query,
   includeDescription,
-  onToggleIncludeDescription,
   navigate,
   onApplied,
 }) {
-  const [filters, setFilters] = useState(() => readSearchFilters(query));
+  const [filters, setFilters] = useState(() => ({ ...readSearchFilters(query), includeDescription }));
   const [priceError, setPriceError] = useState("");
   const {
     selectedCategories,
@@ -27,11 +26,6 @@ export default function SearchFiltersSidebar({
     priceNegotiable,
     acceptingTrades,
   } = filters;
-
-  useEffect(() => {
-    setFilters(readSearchFilters(query));
-    setPriceError("");
-  }, [query]);
 
   function toggleCategory(category) {
     setFilters((current) => ({
@@ -46,23 +40,32 @@ export default function SearchFiltersSidebar({
     setFilters((current) => ({ ...current, [name]: value }));
   }
 
-  function applyFilters() {
-    const prices = validateSearchPrices(minPrice, maxPrice);
+  function applyFilters(next) {
+    const prices = validateSearchPrices(next.minPrice, next.maxPrice);
     setPriceError(prices.error);
     if (prices.error) return;
 
+    try {
+      localStorage.setItem("dm_include_desc", next.includeDescription ? "1" : "0");
+    } catch {}
     navigate(
       buildSearchUrl({
         query,
         filters: {
-          ...filters,
+          ...next,
           minPrice: prices.minPrice,
           maxPrice: prices.maxPrice,
         },
-        includeDescription,
+        includeDescription: next.includeDescription,
       }),
     );
     onApplied?.();
+  }
+
+  function clearFilters() {
+    const cleared = { ...readSearchFilters(new URLSearchParams()), includeDescription: false };
+    setFilters(cleared);
+    applyFilters(cleared);
   }
 
   function updatePrice(name, value) {
@@ -73,16 +76,26 @@ export default function SearchFiltersSidebar({
   }
 
   return (
-    <aside className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-3 md:sticky md:top-20">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-          Search Filters
-        </h2>
+    <form
+      className={onApplied ? "" : "bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-3 md:sticky md:top-20"}
+      onSubmit={(event) => {
+        event.preventDefault();
+        applyFilters(filters);
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        {onApplied ? (
+          <button type="button" onClick={onApplied} className="text-sm coarse:py-2 text-gray-700 dark:text-gray-200">
+            Close
+          </button>
+        ) : (
+          <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Search Filters</h2>
+        )}
         <label className="inline-flex items-center gap-2 coarse:py-1.5 text-xs text-gray-700 dark:text-gray-300">
           <input
             type="checkbox"
-            checked={includeDescription}
-            onChange={onToggleIncludeDescription}
+            checked={filters.includeDescription}
+            onChange={(event) => updateFilter("includeDescription", event.target.checked)}
           />
           <span>Include description</span>
         </label>
@@ -93,7 +106,7 @@ export default function SearchFiltersSidebar({
           Categories
         </p>
         <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
-          {categories.length ? (
+          {categories?.length ? (
             categories.map((category) => (
               <label
                 key={category}
@@ -114,7 +127,7 @@ export default function SearchFiltersSidebar({
             ))
           ) : (
             <span className="text-xs text-gray-500 dark:text-gray-400">
-              Loading…
+              {categories ? "No categories available" : "Loading…"}
             </span>
           )}
         </div>
@@ -150,7 +163,7 @@ export default function SearchFiltersSidebar({
         <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">
           Price Range ($0 to $9,999.99)
         </p>
-        <div className="mt-2 flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
+        <div className="mt-2 flex flex-wrap gap-2 items-center justify-between text-xs text-gray-600 dark:text-gray-400">
           <div className="flex items-center gap-2">
             <span>Min</span>
             <input
@@ -187,7 +200,7 @@ export default function SearchFiltersSidebar({
           </div>
         </div>
         {priceError ? (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+          <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
             {priceError}
           </p>
         ) : null}
@@ -260,12 +273,14 @@ export default function SearchFiltersSidebar({
         </label>
       </div>
 
-      <button
-        onClick={applyFilters}
-        className="w-full px-3 py-2 rounded text-sm font-medium transition-colors bg-blue-600 dark:bg-blue-800 text-white hover:bg-blue-700 dark:hover:bg-blue-900"
-      >
-        Apply
-      </button>
-    </aside>
+      <div className="flex gap-2 text-sm font-medium">
+        <button type="button" onClick={clearFilters} className="flex-1 rounded border py-2 coarse:min-h-[44px] text-gray-700 dark:text-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">
+          Clear filters
+        </button>
+        <button type="submit" className="flex-1 rounded py-2 bg-blue-600 dark:bg-blue-800 text-white hover:bg-blue-700 dark:hover:bg-blue-900">
+          Apply
+        </button>
+      </div>
+    </form>
   );
 }

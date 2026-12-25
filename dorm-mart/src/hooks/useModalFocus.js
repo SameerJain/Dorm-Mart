@@ -3,6 +3,10 @@ import { useEffect, useRef } from "react";
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// Open panels, oldest first. Only the last one answers Escape and Tab, so
+// closing a photo viewer or confirm box leaves the modal under it open.
+const openPanels = [];
+
 /**
  * Keyboard and screen reader behavior for a modal panel: focus moves in when
  * it opens, Tab stays inside it, Escape calls `onClose`, and focus returns to
@@ -23,8 +27,10 @@ export function useModalFocus(panelRef, { active = true, onClose, dismissible = 
     const panel = panelRef.current;
     const first = initialFocusRef?.current || panel?.querySelector(FOCUSABLE) || panel;
     first?.focus?.();
+    openPanels.push(panelRef);
 
     function onKeyDown(event) {
+      if (openPanels[openPanels.length - 1] !== panelRef) return;
       if (event.key === "Escape" && onCloseRef.current && dismissibleRef.current) {
         event.stopPropagation();
         onCloseRef.current();
@@ -59,6 +65,7 @@ export function useModalFocus(panelRef, { active = true, onClose, dismissible = 
     document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("focusin", onFocusIn);
     return () => {
+      openPanels.splice(openPanels.indexOf(panelRef), 1);
       document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("focusin", onFocusIn);
       if (previouslyFocused && typeof previouslyFocused.focus === "function") {

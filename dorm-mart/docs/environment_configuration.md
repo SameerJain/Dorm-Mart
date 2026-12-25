@@ -6,7 +6,7 @@ Dorm Mart should get deployment-specific values from env vars, not hardcoded hos
 
 - Real `.env.*` files are ignored by git and stay local/secret-bearing.
 - PHP uses platform env vars first.
-- For local PHP env files, set `APP_ENV=local`, `development`, `production`, or `cattle`.
+- For local PHP env files, set `APP_ENV=local`, `development`, or `production`.
 - `ENV_FILE` can point at a specific env file when needed.
 - Without `APP_ENV`, PHP keeps the legacy development-then-local fallback.
 - Railway uses service environment variables and runs schema migrations through the
@@ -19,7 +19,7 @@ The frontend is built by Vite (`vite.config.mjs`). The variable names are the on
 - Only `PUBLIC_URL` and variables starting with `REACT_APP_` reach the bundle. They are public. The app reads them as `process.env.<NAME>`, which Vite replaces at build time, together with `process.env.NODE_ENV`.
 - A value already in the environment wins: `env-cmd -f .env.<name>` in the `start-local-*` and `build-*-*` npm scripts, or the `ARG`s in the Dockerfile on Railway. A new `REACT_APP_*` variable must be declared as an `ARG` there too.
 - Otherwise the first file that defines the variable is used: `.env.<mode>.local`, `.env.local`, `.env.<mode>`, `.env`, where the mode is `development` for `npm start` and `production` for a build. Note that `.env.local` comes before `.env.development`, which is why local development uses `npm run start-local-win` or `start-local-mac`.
-- Base path for built assets: `PUBLIC_URL` if set, otherwise `homepage` in `package.json` (`"."`, relative paths, so the build works from any sub-folder such as `/serve/dorm-mart` or the Aptitude and Cattle paths). The Dockerfile sets `PUBLIC_URL=/` for Railway. The dev server serves from `/`.
+- Base path for built assets: `PUBLIC_URL` if set, otherwise `homepage` in `package.json` (`"."`, relative paths, so the build works from any sub-folder such as `/serve/dorm-mart`). The Dockerfile sets `PUBLIC_URL=/` for Railway. The dev server serves from `/`.
 - The build goes to `build/`, with hashed files in `build/static/` and no source maps. `router.php`, the Dockerfile and `build-scripts-win/` all read `build/`.
 - The dev server listens on port 3000 and forwards `/api`, `/images`, `/media` and `/data` to the PHP server on `http://localhost:8080`. Set `BROWSER=none` to stop it opening a browser tab.
 

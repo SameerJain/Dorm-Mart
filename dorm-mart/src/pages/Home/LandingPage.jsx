@@ -68,13 +68,13 @@ export default function LandingPage() {
             {activeTab === "forYou" && (
               <ForYouSection
                 hasPersonalization={hasPersonalization}
-                isLoading={isLoading}
                 items={forYouItems}
+                showEmpty={!isLoading && !errorItems}
               />
             )}
 
             {activeTab === "explore" && (
-              <ExploreSection isLoading={isLoading} items={exploreItems} />
+              <ExploreSection items={exploreItems} showEmpty={!isLoading && !errorItems} />
             )}
 
             <div className="space-y-1">
@@ -86,7 +86,7 @@ export default function LandingPage() {
               {errorItems && (
                 <div className="text-center">
                   <p className="text-sm text-red-500">
-                    Couldn't load listings right now. Please refresh to try again.
+                    Couldn't load listings right now.
                   </p>
                   <button
                     type="button"
