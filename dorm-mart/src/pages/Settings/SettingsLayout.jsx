@@ -105,6 +105,7 @@ function SettingsLayout({ children }) {
         </aside>
 
         <div
+          inert={!showMobileMenu}
           className={`lg:hidden fixed inset-0 z-40 flex transition-opacity duration-300 ${
             showMobileMenu
               ? "opacity-100 pointer-events-auto"

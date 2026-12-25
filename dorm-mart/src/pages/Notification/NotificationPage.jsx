@@ -235,7 +235,7 @@ export default function NotificationPage() {
               return (
                 <li
                   key={notification.notification_id}
-                  className={`flex gap-4 rounded-2xl border p-4 shadow-sm ${tones[notification.severity] || tones.info} ${unread ? "" : "opacity-75"}`}
+                  className={`flex gap-4 rounded-2xl border p-4 shadow-sm ${tones[notification.severity] || tones.info}`}
                 >
                   {image && (
                     <img

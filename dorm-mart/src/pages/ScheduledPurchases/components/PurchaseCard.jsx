@@ -244,7 +244,7 @@ export default function PurchaseCard({
 
   return (
     <div
-      className={`${tone.cardBg} border-2 ${tone.cardBorder} rounded-lg p-2 shadow-sm ${tone.inactive ? "opacity-75" : ""} min-w-0 overflow-hidden`}
+      className={`${tone.cardBg} border-2 ${tone.cardBorder} rounded-lg p-2 shadow-sm min-w-0 overflow-hidden`}
     >
       <div className="flex flex-col gap-1.5 min-w-0">
         <div className="flex items-center justify-between flex-wrap gap-1.5">

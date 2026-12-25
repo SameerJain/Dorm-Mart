@@ -312,13 +312,13 @@ function PublicProfilePage() {
             </div>
             <div className="flex flex-col items-center justify-center rounded-lg border border-slate-100 dark:border-gray-700 bg-slate-50 dark:bg-gray-700 px-6 py-4 md:ml-auto flex-shrink-0">
               {profile.reviewCount === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-gray-400">
+                <p className="text-sm text-slate-500 dark:text-gray-300">
                   No reviews yet
                 </p>
               ) : (
                 <>
                   <ProfileStars rating={profile.avgRating} />
-                  <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-gray-400">
+                  <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-gray-300">
                     {profile.reviewCount} review(s)
                   </p>
                 </>

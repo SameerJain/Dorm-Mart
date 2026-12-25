@@ -49,6 +49,10 @@ try {
     if ($soldFlag === 1 || $statusStr === 'Sold') {
         json_response(['success' => false, 'error' => 'Sold listings cannot be edited.'], 403);
     }
+    // A draft may still lack a price, photo or description; only product_listing.php checks those.
+    if ($statusStr === 'Draft' && $status !== 'Draft') {
+        json_response(['success' => false, 'error' => 'Publish this draft from the edit page.'], 409);
+    }
     // While a buyer holds an accepted schedule, the schedule owns the listing's
     // state: Confirm Purchase or payment marks it sold, cancelling relists it.
     // Relisting or selling it by hand here would let a second sale or a Stripe

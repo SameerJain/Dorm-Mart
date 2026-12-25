@@ -36,8 +36,9 @@ function regenerate_session_on_login(): void
 {
   auth_boot_session();
   session_regenerate_id(true);
-  // regenerate_id keeps session data, so drop the pre-login CSRF token too.
-  unset($_SESSION['csrf_token']);
+  // regenerate_id keeps session data, so drop the pre-login CSRF token and the
+  // old timers too: an expired timer would end this login on its next request.
+  unset($_SESSION['csrf_token'], $_SESSION['last_activity_at'], $_SESSION['session_started_at']);
 }
 
 

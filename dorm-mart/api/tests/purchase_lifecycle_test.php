@@ -183,6 +183,11 @@ check(ok($draftSave), 'a draft can be saved before any photo is added');
 $publishSave = api_multipart(1, 'seller_dashboard/product_listing.php', $draftPayload + ['status' => 'Active']);
 check($publishSave['status'] === 400 && str_contains((string)($publishSave['body']['error'] ?? ''), 'At least one photo'),
     'publishing the same listing still requires a photo');
+foreach (['Active', 'Pending', 'Sold'] as $state) {
+    check(rejected(api(1, 'seller_dashboard/set_item_status.php', ['id' => $draftProduct, 'status' => $state])),
+        "a draft cannot skip the listing checks by switching straight to $state");
+}
+check(row("SELECT item_status FROM INVENTORY WHERE product_id=$draftProduct")['item_status'] === 'Draft', 'the refused draft stays a draft');
 
 foreach (['Draft', 'Sold'] as $state) {
     [$product, $conversation] = fixture();
