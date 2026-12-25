@@ -108,13 +108,13 @@ function ListingReportRow({ report, working, onResolve, onChangeBan, onConfirm }
         ) : (
           <span className="font-semibold">{report.listing_title}</span>
         )}
-        <p className="mt-1 text-xs text-gray-500">{listingLive ? `${report.item_status}${report.listing_price != null ? ` · $${Number(report.listing_price).toFixed(2)}` : ""}` : "Listing no longer exists"}</p>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{listingLive ? `${report.item_status}${report.listing_price != null ? ` · $${Number(report.listing_price).toFixed(2)}` : ""}` : "Listing no longer exists"}</p>
         {isOpen && otherOpen > 0 && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">+{otherOpen} other open report{otherOpen === 1 ? "" : "s"}</p>}
       </td>
       <td className="max-w-sm p-3">
         <p className="font-medium">{listingReportReasonLabel(report.reason)}</p>
         {report.details && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-600 dark:text-gray-400">{report.details}</p>}
-        <p className="mt-1 text-xs text-gray-500">{formatDateTime(report.created_at)}</p>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{formatDateTime(report.created_at)}</p>
       </td>
       <td className="p-3 text-xs text-gray-600 dark:text-gray-400">Seller: {report.seller_name || "Deleted User"}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
       <td className="p-3">
@@ -296,7 +296,7 @@ export default function ModeratorDashboard() {
                     onConfirm={setConfirming}
                   />
                 ))}
-                {(dashboard?.listing_reports || []).length === 0 && <tr><td colSpan="5" className="p-6 text-center text-gray-500">No listing reports yet.</td></tr>}
+                {(dashboard?.listing_reports || []).length === 0 && <tr><td colSpan="5" className="p-6 text-center text-gray-500 dark:text-gray-400">No listing reports yet.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -324,7 +324,7 @@ export default function ModeratorDashboard() {
                     </div></td>
                   </tr>
                 ))}
-                {(dashboard?.reports || []).length === 0 && <tr><td colSpan="5" className="p-6 text-center text-gray-500">No reports yet.</td></tr>}
+                {(dashboard?.reports || []).length === 0 && <tr><td colSpan="5" className="p-6 text-center text-gray-500 dark:text-gray-400">No reports yet.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -340,7 +340,7 @@ export default function ModeratorDashboard() {
                 {(dashboard?.flagged_messages || []).map((message) => (
                   <tr key={message.message_id} className="border-b align-top dark:border-gray-700">
                     <td className="max-w-xl p-3"><ModeratedMessageText message={message} /></td>
-                    <td className="p-3">{message.sender_fname}<br /><span className="text-xs text-gray-500">{message.sender_email || "Deleted account"}</span></td>
+                    <td className="p-3">{message.sender_fname}<br /><span className="text-xs text-gray-500 dark:text-gray-400">{message.sender_email || "Deleted account"}</span></td>
                     <td className="p-3 text-xs">Conversation #{message.conv_id}<br />{formatDateTime(message.created_at)}</td>
                     <td className="p-3"><div className="flex flex-wrap gap-2">
                       <button type="button" disabled={working} onClick={() => post("clear_flag.php", { message_id: message.message_id })} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold disabled:opacity-50 dark:border-gray-600">Clear flag</button>
@@ -348,7 +348,7 @@ export default function ModeratorDashboard() {
                     </div></td>
                   </tr>
                 ))}
-                {(dashboard?.flagged_messages || []).length === 0 && <tr><td colSpan="4" className="p-6 text-center text-gray-500">No flagged messages.</td></tr>}
+                {(dashboard?.flagged_messages || []).length === 0 && <tr><td colSpan="4" className="p-6 text-center text-gray-500 dark:text-gray-400">No flagged messages.</td></tr>}
               </tbody>
             </table>
           </div>

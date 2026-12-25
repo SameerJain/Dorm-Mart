@@ -502,7 +502,7 @@ function CreateAccountPage() {
               <h3 id="account-notice-title" className="text-2xl sm:text-3xl font-serif text-white mb-4 sm:mb-5 text-center leading-tight">
                 Check Your Email
               </h3>
-              <p className="text-white/90 text-center leading-relaxed text-sm sm:text-base mb-6 sm:mb-8">
+              <p className="text-white text-center leading-relaxed text-sm sm:text-base mb-6 sm:mb-8">
                 If an account using the email does not already exist, a
                 temporary password has been sent to the email. Please check
                 your spam folder.

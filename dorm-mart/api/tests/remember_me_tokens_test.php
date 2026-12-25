@@ -74,6 +74,12 @@ expect_same($_SESSION['user_id'] ?? null, null, 'idle session past 30 minutes is
 $_SESSION = ['user_id' => 7, 'session_started_at' => time() - SESSION_ABSOLUTE_SECONDS - 1, 'last_activity_at' => time()];
 @ensure_session();
 expect_same($_SESSION['user_id'] ?? null, null, 'session older than 12 hours is dropped even when active');
+$_SESSION = ['two_factor_pending' => 1, 'session_started_at' => time() - SESSION_ABSOLUTE_SECONDS - 1, 'last_activity_at' => time() - SESSION_IDLE_SECONDS - 1];
+@regenerate_session_on_login();
+$_SESSION['user_id'] = 7;
+@ensure_session();
+expect_same($_SESSION['user_id'] ?? null, 7, 'signing in on an expired session starts fresh timers');
+expect_same($_SESSION['two_factor_pending'] ?? null, 1, 'signing in keeps the rest of the session');
 $_SESSION = [];
 
 // --- against a scratch database ---
