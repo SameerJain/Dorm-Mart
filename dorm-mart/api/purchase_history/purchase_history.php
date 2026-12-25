@@ -73,6 +73,11 @@ try {
         );
     }
 
+    // Some sales are in both tables. Old rows can reuse a listing's id for a
+    // different item, so the title has to match too.
+    $listed = [];
+    foreach ($historyItems as $item) $listed[$item['item_id'] . '|' . $item['title']] = true;
+    $legacyItems = array_filter($legacyItems, static fn(array $item): bool => !isset($listed[$item['item_id'] . '|' . $item['title']]));
     $rows = array_merge($historyItems, $legacyItems);
 
     switch ($sort) {

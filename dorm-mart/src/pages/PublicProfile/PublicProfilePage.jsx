@@ -9,6 +9,7 @@ import {
 import { API_BASE } from "../../utils/apiConfig";
 import { formatCurrency } from "../../utils/formatters";
 import { EyeIcon } from "../../components/Icons";
+import StarRating from "../Reviews/StarRating";
 
 function isInstagramUrl(value) {
   if (typeof value !== "string") return false;
@@ -29,18 +30,11 @@ const useQuery = () => {
   return useMemo(() => new URLSearchParams(location.search), [location.search]);
 };
 
-function StarRating({ rating = 0 }) {
+function ProfileStars({ rating = 0 }) {
   const normalized = Math.max(0, Math.min(5, Number(rating) || 0));
   return (
     <div className="flex items-center gap-1 text-sm font-medium text-slate-600">
-      {Array.from({ length: 5 }).map((_, index) => {
-        const fill = Math.max(0, Math.min(1, normalized - index));
-        return (
-          <span key={index} className="text-amber-400">
-            {fill >= 1 ? "★" : fill > 0 ? "⯨" : "☆"}
-          </span>
-        );
-      })}
+      <StarRating rating={normalized} readOnly size={16} />
       <span>{normalized.toFixed(1)}</span>
     </div>
   );
@@ -103,7 +97,7 @@ function ReviewCard({ review }) {
             {review.product_title}
           </p>
         </div>
-        <StarRating rating={review.rating} />
+        <ProfileStars rating={review.rating} />
       </div>
       <p className="text-sm leading-relaxed text-slate-700 dark:text-gray-300 break-words overflow-hidden">
         {review.review}
@@ -323,7 +317,7 @@ function PublicProfilePage() {
                 </p>
               ) : (
                 <>
-                  <StarRating rating={profile.avgRating} />
+                  <ProfileStars rating={profile.avgRating} />
                   <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-gray-400">
                     {profile.reviewCount} review(s)
                   </p>

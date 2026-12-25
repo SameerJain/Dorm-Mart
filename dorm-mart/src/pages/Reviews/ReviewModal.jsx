@@ -14,7 +14,7 @@ import {
 } from "../../utils/apiClient";
 import { csrfFetch } from "../../utils/csrfFetch";
 import { formatDate } from "../../utils/formatters";
-import SubmitConfirmationDialog from "../../components/SubmitConfirmationDialog";
+import { ConfirmDialog } from "../../components/Dialog";
 import ReviewTextArea from "../../components/forms/ReviewTextArea";
 import ViewRatingBlock from "./components/ViewRatingBlock";
 import { CloseIcon } from "../../components/Icons";
@@ -145,7 +145,7 @@ function ReviewModal({
       setConfirmMessage(
         "You have unsaved changes. Are you sure you want to close?",
       );
-      setConfirmCallback(() => {
+      setConfirmCallback(() => () => {
         setShowConfirmModal(false);
         onClose();
       });
@@ -581,12 +581,23 @@ function ReviewModal({
         </div>
       </div>
 
-      <SubmitConfirmationDialog
-        isOpen={showConfirmModal}
-        message={confirmMessage}
-        onCancel={resetConfirmation}
-        onConfirm={confirmCallback}
-      />
+      {showConfirmModal && (
+        <ConfirmDialog
+          title={pendingSubmit ? "Ready to Submit?" : "Discard Review?"}
+          description={<p className="break-words">{confirmMessage}</p>}
+          tone="primary"
+          onConfirm={async () => {
+            if (!confirmCallback) return resetConfirmation();
+            try {
+              await confirmCallback();
+            } catch (_) {
+              resetConfirmation();
+            }
+          }}
+          onCancel={resetConfirmation}
+          layerClassName="z-[70]"
+        />
+      )}
     </div>
   );
 }

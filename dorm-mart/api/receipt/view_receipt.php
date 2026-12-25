@@ -42,14 +42,17 @@ try {
     if (($scheduledRow['payment_option'] ?? 'manual') !== 'stripe' || !empty($scheduledRow['payment_fallback_at'])) {
         $conn->begin_transaction();
         $lock = $conn->prepare(
-            'SELECT * FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1 FOR UPDATE'
+            'SELECT confirm_request_id, scheduled_request_id, inventory_product_id, seller_user_id, buyer_user_id,
+                    status, expires_at, final_price, buyer_response_at, auto_processed_at, updated_at, created_at,
+                    completion_source, electronic_payment_id, seller_notes, failure_reason, failure_reason_notes, payload_snapshot
+               FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1 FOR UPDATE'
         );
         $confirmId = (int)$confirmRow['confirm_request_id'];
         $lock->bind_param('i', $confirmId);
         $lock->execute();
         $confirmRow = $lock->get_result()->fetch_assoc() ?: $confirmRow;
         $lock->close();
-        $confirmRow = auto_finalize_confirm_request($conn, $confirmRow) ?? $confirmRow;
+        $confirmRow = auto_finalize_confirm_request($conn, $confirmRow);
         $conn->commit();
     }
 
@@ -91,7 +94,11 @@ try {
  */
 function fetch_confirm_row(mysqli $conn, int $userId, int $productId, int $confirmId): array
 {
-    $confirmSelect = 'SELECT cpr.*, ep.status AS payment_status, ep.payment_mode, ep.amount_cents AS payment_amount_cents,
+    $confirmSelect = 'SELECT cpr.confirm_request_id, cpr.scheduled_request_id, cpr.inventory_product_id,
+                  cpr.seller_user_id, cpr.buyer_user_id, cpr.status, cpr.final_price, cpr.buyer_response_at,
+                  cpr.auto_processed_at, cpr.updated_at, cpr.created_at, cpr.completion_source, cpr.seller_notes,
+                  cpr.failure_reason, cpr.failure_reason_notes, cpr.payload_snapshot, cpr.expires_at,
+                  ep.status AS payment_status, ep.payment_mode, ep.amount_cents AS payment_amount_cents,
                   ep.electronic_payment_id, ep.stripe_refund_id, ep.refunded_at, ep.dispute_status
              FROM confirm_purchase_requests cpr
              LEFT JOIN electronic_payments ep ON ep.electronic_payment_id = cpr.electronic_payment_id';
@@ -136,13 +143,10 @@ function fetch_confirm_row(mysqli $conn, int $userId, int $productId, int $confi
 function fetch_scheduled_request(mysqli $conn, int $requestId): ?array
 {
     $sql = '
-        SELECT spr.*,
-               buyer.first_name AS buyer_first,
-               buyer.last_name AS buyer_last,
-               buyer.email AS buyer_email,
-               seller.first_name AS seller_first,
-               seller.last_name AS seller_last,
-               seller.email AS seller_email
+        SELECT spr.payment_option, spr.payment_fallback_at, spr.meeting_at, spr.meet_location,
+               spr.negotiated_price, spr.is_trade, spr.trade_item_description, spr.description,
+               buyer.first_name AS buyer_first, buyer.last_name AS buyer_last,
+               seller.first_name AS seller_first, seller.last_name AS seller_last
         FROM scheduled_purchase_requests spr
         LEFT JOIN user_accounts buyer ON buyer.user_id = spr.buyer_user_id
         LEFT JOIN user_accounts seller ON seller.user_id = spr.seller_user_id

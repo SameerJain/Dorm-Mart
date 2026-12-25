@@ -49,10 +49,9 @@ export default function ReportListingButton({ productId, title }) {
     if (submitting) return;
     setOpen(false);
     setError("");
-    if (!submitted) {
-      setReason("");
-      setDetails("");
-    }
+    setSubmitted(false);
+    setReason("");
+    setDetails("");
   }
 
   async function submit(event) {

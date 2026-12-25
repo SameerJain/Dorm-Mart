@@ -11,15 +11,14 @@ export default function LandingPage() {
   const {
     activeTab,
     errorItems,
-    errorUser,
     exploreItems,
     forYouItems,
     hasPersonalization,
     interests,
     isLoading,
     quickFilterCategories,
+    retry,
     selectTab,
-    wishlistedIds,
   } = useHomeFeed();
   const [isMobile, setIsMobile] = useState(false);
   const [bannerIdx, setBannerIdx] = useState(0);
@@ -69,18 +68,13 @@ export default function LandingPage() {
             {activeTab === "forYou" && (
               <ForYouSection
                 hasPersonalization={hasPersonalization}
-                isLoading={isLoading}
                 items={forYouItems}
-                wishlistedIds={wishlistedIds}
+                showEmpty={!isLoading && !errorItems}
               />
             )}
 
             {activeTab === "explore" && (
-              <ExploreSection
-                isLoading={isLoading}
-                items={exploreItems}
-                wishlistedIds={wishlistedIds}
-              />
+              <ExploreSection items={exploreItems} showEmpty={!isLoading && !errorItems} />
             )}
 
             <div className="space-y-1">
@@ -89,15 +83,19 @@ export default function LandingPage() {
                   Loading your feed...
                 </p>
               )}
-              {errorUser && (
-                <p className="text-center text-sm text-red-500">
-                  Couldn't load your preferences - showing general items.
-                </p>
-              )}
               {errorItems && (
-                <p className="text-center text-sm text-red-500">
-                  Couldn't load listings right now. Please refresh to try again.
-                </p>
+                <div className="text-center">
+                  <p className="text-sm text-red-500">
+                    Couldn't load listings right now.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={retry}
+                    className="mt-3 rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                  >
+                    Try again
+                  </button>
+                </div>
               )}
             </div>
           </div>

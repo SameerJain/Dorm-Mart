@@ -36,7 +36,8 @@ try {
     $conn = db();
     $conn->begin_transaction();
 
-    $stmt = $conn->prepare('SELECT * FROM listing_reports WHERE report_id = ? LIMIT 1 FOR UPDATE');
+    $stmt = $conn->prepare('SELECT status, listing_title, reporter_id, seller_id, product_id, reason
+                            FROM listing_reports WHERE report_id = ? LIMIT 1 FOR UPDATE');
     $stmt->bind_param('i', $reportId);
     $stmt->execute();
     $report = $stmt->get_result()->fetch_assoc();

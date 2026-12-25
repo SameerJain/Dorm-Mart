@@ -43,17 +43,16 @@ function chat_require_participant(mysqli $conn, int $convId, int $userId): void
  */
 function chat_message_payload(mysqli $conn, array $row, int $viewerId): array
 {
-    $lookups = [
-        'schedule_request' => ['request_id', 'scheduled_purchase_requests', 'scheduled_purchase_status'],
-        'confirm_request' => ['confirm_request_id', 'confirm_purchase_requests', 'confirm_purchase_status'],
-    ];
     $metadata = json_decode($row['metadata'] ?? '{}', true);
     $type = is_array($metadata) ? ($metadata['type'] ?? null) : null;
-    if (is_string($type) && isset($lookups[$type])) {
-        [$idKey, $table, $statusKey] = $lookups[$type];
-        $stmt = isset($metadata[$idKey])
-            ? $conn->prepare("SELECT status, buyer_response_at FROM {$table} WHERE {$idKey} = ? LIMIT 1")
-            : false;
+    if ($type === 'schedule_request' || $type === 'confirm_request') {
+        $scheduled = $type === 'schedule_request';
+        $idKey = $scheduled ? 'request_id' : 'confirm_request_id';
+        $statusKey = $scheduled ? 'scheduled_purchase_status' : 'confirm_purchase_status';
+        $sql = $scheduled
+            ? 'SELECT status, buyer_response_at FROM scheduled_purchase_requests WHERE request_id = ? LIMIT 1'
+            : 'SELECT status, buyer_response_at FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1';
+        $stmt = isset($metadata[$idKey]) ? $conn->prepare($sql) : false;
         if ($stmt) {
             $requestId = (int)$metadata[$idKey];
             $stmt->bind_param('i', $requestId);

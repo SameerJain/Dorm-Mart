@@ -20,36 +20,23 @@ function ConversationItem({
   const unread = unreadMsgByConv?.[c.conv_id] ?? 0;
   const isHighlighted = isActive && !isMobileList;
 
-  const activeMessages = isActive ? messages : [];
-  const hasListingIntro = activeMessages.some(
-    (m) => m.metadata?.type === "listing_intro",
-  );
-  const listingIntroMsg = activeMessages.find(
-    (m) => m.metadata?.type === "listing_intro",
-  );
-  const isBuyer = listingIntroMsg && listingIntroMsg.sender === "me";
-  const isSeller = listingIntroMsg && listingIntroMsg.sender === "them";
-
-  let buttonColorClass = "";
+  let buttonColorClass =
+    sectionType === "buyers"
+      ? "hover:bg-green-50 dark:hover:bg-green-900/30"
+      : "hover:bg-blue-50 dark:hover:bg-blue-900/30";
   if (isHighlighted) {
-    if (hasListingIntro) {
-      if (isBuyer) {
-        buttonColorClass =
-          "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300";
-      } else if (isSeller) {
-        buttonColorClass =
-          "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300";
-      } else {
-        buttonColorClass =
-          "bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300";
-      }
+    const intro = messages.find((m) => m.metadata?.type === "listing_intro");
+    if (intro?.sender === "me") {
+      buttonColorClass =
+        "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300";
+    } else if (intro?.sender === "them") {
+      buttonColorClass =
+        "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300";
     } else {
       buttonColorClass =
         "bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300";
     }
   }
-  const hoverColor =
-    sectionType === "buyers" ? "hover:bg-green-600" : "hover:bg-blue-600";
 
   const label = c.productTitle || (c.productId ? `Item #${c.productId}` : c.receiverName);
 
@@ -63,18 +50,17 @@ function ConversationItem({
         }}
         className={
           "flex w-full items-center justify-between gap-2 rounded-xl py-3 pl-3 pr-12 lg:pl-4 text-left transition coarse:pr-14 " +
-          (buttonColorClass ||
-            (isHighlighted ? "bg-indigo-50 text-indigo-700" : hoverColor))
+          buttonColorClass
         }
         aria-current={isHighlighted ? "true" : undefined}
       >
         <div className="flex flex-col min-w-0 flex-1">
           {(c.productTitle || c.productId) && (
-            <span className="truncate font-semibold text-sm lg:text-base xl:text-lg">
+            <span className="truncate font-semibold text-sm lg:text-base xl:text-lg" title={c.productTitle || `Item #${c.productId}`}>
               {c.productTitle || `Item #${c.productId}`}
             </span>
           )}
-          <span className="truncate text-sm">{c.receiverName}</span>
+          <span className="truncate text-sm" title={c.receiverName}>{c.receiverName}</span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {c.productImageUrl && (
@@ -138,6 +124,7 @@ export default function ChatSidebar({
   myId,
   setIsMobileList,
   unreadMsgByConv,
+  onRetryConversations,
 }) {
   const messagesToSellers = [];
   const messagesToBuyers = [];
@@ -172,6 +159,15 @@ export default function ChatSidebar({
           <li>
             <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
               Something went wrong, please try again later
+              {onRetryConversations && (
+                <button
+                  type="button"
+                  onClick={onRetryConversations}
+                  className="mt-2 w-full rounded-lg border border-red-200 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-red-700 hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                >
+                  Try again
+                </button>
+              )}
             </div>
           </li>
         ) : messagesToSellers.length === 0 && messagesToBuyers.length === 0 ? (
@@ -183,6 +179,12 @@ export default function ChatSidebar({
               <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400 mt-2">
                 Start a conversation to see chats here
               </p>
+              <a
+                href="#/app/listings"
+                className="mt-3 inline-block rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+              >
+                Browse listings
+              </a>
             </div>
           </li>
         ) : (
@@ -213,7 +215,7 @@ export default function ChatSidebar({
             {messagesToBuyers.length > 0 && (
               <>
                 <li className="px-2 py-2 mt-4">
-                  <h3 className="text-xs font-semibold text-green-600 dark:text-green-400 uppercase tracking-wide">
+                  <h3 className="text-xs font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide">
                     Messages to Buyers
                   </h3>
                 </li>

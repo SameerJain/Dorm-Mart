@@ -19,7 +19,7 @@ export default function LegalDocumentPage({ documentKey }) {
   useEffect(() => {
     if (!legalDoc) return undefined;
     const previousTitle = window.document.title;
-    window.document.title = `${legalDoc.title} | Dorm Mart`;
+    window.document.title = `${legalDoc.title} · Dorm Mart`;
     return () => {
       window.document.title = previousTitle;
     };

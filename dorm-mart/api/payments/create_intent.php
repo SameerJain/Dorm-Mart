@@ -91,7 +91,8 @@ try {
     $connectedAccountId = (string)$account['stripe_account_id'];
     $stripe = payment_stripe_client($mode);
 
-    $existingStmt = $conn->prepare('SELECT * FROM electronic_payments WHERE scheduled_request_id = ? LIMIT 1');
+    $existingStmt = $conn->prepare('SELECT status, stripe_payment_intent_id
+        FROM electronic_payments WHERE scheduled_request_id = ? LIMIT 1');
     $existingStmt->bind_param('i', $requestId);
     $existingStmt->execute();
     $payment = $existingStmt->get_result()->fetch_assoc();

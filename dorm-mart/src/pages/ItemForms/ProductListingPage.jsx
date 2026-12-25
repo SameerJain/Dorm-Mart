@@ -66,7 +66,7 @@ function ProductListingPage() {
   const [submitting, setSubmitting] = useState(false);
   const runExclusive = useSubmitLock();
   const [serverMsg, setServerMsg] = useState(null);
-  const [loadingExisting, setLoadingExisting] = useState(false);
+  const [loadingExisting, setLoadingExisting] = useState(isEdit);
   const [showTopErrorBanner, setShowTopErrorBanner] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [isEditBlocked, setIsEditBlocked] = useState(false);
@@ -180,6 +180,7 @@ function ProductListingPage() {
     if (!isEdit || !id) return;
 
     let ignore = false;
+    let redirectTimer;
     async function loadExistingListing() {
       try {
         setLoadingExisting(true);
@@ -187,12 +188,17 @@ function ProductListingPage() {
         setServerMsg(null);
 
         const res = await fetch(
-          `${API_BASE}/product/view_product.php?product_id=${encodeURIComponent(id)}`,
+          `${API_BASE}/product/view_product.php?product_id=${encodeURIComponent(id)}&edit=1`,
           {
             credentials: "include",
           },
         );
 
+        if (ignore) return;
+        if (res.status === 404) {
+          navigate("/app/seller-dashboard", { replace: true });
+          return;
+        }
         if (!res.ok) {
           throw new Error(`Failed to load listing: HTTP ${res.status}`);
         }
@@ -211,7 +217,7 @@ function ProductListingPage() {
             "Cannot edit pending or sold items. Please return to the seller dashboard.",
           );
           setLoadingExisting(false);
-          setTimeout(() => {
+          redirectTimer = setTimeout(() => {
             navigate("/app/seller-dashboard", { replace: true });
           }, 2000);
           return;
@@ -295,6 +301,7 @@ function ProductListingPage() {
     loadExistingListing();
     return () => {
       ignore = true;
+      clearTimeout(redirectTimer);
     };
   }, [id, isEdit, navigate]);
 
@@ -487,7 +494,7 @@ function ProductListingPage() {
     });
   }
 
-  function handlePreviewImgLoaded() {
+  useEffect(() => {
     if (!cropImgEl) return;
 
     const naturalW = cropImgEl.width;
@@ -517,7 +524,7 @@ function ProductListingPage() {
     };
     setSelection(sel);
     selectionRef.current = sel;
-  }
+  }, [cropImgEl, previewBoxSize]);
 
   function startDrag(e) {
     e.preventDefault();
@@ -534,28 +541,23 @@ function ProductListingPage() {
   function onCropMouseMove(e) {
     if (!draggingRef.current) return;
 
-    const di = displayInfoRef.current;
     const selStart = selectionStartRef.current;
     const dragStart = dragStartRef.current;
-    const size = selectionRef.current.size;
 
     const clientX = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
     const clientY = e.clientY ?? e.touches?.[0]?.clientY ?? 0;
 
-    let newX = selStart.x + (clientX - dragStart.x);
-    let newY = selStart.y + (clientY - dragStart.y);
+    moveSelection(selStart.x + clientX - dragStart.x, selStart.y + clientY - dragStart.y);
+  }
 
-    const minX = di.dx;
-    const minY = di.dy;
-    const maxX = di.dx + di.dw - size;
-    const maxY = di.dy + di.dh - size;
-
-    if (newX < minX) newX = minX;
-    if (newY < minY) newY = minY;
-    if (newX > maxX) newX = maxX;
-    if (newY > maxY) newY = maxY;
-
-    const newSel = { ...selectionRef.current, x: newX, y: newY };
+  function moveSelection(x, y) {
+    const { dx, dy, dw, dh } = displayInfoRef.current;
+    const { size } = selectionRef.current;
+    const newSel = {
+      size,
+      x: Math.max(dx, Math.min(x, dx + dw - size)),
+      y: Math.max(dy, Math.min(y, dy + dh - size)),
+    };
     selectionRef.current = newSel;
     setSelection(newSel);
   }
@@ -854,7 +856,8 @@ function ProductListingPage() {
         cropImageSrc={cropImageSrc}
         handleCropCancel={handleCropCancel}
         handleCropConfirm={handleCropConfirm}
-        handlePreviewImgLoaded={handlePreviewImgLoaded}
+        cropAxis={cropImgEl?.width > cropImgEl?.height ? "x" : "y"}
+        moveSelection={moveSelection}
         onCropMouseMove={onCropMouseMove}
         onCropMouseUp={onCropMouseUp}
         previewBoxSize={previewBoxSize}

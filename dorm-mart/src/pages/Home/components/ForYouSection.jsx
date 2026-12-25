@@ -2,9 +2,8 @@ import ListingGrid from "./ListingGrid";
 
 export default function ForYouSection({
   hasPersonalization,
-  isLoading = false,
   items,
-  wishlistedIds,
+  showEmpty,
 }) {
   return (
     <section className="space-y-4">
@@ -22,12 +21,12 @@ export default function ForYouSection({
       </header>
 
       {items.length ? (
-        <ListingGrid items={items} wishlistedIds={wishlistedIds} />
-      ) : isLoading ? null : (
+        <ListingGrid items={items} />
+      ) : showEmpty ? (
         <p className="text-sm text-gray-500 dark:text-gray-400 italic">
           No active listings are available yet.
         </p>
-      )}
+      ) : null}
     </section>
   );
 }

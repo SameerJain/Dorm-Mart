@@ -34,7 +34,6 @@ export default function SellerDashboardStats({ metrics, stats, statsStatus = "re
   const insights = stats
     ? [
         {
-          key: "earnings",
           label: "Earnings",
           value: formatCurrency(stats.earnings),
           // Earnings come only from purchases the buyer confirmed at a final price (not trades).
@@ -46,7 +45,6 @@ export default function SellerDashboardStats({ metrics, stats, statsStatus = "re
                 : "No completed sales yet",
         },
         {
-          key: "rating",
           label: "Seller Rating",
           value: stats.rating_avg !== null ? `${stats.rating_avg.toFixed(1)} / 5` : "N/A",
           detail:
@@ -54,7 +52,6 @@ export default function SellerDashboardStats({ metrics, stats, statsStatus = "re
           stars: stats.rating_avg,
         },
         {
-          key: "meetups",
           label: "Upcoming Meetups",
           value: stats.upcoming_meetups,
           detail: nextMeeting
@@ -69,7 +66,6 @@ export default function SellerDashboardStats({ metrics, stats, statsStatus = "re
           onClick: onOpenOngoingPurchases,
         },
         {
-          key: "speed",
           label: "Avg. Time to Sell",
           value:
             stats.avg_days_to_sell === null
@@ -124,7 +120,7 @@ export default function SellerDashboardStats({ metrics, stats, statsStatus = "re
         {insights.length > 0 && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
             {insights.map((insight) => (
-              <Insight key={insight.key} {...insight} />
+              <Insight key={insight.label} {...insight} />
             ))}
           </div>
         )}

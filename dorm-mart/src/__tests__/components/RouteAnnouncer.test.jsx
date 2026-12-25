@@ -66,7 +66,7 @@ describe("pageTitleForPath", () => {
 describe("RouteAnnouncer", () => {
   test("the first page sets the tab title without announcing or moving focus", () => {
     renderAt("/app");
-    expect(document.title).toBe("Home | Dorm Mart");
+    expect(document.title).toBe("Home · Dorm Mart");
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(document.getElementById(MAIN_CONTENT_ID)).not.toHaveFocus();
   });
@@ -83,7 +83,7 @@ describe("RouteAnnouncer", () => {
 
     expect(screen.getByText("Chat content")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Chat page");
-    expect(document.title).toBe("Chat | Dorm Mart");
+    expect(document.title).toBe("Chat · Dorm Mart");
     expect(document.getElementById(MAIN_CONTENT_ID)).toHaveFocus();
   });
 

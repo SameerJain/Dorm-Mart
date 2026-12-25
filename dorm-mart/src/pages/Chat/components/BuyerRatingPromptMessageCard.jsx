@@ -30,8 +30,8 @@ function BuyerRatingPromptMessageCard({ productId, productTitle, buyerId }) {
       pendingIcon="info"
       pendingTitle="Next Steps: Rate Buyer"
       doneTitle="Buyer Rated"
-      pendingText={`Your purchase has been completed! Help other sellers by rating the buyer for ${itemLabel}.`}
-      doneText={`Thank you for rating the buyer for ${itemLabel}! You can view or edit your rating anytime.`}
+      pendingText={`How did the pickup go? You can rate the buyer for ${itemLabel} once. The buyer can read your feedback.`}
+      doneText={`You rated the buyer for ${itemLabel}. You can view your rating here.`}
       pendingButtonLabel="Rate Buyer"
       doneButtonLabel="View Rating"
       onAction={handleRatingClick}

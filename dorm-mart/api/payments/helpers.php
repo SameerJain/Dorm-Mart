@@ -82,7 +82,8 @@ function payment_account(mysqli $conn, int $userId, string $mode, bool $forUpdat
 {
     if (!dm_payments_enabled()) return null;
 
-    $sql = 'SELECT * FROM connected_payment_accounts WHERE user_id = ? AND payment_mode = ? LIMIT 1';
+    $sql = 'SELECT payment_account_id, stripe_account_id, details_submitted, charges_enabled, payouts_enabled, disconnected_at
+        FROM connected_payment_accounts WHERE user_id = ? AND payment_mode = ? LIMIT 1';
     if ($forUpdate) $sql .= ' FOR UPDATE';
     $stmt = $conn->prepare($sql);
     $stmt->bind_param('is', $userId, $mode);
@@ -193,39 +194,22 @@ function payment_schedule_eligibility(mysqli $conn, int $sellerId, int $buyerId)
 
 function payment_schedule(mysqli $conn, int $requestId, bool $forUpdate = false): ?array
 {
-    if (dm_payments_enabled()) {
-        $sql = '
-        SELECT spr.*, inv.title AS item_title, inv.listing_price, inv.sold,
-               seller.is_protected AS seller_is_protected,
-               buyer.is_protected AS buyer_is_protected,
-               seller.email AS seller_email, buyer.email AS buyer_email,
-               cpa.payment_account_id,
-               cpa.stripe_account_id,
-               cpa.charges_enabled,
-               cpa.payouts_enabled,
-               cpa.disconnected_at
-          FROM scheduled_purchase_requests spr
-          INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
-          INNER JOIN user_accounts seller ON seller.user_id = spr.seller_user_id
-          INNER JOIN user_accounts buyer ON buyer.user_id = spr.buyer_user_id
-          LEFT JOIN connected_payment_accounts cpa
-            ON cpa.user_id = spr.seller_user_id
-           AND cpa.payment_mode = spr.payment_mode
-         WHERE spr.request_id = ?
-         LIMIT 1';
-    } else {
-        $sql = '
-        SELECT spr.*, inv.title AS item_title, inv.listing_price, inv.sold,
-               seller.is_protected AS seller_is_protected,
-               buyer.is_protected AS buyer_is_protected,
-               seller.email AS seller_email, buyer.email AS buyer_email
-          FROM scheduled_purchase_requests spr
-          INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
-          INNER JOIN user_accounts seller ON seller.user_id = spr.seller_user_id
-          INNER JOIN user_accounts buyer ON buyer.user_id = spr.buyer_user_id
-         WHERE spr.request_id = ?
-         LIMIT 1';
-    }
+    $enabled = dm_payments_enabled();
+    $accountFields = $enabled ? ', cpa.payment_account_id, cpa.stripe_account_id' : '';
+    $accountJoin = $enabled ? 'LEFT JOIN connected_payment_accounts cpa
+        ON cpa.user_id = spr.seller_user_id AND cpa.payment_mode = spr.payment_mode' : '';
+    $sql = "SELECT spr.request_id, spr.inventory_product_id, spr.seller_user_id, spr.buyer_user_id,
+                   spr.status, spr.conversation_id, spr.meeting_at, spr.payment_mode, spr.payment_option,
+                   spr.payment_fallback_at, spr.payment_fallback_reason, spr.payment_amount_cents,
+                   inv.title AS item_title, inv.sold, seller.is_protected AS seller_is_protected,
+                   buyer.is_protected AS buyer_is_protected, seller.email AS seller_email, buyer.email AS buyer_email
+                   $accountFields
+              FROM scheduled_purchase_requests spr
+              INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
+              INNER JOIN user_accounts seller ON seller.user_id = spr.seller_user_id
+              INNER JOIN user_accounts buyer ON buyer.user_id = spr.buyer_user_id
+              $accountJoin
+             WHERE spr.request_id = ? LIMIT 1";
     if ($forUpdate) $sql .= ' FOR UPDATE';
     $stmt = $conn->prepare($sql);
     $stmt->bind_param('i', $requestId);
@@ -291,6 +275,20 @@ function payment_datetime_atom(DateTime|DateTimeImmutable $value): string
 function payment_amount_string(int $amountCents): string
 {
     return number_format($amountCents / 100, 2, '.', '');
+}
+
+function payment_fallback_schedules(mysqli $conn, int $sellerId, string $mode): mysqli_result
+{
+    $stmt = $conn->prepare(
+        "SELECT request_id, inventory_product_id, conversation_id, buyer_user_id, seller_user_id,
+                payment_amount_cents, payment_option, status, payment_fallback_at
+           FROM scheduled_purchase_requests
+          WHERE seller_user_id = ? AND payment_mode = ? AND payment_option = 'stripe'
+            AND status = 'accepted' AND payment_fallback_at IS NULL FOR UPDATE"
+    );
+    $stmt->bind_param('is', $sellerId, $mode);
+    $stmt->execute();
+    return $stmt->get_result();
 }
 
 function payment_insert_fallback_message(mysqli $conn, array $schedule, string $reason): void
@@ -387,7 +385,9 @@ function payment_webhook_event_once(
 
 function payment_row_by_intent(mysqli $conn, string $mode, string $intentId, bool $forUpdate = false): ?array
 {
-    $sql = 'SELECT * FROM electronic_payments WHERE payment_mode = ? AND stripe_payment_intent_id = ? LIMIT 1';
+    $sql = 'SELECT electronic_payment_id, scheduled_request_id, payment_mode, status, amount_cents,
+                   stripe_payment_intent_id, stripe_connected_account_id
+        FROM electronic_payments WHERE payment_mode = ? AND stripe_payment_intent_id = ? LIMIT 1';
     if ($forUpdate) $sql .= ' FOR UPDATE';
     $stmt = $conn->prepare($sql);
     $stmt->bind_param('ss', $mode, $intentId);
@@ -456,7 +456,8 @@ function payment_finalize_refund_transaction(
     string $stripeRefundId
 ): bool {
     $stmt = $conn->prepare(
-        'SELECT ep.*, spr.inventory_product_id, spr.conversation_id,
+        'SELECT ep.status, ep.refund_relist, ep.refund_reason, ep.payment_mode, ep.scheduled_request_id,
+                ep.amount_cents, spr.inventory_product_id, spr.conversation_id,
                 spr.seller_user_id AS schedule_seller_id,
                 spr.buyer_user_id AS schedule_buyer_id
            FROM electronic_payments ep

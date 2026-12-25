@@ -106,38 +106,55 @@ function browser_push_process(mysqli $conn, callable $send): int
             JOIN login_history l ON l.login_id = s.login_id
             WHERE u.auth_version <> s.auth_version OR u.is_banned = 1 OR l.signed_out_at IS NOT NULL');
         $conn->query('DELETE FROM browser_push_queue WHERE attempts >= 5 OR available_at < UTC_TIMESTAMP() - INTERVAL 1 DAY');
-        $rows = $conn->query('SELECT q.*, s.endpoint, s.public_key, s.auth_token
+        $rows = $conn->query('SELECT q.delivery_id, q.subscription_id, q.payload,
+                                     s.endpoint, s.public_key, s.auth_token
             FROM browser_push_queue q JOIN browser_push_subscriptions s USING (subscription_id)
             WHERE q.available_at <= UTC_TIMESTAMP() ORDER BY q.delivery_id LIMIT 50')->fetch_all(MYSQLI_ASSOC);
         foreach ($rows as $row) {
             // Re-check after network calls: logout/disable may have removed this subscription.
             $id = (int)$row['delivery_id'];
-            $active = $conn->query("SELECT q.delivery_id FROM browser_push_queue q
+            $check = $conn->prepare('SELECT q.delivery_id FROM browser_push_queue q
                 JOIN browser_push_subscriptions s USING (subscription_id)
                 JOIN login_history l ON l.login_id = s.login_id
                 JOIN user_accounts u ON u.user_id = s.user_id
                 LEFT JOIN messages m ON m.message_id = q.message_id
                 LEFT JOIN conversation_participants cp ON cp.conv_id = m.conv_id AND cp.user_id = s.user_id
                 LEFT JOIN notifications n ON n.notification_id = q.notification_id
-                WHERE q.delivery_id = $id AND l.signed_out_at IS NULL
+                WHERE q.delivery_id = ? AND l.signed_out_at IS NULL
                   AND u.is_banned = 0 AND u.auth_version = s.auth_version
                   AND (m.message_id IS NULL OR (m.deleted_at IS NULL AND cp.unread_count > 0 AND m.message_id >= cp.first_unread_msg_id))
-                  AND (n.notification_id IS NULL OR n.is_read = 0)")->num_rows > 0;
+                  AND (n.notification_id IS NULL OR n.is_read = 0)');
+            $check->bind_param('i', $id);
+            $check->execute();
+            $active = $check->get_result()->num_rows > 0;
+            $check->close();
             if (!$active || !browser_push_valid_endpoint($row['endpoint'])) {
-                $conn->query("DELETE FROM browser_push_queue WHERE delivery_id = $id");
+                $del = $conn->prepare('DELETE FROM browser_push_queue WHERE delivery_id = ?');
+                $del->bind_param('i', $id);
+                $del->execute();
+                $del->close();
                 continue;
             }
             try { $result = $send($row, $row['payload']); }
             catch (Throwable $e) { $result = ['success' => false, 'expired' => false]; }
             if (!empty($result['expired'])) {
                 $subscription = (int)$row['subscription_id'];
-                $conn->query("DELETE FROM browser_push_subscriptions WHERE subscription_id = $subscription");
+                $delSub = $conn->prepare('DELETE FROM browser_push_subscriptions WHERE subscription_id = ?');
+                $delSub->bind_param('i', $subscription);
+                $delSub->execute();
+                $delSub->close();
             } elseif (!empty($result['success'])) {
-                $conn->query("DELETE FROM browser_push_queue WHERE delivery_id = $id");
+                $delDone = $conn->prepare('DELETE FROM browser_push_queue WHERE delivery_id = ?');
+                $delDone->bind_param('i', $id);
+                $delDone->execute();
+                $delDone->close();
                 $sent++;
             } else {
-                $conn->query("UPDATE browser_push_queue SET attempts = attempts + 1,
-                    available_at = UTC_TIMESTAMP() + INTERVAL 1 MINUTE WHERE delivery_id = $id");
+                $retry = $conn->prepare('UPDATE browser_push_queue SET attempts = attempts + 1,
+                    available_at = UTC_TIMESTAMP() + INTERVAL 1 MINUTE WHERE delivery_id = ?');
+                $retry->bind_param('i', $id);
+                $retry->execute();
+                $retry->close();
             }
         }
     } finally {

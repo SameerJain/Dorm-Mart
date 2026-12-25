@@ -1,8 +1,12 @@
 # Dorm Mart: UB CSE 442 Software Engineering Project
 
+Sameer’s coding time on Dorm Mart [![WakaTime for Dorm Mart](https://wakatime.com/badge/user/67f40ff0-38fa-43e0-b691-9c2b2e7c5563/project/b7813ab9-4daa-48fb-b748-86477baede74.svg)](https://wakatime.com/@67f40ff0-38fa-43e0-b691-9c2b2e7c5563)
+
 A student marketplace for buying, selling, and trading the things students need, built as a UB CSE 442 Software Engineering course project. Independent student work, not affiliated with, sponsored by, or endorsed by the University at Buffalo. Dorm Mart uses a React frontend and a PHP/MySQL backend. Live at [dormmart.me](https://dormmart.me/) ([about the project](https://dormmart.me/about.html)).
 
 _Built by the No Brainers team as our course project for CSE 442: Software Engineering Concepts at the University at Buffalo (UB), Fall 2025. If you're browsing UB CSE 442 projects, this is ours._
+
+[UB CSE 442 syllabus and class links](https://dormmart.me/about.html#class) · [Fall 2025 Demo Day projects](https://dormmart.me/about.html#demo-day) · [CSE 442 questions from Reddit](https://dormmart.me/about.html#course)
 
 ## Try it
 
@@ -162,6 +166,7 @@ Frontend tests use Jest and React Testing Library. The backend command runs nine
 - [Environment configuration](dorm-mart/docs/environment_configuration.md)
 - [Browser push setup](dorm-mart/docs/BROWSER_PUSH.md)
 - [Backlog card tests](dorm-mart/docs/backlog-card-tests.md)
+- [Skill and prompt priorities](dorm-mart/docs/skill-priorities.md)
 - [Documentation index](dorm-mart/docs/README.md)
 - [Project handoff and architecture notes](dorm-mart/docs/PROJECT_HANDOFF.md)
 - [Transactional email setup](dorm-mart/docs/RESEND_SETUP.md)

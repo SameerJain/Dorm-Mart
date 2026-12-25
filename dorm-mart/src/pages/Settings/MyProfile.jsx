@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SettingsLayout from "./SettingsLayout";
 import {
@@ -9,7 +9,7 @@ import {
 } from "../../utils/imageFallback";
 import { API_BASE } from "../../utils/apiConfig";
 import { csrfFetch } from "../../utils/csrfFetch";
-import { STAR_EMPTY, STAR_FILLED } from "../../constants/colors";
+import StarRating from "../Reviews/StarRating";
 import {
   ALLOWED_IMAGE_EXTENSIONS,
   ALLOWED_IMAGE_MIME_TYPES,
@@ -116,59 +116,12 @@ async function uploadProfilePhoto(file, apiBase = API_BASE) {
   return data.image_url;
 }
 
-function StarIcon({ fillFraction, size = 28 }) {
-  const gradientId = `${useId()}-grad`;
-  const clampedFill = Math.max(0, Math.min(1, fillFraction));
-  const offset = `${clampedFill * 100}%`;
-
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      role="img"
-      aria-hidden="true"
-      className="drop-shadow-sm"
-    >
-      <defs>
-        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor={STAR_FILLED} />
-          <stop offset={offset} stopColor={STAR_FILLED} />
-          <stop offset={offset} stopColor={STAR_EMPTY} />
-          <stop offset="100%" stopColor={STAR_EMPTY} />
-        </linearGradient>
-      </defs>
-      <path
-        d="M12 .587l3.668 7.431 8.207 1.193-5.938 5.786 1.402 8.202L12 18.896l-7.339 4.303 1.402-8.202L.125 9.211l8.207-1.193z"
-        fill={`url(#${gradientId})`}
-        stroke={STAR_FILLED}
-        strokeWidth="1"
-      />
-    </svg>
-  );
-}
-
-function StarRating({ rating = 0, size = 28, label }) {
+function ProfileStars({ rating = 0, size = 28, label }) {
   const normalized = Math.max(0, Math.min(5, Number(rating) || 0));
-  const stars = Array.from({ length: 5 }, (_, index) => {
-    const fillFraction = Math.max(0, Math.min(1, normalized - index));
-    return (
-      <StarIcon
-        key={`${label || "rating"}-${index}`}
-        fillFraction={fillFraction}
-        size={size}
-      />
-    );
-  });
-
   return (
-    <div className="flex items-center gap-1 sm:gap-2">
-      <div
-        className="flex items-center gap-0.5 sm:gap-1"
-        role="img"
-        aria-label={label || `Rating: ${normalized} out of 5`}
-      >
-        {stars}
+    <div className="flex items-center gap-1 sm:gap-2" role="img" aria-label={label || `Rating: ${normalized} out of 5`}>
+      <div className="flex items-center gap-0.5 sm:gap-1" aria-hidden="true">
+        <StarRating rating={normalized} readOnly size={size} />
       </div>
       <span className="text-xs sm:text-sm font-semibold text-gray-600 dark:text-gray-300">
         {normalized.toFixed(1)}
@@ -206,7 +159,7 @@ function ReviewRow({ review }) {
             )}
           </div>
           <div className="flex-shrink-0">
-            <StarRating
+            <ProfileStars
               rating={review.rating}
               size={16}
               label={`${review.reviewer_name || "Reviewer"} rating`}
@@ -563,7 +516,7 @@ function MyProfilePage() {
             {error}
           </div>
         ) : (
-          <div className="flex w-full max-w-[1500px] flex-1 flex-col gap-8 sm:gap-10 overflow-visible min-h-0 xl:flex-row xl:gap-12">
+          <div className="flex w-full max-w-[1500px] flex-1 flex-col gap-8 sm:gap-10 xl:flex-row xl:gap-12">
             <section className="flex w-full flex-col gap-6 sm:gap-8 xl:max-w-[520px]">
               <div className="rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/80 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow">
                 <input
@@ -612,7 +565,7 @@ function MyProfilePage() {
                   </div>
                 </div>
                 <div className="mt-4 flex flex-col items-center gap-1 text-center text-xs sm:text-sm text-slate-500 dark:text-gray-400 sm:items-start sm:text-left">
-                  <StarRating
+                  <ProfileStars
                     rating={ratingValue}
                     size={20}
                     label="Average rating"
@@ -784,7 +737,7 @@ function MyProfilePage() {
               </div>
             </section>
 
-            <section className="flex flex-1 flex-col overflow-visible xl:overflow-hidden rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/90 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow xl:min-h-0">
+            <section className="flex flex-1 flex-col rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/90 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-gray-100">
@@ -803,9 +756,9 @@ function MyProfilePage() {
                   View how sellers have rated you
                 </button>
               </div>
-              <div className="mt-4 flex-1 xl:overflow-y-auto xl:pr-1">
+              <div className="mt-4 flex-1">
                 {reviewList.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-sm text-slate-400">
+                  <div className="flex h-full items-center justify-center text-sm text-slate-600 dark:text-slate-300">
                     No reviews yet.
                   </div>
                 ) : (

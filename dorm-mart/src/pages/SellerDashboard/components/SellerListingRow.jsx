@@ -8,6 +8,11 @@ import {
 } from "../utils/sellerDashboardUtils";
 import { EyeIcon, HeartIcon } from "../../../components/Icons";
 
+const action =
+  "whitespace-nowrap coarse:-my-1 coarse:px-1.5 coarse:py-2 font-medium text-sm sm:text-base hover:underline";
+const blueAction =
+  `${action} text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300`;
+
 export default function SellerListingRow({
   buyerRating,
   listing,
@@ -70,7 +75,7 @@ export default function SellerListingRow({
             {canEdit && (
               <button
                 onClick={() => onEdit(listing.id)}
-                className="whitespace-nowrap coarse:-my-1 coarse:px-1.5 coarse:py-2 font-medium text-sm sm:text-base text-blue-600 hover:text-blue-800 hover:underline"
+                className={blueAction}
               >
                 Edit
               </button>
@@ -79,7 +84,7 @@ export default function SellerListingRow({
             {canModify && (
               <button
                 onClick={() => onDelete(listing.id)}
-                className="whitespace-nowrap coarse:-my-1 coarse:px-1.5 coarse:py-2 font-medium text-sm sm:text-base text-red-600 hover:text-red-800 hover:underline"
+                className={`${action} text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300`}
               >
                 Delete
               </button>
@@ -88,11 +93,11 @@ export default function SellerListingRow({
             {status === "sold" && listing.buyer_user_id && (
               <button
                 onClick={() => onRateBuyer(listing)}
-                className={`whitespace-nowrap coarse:-my-1 coarse:px-1.5 coarse:py-2 font-medium text-sm sm:text-base hover:underline ${
+                className={
                   buyerRating
-                    ? "text-blue-600 hover:text-blue-800"
-                    : "text-green-600 hover:text-green-800"
-                }`}
+                    ? blueAction
+                    : `${action} text-green-700 hover:text-green-800 dark:text-green-400 dark:hover:text-green-300`
+                }
               >
                 {buyerRating ? "Buyer Rated" : "Rate Buyer"}
               </button>
@@ -101,7 +106,7 @@ export default function SellerListingRow({
             {productReview && (
               <button
                 onClick={() => onViewReview(listing)}
-                className="whitespace-nowrap coarse:-my-1 coarse:px-1.5 coarse:py-2 font-medium text-sm sm:text-base text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline"
+                className={blueAction}
               >
                 View Review
               </button>

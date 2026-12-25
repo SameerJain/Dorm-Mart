@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import Dialog from "../../components/Dialog";
 import PageBackButton from "../../components/PageBackButton";
 import SearchFiltersSidebar from "./components/SearchFiltersSidebar";
 import SearchResultList from "./components/SearchResultList";
@@ -33,24 +34,7 @@ export default function SearchResults() {
   const categories = useActiveCategories();
   const { items, loading, error } = useSearchResults(payload);
 
-  const toggleIncludeDescription = useCallback(() => {
-    const params = new URLSearchParams(location.search || "");
-    if (includeDescription) {
-      params.delete("desc");
-      params.delete("includeDescription");
-    } else {
-      params.set("desc", "1");
-    }
-
-    try {
-      window.localStorage.setItem(
-        "dm_include_desc",
-        includeDescription ? "0" : "1",
-      );
-    } catch {}
-
-    navigate(`/app/listings?${params.toString()}`);
-  }, [includeDescription, location.search, navigate]);
+  const closeFilters = () => setShowFiltersPanel(false);
 
   const selectItem = useCallback(
     (itemId) =>
@@ -62,7 +46,6 @@ export default function SearchResults() {
     categories,
     query,
     includeDescription,
-    onToggleIncludeDescription: toggleIncludeDescription,
     navigate,
   };
 
@@ -77,6 +60,7 @@ export default function SearchResults() {
           <button
             type="button"
             onClick={() => setShowFiltersPanel(true)}
+            aria-haspopup="dialog"
             className="md:hidden text-xs px-3 py-1 coarse:py-2 coarse:text-sm rounded-full border border-blue-500 text-blue-600 bg-blue-50 hover:bg-blue-100 dark:border-blue-400 dark:text-blue-300 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 transition-colors"
           >
             Filters
@@ -93,50 +77,16 @@ export default function SearchResults() {
         </div>
       </div>
 
-      <div
-        className={`md:hidden absolute inset-0 z-40 pointer-events-none ${
-          showFiltersPanel ? "pointer-events-auto" : ""
-        }`}
-      >
-        <div
-          className={`absolute inset-0 bg-black/40 transition-opacity ${
-            showFiltersPanel ? "opacity-100" : "opacity-0"
-          }`}
-          role="presentation"
-          onClick={() => setShowFiltersPanel(false)}
-        />
-        <div
-          className={`absolute inset-y-0 left-0 max-w-xs w-72 transform transition-transform duration-300 ${
-            showFiltersPanel ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <div className="h-full bg-white dark:bg-gray-800 shadow-xl border-r border-gray-200 dark:border-gray-700 flex flex-col pl-[env(safe-area-inset-left,0px)] pt-[env(safe-area-inset-top,0px)]">
-            <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-gray-700">
-              <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                Search Filters
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowFiltersPanel(false)}
-                className="-mr-2 px-2 py-1 coarse:py-2 text-sm text-gray-500 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white"
-              >
-                Close
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <SearchFiltersSidebar
-                {...sidebarProps}
-                onApplied={() => setShowFiltersPanel(false)}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      {showFiltersPanel && (
+        <Dialog title="Search Filters" onClose={closeFilters}>
+          <SearchFiltersSidebar key={location.search} {...sidebarProps} onApplied={closeFilters} />
+        </Dialog>
+      )}
 
       <div className="w-full px-2 md:px-4 py-4">
         <div className="grid grid-cols-1 md:grid-cols-[260px,1fr] gap-4 items-start">
           <div className="hidden md:block">
-            <SearchFiltersSidebar {...sidebarProps} />
+            <SearchFiltersSidebar key={location.search} {...sidebarProps} />
           </div>
           <section>
             <SearchResultList

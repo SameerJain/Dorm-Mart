@@ -40,6 +40,17 @@ expect_same(parse_remember_cookie('7:42:' . str_repeat('z', 64)), null, 'non-hex
 expect_same(parse_remember_cookie('0:42:' . str_repeat('a', 64)), null, 'zero user id rejected');
 expect_same(parse_remember_cookie('7:0:' . str_repeat('a', 64)), null, 'zero token id rejected');
 
+// Generated ids and secrets must survive the cookie format unchanged; the
+// examples above only cover one length of each part.
+mt_srand(20261207);
+for ($i = 0; $i < 200; $i++) {
+    $uid = mt_rand(1, 999999999);
+    $tid = mt_rand(1, 999999999);
+    $secret = bin2hex(random_bytes(32));
+    expect_same(parse_remember_cookie("{$uid}:{$tid}:{$secret}"), [$uid, $tid, $secret],
+        'a generated device cookie parses back unchanged');
+}
+
 // --- offline: table shape guards the cascade decision ---
 $schemaFile = dirname(__DIR__, 2) . '/schema/remember_me_tokens.sql';
 $schemaSql = file_get_contents($schemaFile);
@@ -49,6 +60,21 @@ $migrateData = file_get_contents(__DIR__ . '/../database/migrate_data.php');
 expect_true(!str_contains((string)$migrateData, 'remember_me_tokens'), 'cascaded table stays out of SEED_OWNED_ROWS');
 $authSrc = file_get_contents(__DIR__ . '/../auth/auth_handle.php');
 expect_true(str_contains($authSrc, 'remember_me_tokens'), 'session restore reads the device table, not the single hash column');
+
+// --- offline: server-side idle and absolute session timeout (no remember cookie) ---
+unset($_COOKIE[REMEMBER_COOKIE]);
+@auth_boot_session();
+$_SESSION = ['user_id' => 7, 'session_started_at' => time() - 60, 'last_activity_at' => time() - 60];
+@ensure_session();
+expect_same($_SESSION['user_id'] ?? null, 7, 'active session survives');
+expect_true(time() - $_SESSION['last_activity_at'] <= 1, 'request refreshes last activity');
+$_SESSION = ['user_id' => 7, 'session_started_at' => time() - 60, 'last_activity_at' => time() - SESSION_IDLE_SECONDS - 1];
+@ensure_session();
+expect_same($_SESSION['user_id'] ?? null, null, 'idle session past 30 minutes is dropped');
+$_SESSION = ['user_id' => 7, 'session_started_at' => time() - SESSION_ABSOLUTE_SECONDS - 1, 'last_activity_at' => time()];
+@ensure_session();
+expect_same($_SESSION['user_id'] ?? null, null, 'session older than 12 hours is dropped even when active');
+$_SESSION = [];
 
 // --- against a scratch database ---
 mysqli_report(MYSQLI_REPORT_OFF);

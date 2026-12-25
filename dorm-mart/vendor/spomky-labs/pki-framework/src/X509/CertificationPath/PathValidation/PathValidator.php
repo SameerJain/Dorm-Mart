@@ -11,10 +11,12 @@ use LogicException;
 use RuntimeException;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
+use SpomkyLabs\Pki\X501\ASN1\AttributeTypeAndValue;
 use SpomkyLabs\Pki\X501\StringPrep\Exception\StringPreparationException;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtree;
 use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
@@ -65,6 +67,22 @@ final class PathValidator
     private const ATTR_EMAIL_ADDRESS = 'emailAddress';
 
     /**
+     * Most comparisons between a name and a name constraint subtree that the validation of a path may take.
+     *
+     * Every name of a certificate is compared with every subtree of its form that the certificates above it laid
+     * down, and constraints only ever restrict, so a CA may add as many subtrees as it likes. Without a bound, a
+     * delegated sub-CA had a self-issued certificate of its own carry 500 subtrees and a leaf carry 500 names, and
+     * validating that 20 KB chain took seconds. A directoryName subtree counts once per RDN, since that is how many
+     * RDNs a comparison with it may take.
+     *
+     * The bound lets 256 names meet 256 subtrees, a fraction of a second of comparisons. Real paths stay far below it:
+     * a certificate carries a handful of names, rarely a few hundred, and a constrained CA a few dozen subtrees. Go
+     * stops at 250 000 comparisons and OpenSSL at 2^20 names times subtrees, but a comparison costs them a small part
+     * of what it costs here.
+     */
+    private const MAX_NAME_CONSTRAINT_COMPARISONS = 65536;
+
+    /**
      * Certification path.
      *
      * @var list<Certificate>
@@ -75,6 +93,11 @@ final class PathValidator
      * Certification path trust anchor.
      */
     private readonly Certificate $trustAnchor;
+
+    /**
+     * Comparisons between a name and a name constraint subtree that the validation has taken so far.
+     */
+    private int $nameConstraintComparisons = 0;
 
     /**
      * @param Crypto $crypto Crypto engine
@@ -135,6 +158,7 @@ final class PathValidator
      */
     private function process(): PathValidationResult
     {
+        $this->nameConstraintComparisons = 0;
         $n = count($this->certificates);
         $state = ValidatorState::initialize($this->config, $this->trustAnchor, $n);
         foreach ($this->certificates as $i => $iValue) {
@@ -174,6 +198,8 @@ final class PathValidator
         // (b)(c) if certificate is self-issued and it is not
         // the final certificate in the path, skip this step
         if (! ($cert->isSelfIssued() && ! $state->isFinal())) {
+            // bound the work of (b) and (c) before taking it
+            $this->countNameConstraintComparisons($state, $cert);
             // (b) check permitted subtrees
             $this->checkPermittedSubtrees($state, $cert);
             // (c) check excluded subtrees
@@ -237,6 +263,9 @@ final class PathValidator
     /**
      * Apply wrap-up procedure according to RFC 5280 section 6.1.5.
      *
+     * A requireExplicitPolicy below 0 in the end-entity certificate counts as 0, as a value below 0 does in the
+     * certificates before it.
+     *
      * @see https://tools.ietf.org/html/rfc5280#section-6.1.5
      */
     private function wrapUp(ValidatorState $state, Certificate $cert): ValidatorState
@@ -251,7 +280,7 @@ final class PathValidator
         if ($extensions->hasPolicyConstraints()) {
             $ext = $extensions->policyConstraints();
             if ($ext->hasRequireExplicitPolicy() &&
-                $ext->requireExplicitPolicy() === 0) {
+                $ext->requireExplicitPolicy() <= 0) {
                 $state = $state->withExplicitPolicy(0);
             }
         }
@@ -306,7 +335,7 @@ final class PathValidator
         if (! SignaturePolicy::isAlgorithmAllowed($algo, $this->config->allowedSignatureAlgorithms())) {
             throw new PathValidationException(sprintf('Signature algorithm %s is not allowed.', $algo->name()));
         }
-        $this->checkIssuerKeySize($state->workingPublicKey());
+        $this->checkIssuerKey($state->workingPublicKey());
         try {
             $valid = $cert->verify($state->workingPublicKey(), $this->crypto);
         } catch (RuntimeException $e) {
@@ -318,20 +347,25 @@ final class PathValidator
     }
 
     /**
-     * Check that the key which signed the certificate is large enough to be worth verifying.
+     * Check that the key which signed the certificate is strong enough to be worth verifying.
      *
-     * Only RSA is covered: an EC key's strength is fixed by its named curve, and the curves this library knows
-     * are all above the line. A modulus below the floor makes the signature meaningless however well OpenSSL
-     * verifies it.
+     * A signature made with an RSA key whose public exponent is 1, an RSA modulus below the floor or a curve whose
+     * order is below the floor proves nothing however well OpenSSL verifies it. The key is decoded to be measured, and
+     * a key that does not decode fails the validation as a signature that cannot be verified does.
      */
-    private function checkIssuerKeySize(PublicKeyInfo $pubkey_info): void
+    private function checkIssuerKey(PublicKeyInfo $pubkey_info): void
     {
-        $minimum = $this->config->minimumRSAKeySize();
-        $bits = SignaturePolicy::rsaKeySizeBelowMinimum($pubkey_info, $minimum);
-        if ($bits !== null) {
-            throw new PathValidationException(
-                sprintf('RSA key size %d is below the minimum of %d bits.', $bits, $minimum)
+        try {
+            $refusal = SignaturePolicy::keyRefusal(
+                $pubkey_info,
+                $this->config->minimumRSAKeySize(),
+                $this->config->minimumECKeySize()
             );
+        } catch (RuntimeException $e) {
+            throw new PathValidationException('Failed to read the issuer public key: ' . $e->getMessage(), 0, $e);
+        }
+        if ($refusal !== null) {
+            throw new PathValidationException($refusal);
         }
     }
 
@@ -370,50 +404,87 @@ final class PathValidator
     }
 
     /**
-     * Check that every name of the certificate falls within the permitted subtrees.
+     * Count the comparisons that checking the names of the certificate takes, and refuse the path past the bound.
+     *
+     * @throws PathValidationException If the path takes more than MAX_NAME_CONSTRAINT_COMPARISONS comparisons.
      */
-    private function checkPermittedSubtrees(ValidatorState $state, Certificate $cert): void
+    private function countNameConstraintComparisons(ValidatorState $state, Certificate $cert): void
     {
-        $permitted = $state->permittedSubtrees();
-        if (count($permitted) === 0) {
+        $sets = $state->permittedSubtrees();
+        $excluded = $state->excludedSubtrees();
+        if ($excluded !== null) {
+            $sets[] = $excluded;
+        }
+        // the comparisons that a name of each form takes
+        $costs = [];
+        foreach ($sets as $subtrees) {
+            foreach ($subtrees->all() as $subtree) {
+                $base = $subtree->base();
+                $cost = $base instanceof DirectoryName ? max(1, count($base->dn())) : 1;
+                $costs[$base->tag()] = ($costs[$base->tag()] ?? 0) + $cost;
+            }
+        }
+        if (count($costs) === 0) {
             return;
         }
         foreach ($this->certificateNames($cert) as $name) {
-            // the state holds the intersection of the constraints of each certificate processed so far,
-            // so the name must fall within every one of them
-            foreach ($permitted as $subtrees) {
-                $this->checkPermittedName($name, $subtrees);
-            }
+            $this->nameConstraintComparisons += $costs[$name->tag()] ?? 0;
         }
-    }
-
-    /**
-     * Check that a name falls within one of the subtrees constraining its own type.
-     *
-     * RFC 5280 4.2.1.10: restrictions apply only when the constrained name form is present, hence a name of a type
-     * that no subtree constrains is unrestricted.
-     */
-    private function checkPermittedName(GeneralName $name, GeneralSubtrees $subtrees): void
-    {
-        $constrained = false;
-        foreach ($subtrees->all() as $subtree) {
-            if ($subtree->base()->tag() !== $name->tag()) {
-                continue;
-            }
-            $constrained = true;
-            if (NameConstraintsMatcher::matches($subtree, $name)) {
-                return;
-            }
-        }
-        if ($constrained) {
+        if ($this->nameConstraintComparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
             throw new PathValidationException(
-                "Name '{$name->string()}' is not within the permitted subtrees."
+                'Checking the names against the name constraints takes too many comparisons.'
             );
         }
     }
 
     /**
+     * Check that every name of the certificate falls within the permitted subtrees.
+     *
+     * The state holds the intersection of the constraints of each certificate processed so far, so a name must fall
+     * within every one of them. RFC 5280 4.2.1.10: restrictions apply only when the constrained name form is present,
+     * hence a certificate that lays down no subtree of the form of a name leaves that name unrestricted.
+     *
+     * The subtrees of each certificate are first sorted by form, so that a name only meets the certificates that
+     * constrain its form, and within them the subtrees of its form. That is the work countNameConstraintComparisons()
+     * bounds: a name of another form than every subtree costs nothing.
+     */
+    private function checkPermittedSubtrees(ValidatorState $state, Certificate $cert): void
+    {
+        $forms = [];
+        foreach ($state->permittedSubtrees() as $subtrees) {
+            foreach ($subtrees->forms() as $tag => $sameForm) {
+                $forms[$tag][] = $sameForm;
+            }
+        }
+        if (count($forms) === 0) {
+            return;
+        }
+        foreach ($this->certificateNames($cert) as $name) {
+            foreach ($forms[$name->tag()] ?? [] as $sameForm) {
+                $this->checkPermittedName($name, $sameForm);
+            }
+        }
+    }
+
+    /**
+     * Check that a name falls within one of the subtrees of its own form that one certificate laid down.
+     *
+     * @param list<GeneralSubtree> $subtrees The subtrees of one certificate that have the form of the name
+     */
+    private function checkPermittedName(GeneralName $name, array $subtrees): void
+    {
+        foreach ($subtrees as $subtree) {
+            if (NameConstraintsMatcher::matches($subtree, $name)) {
+                return;
+            }
+        }
+        throw new PathValidationException("Name '{$name->string()}' is not within the permitted subtrees.");
+    }
+
+    /**
      * Check that no name of the certificate falls within the excluded subtrees.
+     *
+     * Only the subtrees of the form of a name are visited, as countNameConstraintComparisons() counts.
      */
     private function checkExcludedSubtrees(ValidatorState $state, Certificate $cert): void
     {
@@ -421,12 +492,11 @@ final class PathValidator
         if ($excluded === null) {
             return;
         }
+        $forms = $excluded->forms();
         foreach ($this->certificateNames($cert) as $name) {
-            foreach ($excluded->all() as $subtree) {
-                if ($subtree->base()->tag() !== $name->tag()) {
-                    continue;
-                }
-                if (NameConstraintsMatcher::matches($subtree, $name)) {
+            foreach ($forms[$name->tag()] ?? [] as $subtree) {
+                // a name is excluded as soon as it may stand for a name of the subtree, which a wildcard does
+                if (NameConstraintsMatcher::intersects($subtree, $name)) {
                     throw new PathValidationException(
                         "Name '{$name->string()}' is within an excluded subtree."
                     );
@@ -462,10 +532,28 @@ final class PathValidator
         }
         foreach ($subject->all() as $rdn) {
             foreach ($rdn->allOf(self::ATTR_EMAIL_ADDRESS) as $attribute) {
-                $names[] = RFC822Name::create($attribute->value()->stringValue());
+                $names[] = self::emailAddressName($attribute);
             }
         }
         return $names;
+    }
+
+    /**
+     * Read an emailAddress attribute of the subject as an rfc822Name.
+     *
+     * @throws PathValidationException If the address cannot be an rfc822Name.
+     */
+    private static function emailAddressName(AttributeTypeAndValue $attribute): RFC822Name
+    {
+        try {
+            return RFC822Name::create($attribute->value()->stringValue());
+        } catch (RuntimeException $e) {
+            throw new PathValidationException(
+                'An emailAddress of the subject cannot be checked against the name constraints: ' . $e->getMessage(),
+                0,
+                $e
+            );
+        }
     }
 
     /**

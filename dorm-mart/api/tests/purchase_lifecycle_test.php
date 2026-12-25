@@ -128,26 +128,61 @@ foreach (['Active', 'Draft', 'Pending', 'Sold', 'sold_flag'] as $state) {
     [$editProduct] = fixture();
     $storedStatus = $state === 'sold_flag' ? 'Active' : $state;
     $soldFlag = $state === 'sold_flag' ? 1 : 0;
-    $conn->query("UPDATE INVENTORY SET item_status='$storedStatus', sold=$soldFlag WHERE product_id=$editProduct");
     foreach (['Active', 'Draft'] as $targetStatus) {
-        $edit = api_multipart(1, 'seller_dashboard/product_listing.php', [
+        // Start each transition from the advertised state, even after a successful edit.
+        $conn->query("UPDATE INVENTORY SET item_status='$storedStatus', sold=$soldFlag, title='Lifecycle desk', listing_price=25 WHERE product_id=$editProduct");
+        $fields = [
             'mode' => 'update', 'id' => (string)$editProduct,
             'status' => $targetStatus, 'title' => 'Edited lifecycle desk',
-            'description' => 'A desk for lifecycle testing', 'price' => '25',
+            'description' => 'A desk for lifecycle testing', 'price' => '35',
             'categories[0]' => 'Furniture', 'itemLocation' => 'North Campus', 'condition' => 'Good',
             'existingPhotos[0]' => '/test.jpg',
-        ]);
+        ];
+        if ($state === 'Active' && $targetStatus === 'Active') {
+            $page = "product/view_product.php?product_id=$editProduct";
+            check(api(1, "$page&edit=1", null)['status'] === 200, '#206 the owner can load the edit form');
+            check(api(4, "$page&edit=1", null)['status'] === 404, '#206 another user cannot load the edit form');
+            $outsider = api_multipart(4, 'seller_dashboard/product_listing.php', $fields);
+            check($outsider['status'] === 404 && row("SELECT title FROM INVENTORY WHERE product_id=$editProduct")['title'] === 'Lifecycle desk',
+                '#22 another user cannot edit the listing');
+            $invalid = api_multipart(1, 'seller_dashboard/product_listing.php', ['id' => 'PRODUCT_ID'] + $fields);
+            check($invalid['status'] === 400, '#22 a malformed product ID is refused');
+        }
+        $edit = api_multipart(1, 'seller_dashboard/product_listing.php', $fields);
         [$httpStatus, $body] = [$edit['status'], $edit['body']];
         $blocked = in_array($state, ['Pending', 'Sold', 'sold_flag'], true);
         check($httpStatus === ($blocked ? 403 : 200), "$state listing edit to $targetStatus returns the expected status ($httpStatus: " . json_encode($body) . ')');
+        $saved = row("SELECT title, listing_price, item_status, sold FROM INVENTORY WHERE product_id=$editProduct");
         if ($blocked) {
             check(($body['error'] ?? '') === 'Pending or sold listings cannot be edited.', "$state edit reaches the state guard");
-            $unchanged = row("SELECT title, item_status, sold FROM INVENTORY WHERE product_id=$editProduct");
-            check($unchanged['title'] === 'Lifecycle desk' && $unchanged['item_status'] === $storedStatus
-                && (int)$unchanged['sold'] === $soldFlag, "$state edit leaves the listing unchanged");
+            check($saved['title'] === 'Lifecycle desk' && $saved['item_status'] === $storedStatus
+                && (float)$saved['listing_price'] === 25.0 && (int)$saved['sold'] === $soldFlag, "$state edit leaves the listing unchanged");
+        } else {
+            check(($body['prod_id'] ?? null) === $editProduct && $saved['title'] === $fields['title']
+                && (float)$saved['listing_price'] === 35.0 && $saved['item_status'] === $targetStatus,
+                "#206 #125 $state to $targetStatus saves the edits on the original listing");
+            $view = api(2, "product/view_product.php?product_id=$editProduct", null);
+            check($targetStatus === 'Draft' ? $view['status'] === 404 : ($view['body']['title'] ?? null) === $fields['title'],
+                "#206 #125 buyers see the updated title only when published ($state to $targetStatus)");
         }
     }
 }
+
+// A draft may be saved before the seller has chosen a photo; publishing still
+// requires one. This was the draft bug: the photo check ran for both statuses.
+[$draftProduct] = fixture();
+$conn->query("UPDATE INVENTORY SET item_status='Draft', photos=NULL WHERE product_id=$draftProduct");
+$draftPayload = [
+    'mode' => 'update', 'id' => (string)$draftProduct,
+    'title' => 'Draft without a photo', 'description' => 'Still deciding',
+    'price' => '25', 'categories[0]' => 'Furniture',
+    'itemLocation' => 'North Campus', 'condition' => 'Good',
+];
+$draftSave = api_multipart(1, 'seller_dashboard/product_listing.php', $draftPayload + ['status' => 'Draft']);
+check(ok($draftSave), 'a draft can be saved before any photo is added');
+$publishSave = api_multipart(1, 'seller_dashboard/product_listing.php', $draftPayload + ['status' => 'Active']);
+check($publishSave['status'] === 400 && str_contains((string)($publishSave['body']['error'] ?? ''), 'At least one photo'),
+    'publishing the same listing still requires a photo');
 
 foreach (['Draft', 'Sold'] as $state) {
     [$product, $conversation] = fixture();
@@ -195,7 +230,27 @@ check($secondConfirmationId > $confirmationId, 'second buyer has a newer confirm
 $firstBuyerReceipt = api(2, 'receipt/view_receipt.php?product_id=' . $product, null);
 check(ok($firstBuyerReceipt), 'first buyer can still open their receipt after another buyer confirms');
 check(ok(api(3, 'receipt/view_receipt.php?product_id=' . $product, null)), 'second buyer can open their receipt');
-check(!ok(api(4, 'receipt/view_receipt.php?product_id=' . $product, null)), 'an unrelated user cannot open a receipt for the listing');
+$otherReceipt = api(4, 'receipt/view_receipt.php?product_id=' . $product, null);
+$missingReceipt = api(4, 'receipt/view_receipt.php?product_id=' . ($product + 1000000), null);
+check($otherReceipt['status'] === 404 && $missingReceipt['status'] === 404,
+    'an unrelated user cannot open a receipt, and the answer matches an unknown one');
+
+// A declined Confirm Purchase form can be sent once more, not over and over.
+[$product, $conversation] = fixture();
+$request = accepted($product, $conversation);
+$decline = fn(array $form): array => api(2, 'confirm_purchases/respond.php',
+    ['confirm_request_id' => (int)($form['body']['data']['confirm_request_id'] ?? 0), 'action' => 'decline']);
+$canConfirm = fn(): array => api(1, 'confirm_purchases/status.php', ['conversation_id' => $conversation, 'product_id' => $product])['body']['data'] ?? [];
+$declineNotice = fn(): string => (string)(row("SELECT message FROM notifications WHERE scheduled_request_id=$request AND type='confirm_declined' ORDER BY notification_id DESC LIMIT 1")['message'] ?? '');
+check(ok($decline(confirm($product, $conversation, $request))) && ($canConfirm()['can_confirm'] ?? null) === true
+    && str_contains($declineNotice(), 'send an updated form'), 'seller may send the form again after one decline');
+check(ok($decline(confirm($product, $conversation, $request))), 'buyer can decline the second form');
+$third = confirm($product, $conversation, $request);
+check($third['status'] === 409 && ($canConfirm()['can_confirm'] ?? null) === false && ($canConfirm()['reason_code'] ?? '') === 'declined_twice'
+    && !str_contains($declineNotice(), 'send an updated form'), 'a form declined twice cannot be sent a third time');
+check(ok(api(1, 'scheduled_purchases/cancel.php', ['request_id' => $request])), 'seller can still cancel after two declines');
+$request = accepted($product, $conversation);
+check(ok(confirm($product, $conversation, $request)), 'a new schedule starts with a fresh form');
 
 [$product, $conversation] = fixture();
 $request = accepted($product, $conversation);
@@ -244,8 +299,34 @@ for ($i = 0; $i < 10; $i++) $lastReport = api(2, 'moderation/report_listing.php'
 check(ok($lastReport), 'the 10th listing report in a window is accepted');
 check((int)row("SELECT COUNT(*) AS c FROM listing_reports WHERE product_id=$product AND reporter_id=2")['c'] === 1, 'repeated reports of one listing stay a single report');
 check(api(2, 'moderation/report_listing.php', ['product_id' => $product, 'reason' => 'spam'])['status'] === 429, 'the 11th listing report in a window is refused');
-check(ok(api(3, 'moderation/report_listing.php', ['product_id' => $product, 'reason' => 'scam'])), "one reporter's cap does not block another reporter");
+$reportPath = 'moderation/report_listing.php';
+$other = ['product_id' => $product, 'reason' => 'other'];
+foreach (['   ', str_repeat('x', 501)] as $details) {
+    check(api(3, $reportPath, $other + ['details' => $details])['status'] === 400, '#263 other requires 1 to 500 characters');
+}
+$secondReport = api(3, $reportPath, ['product_id' => $product, 'reason' => 'scam']);
+check(ok($secondReport), "one reporter's cap does not block another reporter");
+$reportId = (int)$secondReport['body']['report_id'];
+$updated = api(3, $reportPath, $other + ['details' => str_repeat('x', 500)]);
+check(ok($updated) && (int)$updated['body']['report_id'] === $reportId
+    && row("SELECT reason FROM listing_reports WHERE report_id=$reportId")['reason'] === 'other',
+    '#263 a 500-character report updates the original report');
 check(api(1, 'moderation/report_listing.php', ['product_id' => $product, 'reason' => 'spam'])['status'] === 409, 'a seller cannot report their own listing');
+
+$conn->query("UPDATE user_accounts SET role='moderator' WHERE user_id=4");
+$resolve = 'moderation/resolve_listing_report.php';
+$remove = ['report_id' => $reportId, 'action' => 'remove'];
+check(api(3, $resolve, $remove)['status'] === 403, '#251 a reporter cannot moderate their own report');
+$dismiss = api(4, $resolve, ['report_id' => $lastReport['body']['report_id'], 'action' => 'dismiss']);
+check(($dismiss['body']['status'] ?? '') === 'dismissed' && ok(api(2, "product/view_product.php?product_id=$product", null)),
+    '#251 dismissal leaves the listing visible');
+$removed = api(4, $resolve, $remove);
+check(($removed['body']['status'] ?? '') === 'removed' && api(2, "product/view_product.php?product_id=$product", null)['status'] === 404,
+    '#251 removal hides the listing from buyers');
+foreach ([1 => 'listing_removed', 2 => 'listing_report_dismissed', 3 => 'listing_report_resolved'] as $recipient => $type) {
+    check((int)row("SELECT COUNT(*) AS n FROM notifications WHERE recipient_user_id=$recipient AND type='$type'")['n'] === 1,
+        "#142 user $recipient receives one $type notification");
+}
 
 // Notifications: delete one, clear all, and never touch another user's.
 $conn->query("INSERT INTO notifications (recipient_user_id,type,title,message,idempotency_key) VALUES
@@ -268,14 +349,20 @@ check((int)row("SELECT COUNT(*) AS c FROM notifications WHERE notification_id=$t
 // Last: this deletes buyer 2.
 [$product, $conversation] = fixture();
 accepted($product, $conversation);
-check(ok(api(2, 'auth/delete_account.php', ['confirmation' => 'lifecycle2@buffalo.edu', 'currentPassword' => $password])), 'buyer can delete their account');
+$deleteBuyer = static fn(string $email, string $pass): array =>
+    api(2, 'auth/delete_account.php', ['confirmation' => $email, 'currentPassword' => $pass]);
+check($deleteBuyer(harness_email(3), $password)['status'] === 400, '#168 deletion requires the matching email');
+check($deleteBuyer(harness_email(2), 'Wrong-Pass-1')['status'] === 401
+    && ok(api(2, 'auth/me.php', null)), '#168 an incorrect password leaves the account intact');
+check(ok($deleteBuyer(harness_email(2), $password)), '#168 buyer can delete their account');
+check(api(harness_guest(), 'auth/login.php', ['email' => harness_email(2), 'password' => $password])['status'] === 401,
+    '#168 the deleted account can no longer sign in');
 check(row("SELECT item_status FROM INVENTORY WHERE product_id=$product")['item_status'] === 'Active', 'buyer account deletion puts their reserved item back on sale');
 
 // Ban: seller 1 is banned by moderator 4 while buyer 3 holds a reservation.
 [$product, $conversation] = fixture(3);
 $request = (int)schedule($product, $conversation)['body']['data']['request_id'];
 check(ok(api(3, 'scheduled_purchases/respond.php', ['request_id' => $request, 'action' => 'accept'])), 'buyer reserves before the seller is banned');
-$conn->query("UPDATE user_accounts SET role='moderator' WHERE user_id=4");
 check(ok(api(4, 'moderation/ban_user.php', ['user_id' => 1, 'banned' => true, 'reason' => 'Lifecycle test'])), 'moderator can ban the seller');
 check(row("SELECT status FROM scheduled_purchase_requests WHERE request_id=$request")['status'] === 'cancelled', "banning cancels the banned user's open schedules");
 check(row("SELECT item_status FROM INVENTORY WHERE product_id=$product")['item_status'] === 'Active', 'the reserved item is released when its seller is banned');
@@ -287,5 +374,18 @@ check(rejected(api(3, 'chat/create_message.php', ['conv_id' => $conversation, 'r
 check((int)row("SELECT COUNT(*) AS c FROM moderation_actions WHERE action='ban_user' AND target_user_id=1")['c'] === 1, 'the ban is written to the moderation audit log');
 check(ok(api(4, 'moderation/ban_user.php', ['user_id' => 1, 'banned' => false, 'reason' => 'Lifecycle test'])), 'moderator can lift the ban');
 check(api(3, 'product/view_product.php?product_id=' . $product, null)['status'] === 200, 'listings come back once the ban is lifted');
+
+// Fill a separate seller's active slots without disturbing the purchase fixtures.
+$active = (int)row("SELECT COUNT(*) AS n FROM INVENTORY WHERE seller_id=3 AND item_status='Active'")['n'];
+for ($i = $active; $i < 25; $i++) {
+    $conn->query("INSERT INTO INVENTORY (title,seller_id,listing_price,photos,item_location) VALUES ('Cap desk',3,25,'[\"/test.jpg\"]','North Campus')");
+}
+$draft = api_multipart(3, 'seller_dashboard/product_listing.php', ['title' => 'Extra desk', 'status' => 'Draft']);
+check(ok($draft), '#125 a seller with 25 active listings can still create an incomplete draft');
+$draftId = (int)($draft['body']['product_id'] ?? 0);
+$publish = api_multipart(3, 'seller_dashboard/product_listing.php', ['id' => (string)$draftId, 'status' => 'Active'] + $draftPayload);
+check($publish['status'] === 403 && str_contains($publish['body']['error'] ?? '', '25 active listings')
+    && row("SELECT item_status FROM INVENTORY WHERE product_id=$draftId")['item_status'] === 'Draft',
+    '#125 publishing a 26th listing is refused and preserves the draft');
 
 harness_finish();

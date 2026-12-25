@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import logger from "../utils/logger";
 import PreLoginBranding from "../components/PreLoginBranding";
 import PreLoginNavLinks from "../components/PreLoginNavLinks";
@@ -15,12 +15,18 @@ function ForgotPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const { allowAllEmails, emailPolicyLoading } = useEmailPolicy();
   const runExclusive = useSubmitLock();
-  async function sendForgotPasswordRequest(email, signal) {
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  async function sendForgotPasswordRequest(email) {
     const r = await fetch(`${API_BASE}/auth/forgot_password.php`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email }),
-      signal,
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
@@ -42,17 +48,11 @@ function ForgotPasswordPage() {
     setIsLoading(true);
 
     try {
-      const ac = new AbortController();
-      await sendForgotPasswordRequest(email, ac.signal);
+      await sendForgotPasswordRequest(email);
 
       // The API returns the same accepted response for every valid-looking
       // address, so this does not disclose whether an account exists.
-      setError("");
-
-      setTimeout(() => {
-        setIsLoading(false);
-        navigate("/forgot-password/confirmation");
-      }, 2000);
+      if (mountedRef.current) navigate("/forgot-password/confirmation");
     } catch (err) {
       logger.error(err);
       setIsLoading(false);
@@ -146,7 +146,7 @@ function ForgotPasswordPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full min-h-[44px] bg-sky-700 hover:bg-sky-800 text-white py-3 sm:py-3.5 md:py-5 px-5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium text-base sm:text-lg md:text-xl active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
+                  className="w-full min-h-[44px] bg-sky-500 hover:bg-sky-600 text-white py-3 sm:py-3.5 md:py-5 px-5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium text-base sm:text-lg md:text-xl active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
                 >
                   {isLoading ? (
                     <svg

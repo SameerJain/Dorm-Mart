@@ -221,7 +221,7 @@ export default function ChatComposer({
                 onChange={handleDraftChange}
                 onInput={autoGrow}
                 onKeyDown={handleKeyDown}
-                placeholder="Type a message."
+                placeholder="Message"
                 rows={1}
                 maxLength={CHAT_MAX_LENGTH}
                 aria-describedby="message-char-remaining"

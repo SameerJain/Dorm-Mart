@@ -59,7 +59,7 @@ try {
     $row = $res ? $res->fetch_assoc() : null;
     $stmt->close();
 
-    if (!$row) {
+    if (!$row || (($_GET['edit'] ?? '') === '1' && (int)$row['seller_id'] !== $userId)) {
         json_response(['ok' => false, 'error' => 'Product not found'], 404);
     }
 
@@ -68,6 +68,11 @@ try {
     if ((int)($row['seller_is_banned'] ?? 0) === 1
         && (int)$row['seller_id'] !== $userId && (int)($row['sold_to'] ?? 0) !== $userId) {
         json_response(['ok' => false, 'error' => 'Product not found'], 404);
+    }
+
+    // Who bought an item is between the seller and the buyer.
+    if ((int)$row['seller_id'] !== $userId && (int)($row['sold_to'] ?? 0) !== $userId) {
+        $row['sold_to'] = null;
     }
 
     // Drafts are private to their seller, including direct product URLs.
@@ -120,7 +125,8 @@ try {
         }
     }
 
-    json_response(inventory_product_payload($row), 200, JSON_UNESCAPED_SLASHES);
+    // Signed-in item page shows the seller's school email (mailto on desktop only).
+    json_response(inventory_product_payload($row) + ['email' => $row['email'] ?? null], 200, JSON_UNESCAPED_SLASHES);
 
 } catch (Throwable $e) {
     error_log('view_product error: ' . $e->getMessage());

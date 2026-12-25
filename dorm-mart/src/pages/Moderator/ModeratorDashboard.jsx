@@ -28,9 +28,9 @@ function Pager({ info, onPage, disabled }) {
   if (!info || (info.page === 0 && !info.has_more)) return null;
   return (
     <div className="mt-3 flex items-center justify-end gap-2 text-sm">
-      <button type="button" disabled={disabled || info.page === 0} onClick={() => onPage(info.page - 1)} className="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-50 dark:border-gray-600">Previous</button>
+      <button type="button" disabled={disabled || info.page === 0} onClick={() => onPage(info.page - 1)} className="rounded-lg border border-gray-300 px-3 py-1.5 coarse:min-h-[44px] disabled:opacity-50 dark:border-gray-600">Previous</button>
       <span className="text-gray-600 dark:text-gray-400">Page {info.page + 1}</span>
-      <button type="button" disabled={disabled || !info.has_more} onClick={() => onPage(info.page + 1)} className="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-50 dark:border-gray-600">Next</button>
+      <button type="button" disabled={disabled || !info.has_more} onClick={() => onPage(info.page + 1)} className="rounded-lg border border-gray-300 px-3 py-1.5 coarse:min-h-[44px] disabled:opacity-50 dark:border-gray-600">Next</button>
     </div>
   );
 }

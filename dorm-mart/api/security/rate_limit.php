@@ -15,7 +15,7 @@ const RATE_LIMIT_FAILURE_RETRY_SECONDS = 60;
 /** Build an opaque account-creation key without using the submitted email. */
 function account_creation_rate_limit_key(): string
 {
-    return hash('sha256', "account_creation\0" . request_client_ip());
+    return hash('sha256', "account_creation\0" . request_throttle_ip());
 }
 
 /**
@@ -35,13 +35,13 @@ function consume_account_creation_attempt(): array
 /** Build a stable, non-reversible key without storing an email address or raw IP. */
 function login_rate_limit_key(string $normalizedEmail): string
 {
-    return hash('sha256', strtolower(trim($normalizedEmail)) . "\0" . request_client_ip());
+    return hash('sha256', strtolower(trim($normalizedEmail)) . "\0" . request_throttle_ip());
 }
 
 /** Count login attempts from one client across every email it tries. */
 function login_client_rate_limit_key(): string
 {
-    return hash('sha256', "login_client\0" . request_client_ip());
+    return hash('sha256', "login_client\0" . request_throttle_ip());
 }
 
 const LOGIN_MAX_ATTEMPTS = 4;
@@ -342,7 +342,7 @@ const PASSWORD_RESET_LOCKOUT_MINUTES = 10;
 
 function password_reset_rate_limit_key(): string
 {
-    return hash('sha256', "password_reset\0" . request_client_ip());
+    return hash('sha256', "password_reset\0" . request_throttle_ip());
 }
 
 function consume_password_reset_attempt(): array

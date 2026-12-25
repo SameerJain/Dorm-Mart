@@ -10,9 +10,10 @@ import TypingIndicatorMessage from "./TypingIndicatorMessage";
 import PaymentSystemMessageCard from "./PaymentSystemMessageCard";
 import { API_BASE } from "../../../utils/apiConfig";
 import { isVideoMediaUrl } from "../../../utils/imageFallback";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBodyScrollLock } from "../../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../../hooks/useModalFocus";
 import { withFirstFrame } from "../../../utils/videoSrc";
 import { CHAT_MAX_LENGTH, chatCharCount } from "../utils/chatConstants";
 import { formatDateTime } from "../../../utils/formatters";
@@ -185,33 +186,29 @@ function TextMessage({ message, canEdit, onEdit, canDelete, onDelete }) {
 
 // Full-screen photo view sized to the screen, so phones don't need pinch-zoom.
 function ImageViewer({ src, onClose }) {
+  const panelRef = useRef(null);
   useBodyScrollLock(true);
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useModalFocus(panelRef, { onClose });
 
   return createPortal(
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-2"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Chat photo"
-      onClick={onClose}
+      role="presentation"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <img src={src} alt="Chat attachment, full size" className="max-h-[100dvh] max-w-full object-contain" />
-      <button
-        type="button"
-        onClick={onClose}
-        autoFocus
-        aria-label="Close"
-        className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white focus:outline-none focus:ring-2 focus:ring-white"
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M18 6L6 18M6 6l12 12" />
-        </svg>
-      </button>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Chat photo" className="contents">
+        <img src={src} alt="Chat attachment, full size" className="max-h-[100dvh] max-w-full object-contain" />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white focus:outline-none focus:ring-2 focus:ring-white"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
     </div>,
     document.body,
   );
@@ -336,9 +333,18 @@ export default function MessageList({
           )}
         </div>
       ) : chatByConvError[activeConvId] === true ? (
-        <p className="text-center text-sm text-red-600 dark:text-red-400">
-          Something went wrong, please try again later
-        </p>
+        <div className="text-center">
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Something went wrong, please try again later
+          </p>
+          <button
+            type="button"
+            onClick={() => fetchConversation(activeConvId)}
+            className="mt-3 rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+          >
+            Try again
+          </button>
+        </div>
       ) : messagesByConv[activeConvId] === undefined ? (
         <div className="flex h-full items-center justify-center">
           <p role="status" className="text-sm text-gray-500 dark:text-gray-400">

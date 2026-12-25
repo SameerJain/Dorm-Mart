@@ -53,6 +53,9 @@ function StarRating({
         const isFull = displayRating >= fullStarValue;
         const isHalf =
           displayRating >= halfStarValue && displayRating < fullStarValue;
+        const fillFraction = readOnly
+          ? Math.max(0, Math.min(1, displayRating - starIndex + 1))
+          : isFull ? 1 : isHalf ? 0.5 : 0;
 
         return (
           <div
@@ -65,11 +68,11 @@ function StarRating({
               <Star filled={false} size={size} />
             </div>
 
-            {(isFull || isHalf) && (
+            {fillFraction > 0 && (
               <div
                 className="absolute inset-0 overflow-hidden"
                 style={{
-                  clipPath: isFull ? "none" : "inset(0 50% 0 0)",
+                  clipPath: fillFraction >= 1 ? "none" : `inset(0 ${(1 - fillFraction) * 100}% 0 0)`,
                 }}
               >
                 <Star filled={true} size={size} />

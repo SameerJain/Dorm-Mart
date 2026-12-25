@@ -17,7 +17,7 @@ describe("LegalDocumentPage", () => {
   test("sets the tab title and restores it on unmount", () => {
     document.title = "Dorm Mart";
     const { unmount } = render(<LegalDocumentPage documentKey="privacy" />);
-    expect(document.title).toBe("Privacy Policy | Dorm Mart");
+    expect(document.title).toBe("Privacy Policy · Dorm Mart");
     unmount();
     expect(document.title).toBe("Dorm Mart");
   });

@@ -84,12 +84,28 @@ check(error_is(login_as(harness_email(3), str_repeat('a', 65)), 400, 'Invalid pa
 // --- #87 Change password backend ----------------------------------------------
 $changer = 6;
 $newPassword = 'Changed-Pass-2';
+$profilePath = 'profile/account_info.php';
+$historyPath = 'auth/login_history.php';
+foreach ([$profilePath, $historyPath] as $path) {
+    check(api(harness_guest(), $path, null)['status'] === 401, "#131 #134 guests cannot read $path");
+}
+$account = api($changer, "$profilePath?user_id=1", null)['body']['account'];
+check($account['email'] === harness_email($changer)
+    && !array_diff(array_keys($account), ['first_name', 'last_name', 'email', 'grad_month', 'grad_year', 'join_date']),
+    '#131 the signed-in account exposes only profile fields, even with another user ID');
+harness_login('secondDevice', harness_email($changer));
+$devices = api($changer, "$historyPath?user_id=1", null)['body']['devices'];
+$secondDevices = api('secondDevice', $historyPath, null)['body']['devices'];
+check(count($devices) === 2 && $devices[0]['is_current'] && !$devices[1]['is_current']
+    && $devices[1]['id'] === $secondDevices[0]['id'] && $secondDevices[0]['is_current'],
+    '#134 each session sees its own device first and cannot select another account');
 check(error_is(api(harness_guest(), 'auth/change_password.php', ['currentPassword' => $password, 'newPassword' => $newPassword]), 401, 'Not authenticated'), '#87 changing a password requires a session');
 check(api($changer, 'auth/change_password.php', ['currentPassword' => $password, 'newPassword' => $newPassword, 'csrf_token' => str_repeat('0', 64)])['body']['code'] === 'csrf_invalid', '#87 a forged CSRF token is refused');
 check(error_is(api($changer, 'auth/change_password.php', ['currentPassword' => 'Not-the-password-1', 'newPassword' => $newPassword]), 401, 'Invalid current password'), '#87 the current password must match');
 check(error_is(api($changer, 'auth/change_password.php', ['currentPassword' => $password, 'newPassword' => 'short']), 400, 'Password does not meet policy'), '#87 a weak new password is refused');
 check(ok(api($changer, 'auth/change_password.php', ['currentPassword' => $password, 'newPassword' => $newPassword])), '#87 a valid change succeeds');
 check(api($changer, 'auth/me.php', null)['status'] === 401, '#87 the session that changed the password is signed out');
+check(api('secondDevice', $historyPath, null)['status'] === 401, '#134 a password change invalidates the other session');
 check(login_as(harness_email($changer), $password)['status'] === 401, '#87 the old password stops working');
 check(ok(login_as(harness_email($changer), $newPassword)), '#87 the new password works');
 
@@ -126,6 +142,21 @@ check($unknown['status'] === 202 && $known['status'] === 202 && $unknown['body']
 check($unknownSeconds >= 1.9 && $knownSeconds >= 1.9, '#60 both answers take the same minimum time');
 check(row('SELECT reset_token_hash FROM user_accounts WHERE user_id = 4')['reset_token_hash'] === 'sentinel', '#60 a second request within 10 minutes does not issue a new link');
 
+// A link issued before a shared demo account was protected must stop working.
+$setResetToken($resetToken, 'UTC_TIMESTAMP() + INTERVAL 1 HOUR');
+$conn->query("UPDATE user_accounts SET is_protected = 1 WHERE user_id = $changer");
+harness_login($changer, null, 'Reset-Pass-3');
+check(api($changer, 'auth/delete_account.php', ['confirmation' => harness_email($changer), 'currentPassword' => 'Reset-Pass-3'])['status'] === 403,
+    '#168 even a correct password cannot delete a protected account');
+check($reset($resetToken, 'Other-Pass-4')['status'] === 403
+    && ok(login_as(harness_email($changer), 'Reset-Pass-3')), '#226 a protected account keeps its password');
+$resetKey = hash('sha256', "password_reset\0" . '127.0.0.1');
+$conn->query("UPDATE login_rate_limits SET failed_login_attempts=19, last_failed_attempt=UTC_TIMESTAMP() WHERE session_id='$resetKey'");
+check($reset($resetToken, 'Other-Pass-4')['status'] === 403, '#226 the twentieth request reaches the protected account check');
+check($reset($resetToken, 'Other-Pass-4')['status'] === 429
+    && api(harness_guest(), 'auth/forgot_password.php', ['email' => harness_email(4)])['status'] === 429,
+    '#226 requesting and redeeming password resets share the same client limit');
+
 // --- #93 / #100 Create account ----------------------------------------------------
 $signup = static fn(array $fields): array => api(harness_guest(), 'auth/create_account.php', $fields + [
     'firstName' => 'Card', 'lastName' => 'Tester', 'email' => 'new-card-user@buffalo.edu',
@@ -137,7 +168,15 @@ check(error_is($signup(['firstName' => '']), 400, 'Invalid input format'), '#93 
 $duplicate = $signup(['email' => strtoupper(harness_email(1))]);
 check($duplicate['status'] === 202 && (int)row("SELECT COUNT(*) AS c FROM user_accounts WHERE email = '" . harness_email(1) . "'")['c'] === 1,
     '#93 an existing email, in any case, gets the generic answer and no second account');
-check(error_is($signup([]), 429, 'Too many account requests. Please try again in a few minutes.'), '#93 account requests from one network are rate limited');
+$limited = $signup([]);
+check(error_is($limited, 429, 'Too many account requests. Please try again in a few minutes.'), '#223 invalid submissions count toward the fifth-request block');
+$existing = $signup(['email' => harness_email(1)]);
+check(error_is($existing, 429, $limited['body']['error']), '#223 the limit does not reveal which accounts exist');
+$signupKey = hash('sha256', "account_creation\0" . '127.0.0.1');
+$conn->query("UPDATE login_rate_limits SET last_failed_attempt=UTC_TIMESTAMP() - INTERVAL 11 MINUTE,
+              lockout_until=UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE session_id='$signupKey'");
+check($signup(['email' => harness_email(1)])['status'] === 202, '#223 signup resumes after the window expires');
+check(ok(login_as(harness_email(1), $password)), '#223 normal login still works after the signup limit expires');
 
 // --- #72 CSRF protection and CORS -------------------------------------------------
 $freshToken = api(harness_guest(), 'auth/get_csrf_token.php', null)['body']['csrf_token'] ?? '';
@@ -159,6 +198,26 @@ $sameSite = api(2, 'auth/me.php', null, ['Origin: ' . $base]);
 check(ok($sameSite) && stripos($sameSite['headers'], 'Access-Control-Allow-Origin: ' . $base) !== false, '#72 our own origin is allowed and echoed back');
 check(stripos($sameSite['headers'], 'X-Content-Type-Options: nosniff') !== false
     && stripos($sameSite['headers'], 'Content-Security-Policy:') !== false, '#71 API responses carry the security headers');
+
+// Two requests can restore one remembered device at once. The slower one still
+// carries the old secret, and its reply must not erase the cookie just rotated in.
+$conn->query("INSERT INTO remember_me_tokens (user_id, token_hash, last_used_at) VALUES (4, '"
+    . password_hash(str_repeat('b', 64), PASSWORD_DEFAULT) . "', UTC_TIMESTAMP())");
+$device = '4:' . $conn->insert_id . ':';
+$late = api(harness_guest('late'), 'auth/me.php', null, ['Cookie: remember_token=' . $device . str_repeat('a', 64)]);
+check($late['status'] === 401 && stripos($late['headers'], 'remember_token=') === false,
+    'a restore that lost the race leaves the remember-me cookie alone');
+$next = api(harness_guest('next'), 'auth/me.php', null, ['Cookie: remember_token=' . $device . str_repeat('b', 64)]);
+check(ok($next) && stripos($next['headers'], 'remember_token=' . rawurlencode($device)) !== false,
+    'the rotated cookie still signs that device back in');
+$other = api(harness_guest('other'), 'auth/me.php', null, ['Cookie: remember_token=' . $device . str_repeat('b', 64)]);
+check(ok($other) && stripos($other['headers'], 'remember_token=') === false,
+    'a second tab holding the previous secret signs in without a new cookie');
+$conn->query('UPDATE remember_me_tokens SET last_used_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 MINUTE) WHERE user_id = 4');
+$replayed = api(harness_guest('replayed'), 'auth/me.php', null, ['Cookie: remember_token=' . $device . str_repeat('b', 64)]);
+$left = (int)$conn->query('SELECT COUNT(*) FROM remember_me_tokens WHERE user_id = 4')->fetch_row()[0];
+check($replayed['status'] === 401 && $left === 0,
+    'the previous secret is refused after the grace period and revokes the saved logins');
 
 // --- #24 Message Seller starts a chat ----------------------------------------------
 $desk = listing(1);
@@ -188,18 +247,25 @@ $sendImage = static fn(string $path, string $type, string $name, string $caption
         'content' => $caption, 'image' => new CURLFile($path, $type, $name)]);
 $photo = $sendImage($tinyPng, 'image/png', 'photo.png');
 check(ok($photo), '#33 a photo can be sent with no caption');
-$photoUrl = (string)($photo['body']['message']['image_url'] ?? '');
-harness_on_cleanup(static function () use ($photoUrl): void {
-    if ($photoUrl === '') return;
+$videoPath = __DIR__ . '/fixtures/review-video.webm';
+$video = $sendImage($videoPath, 'video/webm', 'desk.webm');
+harness_on_cleanup(static function () use ($photo, $video): void {
     require_once __DIR__ . '/../helpers/image_upload.php';
-    @unlink(data_media_dir('chat-images') . '/' . basename($photoUrl));
+    foreach ([$photo, $video] as $upload) {
+        $url = $upload['body']['message']['image_url'] ?? '';
+        if ($url !== '') @unlink(data_media_dir('chat-attachments') . '/' . basename($url));
+    }
 });
+$videoRoute = 'chat/serve_chat_image.php?message_id=' . (int)($video['body']['message']['message_id'] ?? 0);
+check(ok($video) && http_get(1, $videoRoute)['raw'] === file_get_contents($videoPath),
+    '#132 the recipient can watch the original chat video');
+check(http_get(4, $videoRoute)['status'] === 403, '#132 outsiders cannot load a chat video');
 check(error_is($sendImage($bigPng, 'image/png', 'huge.png'), 400, 'image_too_large'), '#33 a photo over 2 MB is refused');
 check(error_is($sendImage($notImage, 'image/jpeg', 'photo.jpg'), 400, 'unsupported_image_type'), '#33 a file that only claims to be a JPEG is refused');
 $photoMessage = (int)($photo['body']['message']['message_id'] ?? 0);
 $download = http_get(1, 'chat/serve_chat_image.php?message_id=' . $photoMessage . '&download=1');
-check($download['status'] === 200 && $download['raw'] === $png && stripos($download['headers'], 'Content-Disposition: attachment') !== false,
-    '#33 the receiver can download the exact photo');
+check($download['status'] === 200 && array_slice(getimagesizefromstring($download['raw']) ?: [], 0, 3) === array_slice(getimagesizefromstring($png), 0, 3) && stripos($download['headers'], 'Content-Disposition: attachment') !== false,
+    '#33 the receiver can download the photo');
 check(http_get(4, 'chat/serve_chat_image.php?message_id=' . $photoMessage)['status'] === 403, '#33 an outsider cannot download it');
 
 // --- #25 Typing indicator ---------------------------------------------------------------
@@ -256,10 +322,29 @@ check($held['item_status'] === 'Pending' && (int)$held['price_nego'] === 1
     && (float)$held['listing_price'] === 18.5 && $held['item_location'] === 'North Campus',
     '#27 accepting holds the listing at the scheduled terms and the agreed price');
 
+$pendingPage = "product/view_product.php?product_id=$rug";
+check(ok(api(1, $pendingPage, null)) && ok(api(2, $pendingPage, null)),
+    '#171 the seller and accepted buyer can open the pending listing');
+check(api(4, $pendingPage, null)['status'] === 404, '#171 a pending listing is hidden from other users');
+
+$soldFan = listing(1, 'Card fan');
+$conn->query("UPDATE INVENTORY SET item_status = 'Sold', sold = 1, sold_to = 2 WHERE product_id = $soldFan");
+$soldTo = static fn(int $viewer) => api($viewer, "product/view_product.php?product_id=$soldFan", null)['body']['sold_to'] ?? null;
+check([$soldTo(1), $soldTo(2), $soldTo(3)] === [2, 2, null], '#221 only the seller and the buyer can see who bought an item');
+
 // --- #28 / #48 Reviews ---------------------------------------------------------------------
 $notebook = listing(1, 'Card notebook');
 $entry = json_encode([['product_id' => $notebook, 'recorded_at' => gmdate('c'), 'confirm_payload' => ['is_successful' => true]]]);
 $conn->query("INSERT INTO purchase_history (user_id, items) VALUES (2, '$entry')");
+// Older sales sit in purchased_items as well. A row for the same sale must not list it twice,
+// while one that only shares the id belongs to a different item and must stay.
+$oldMug = listing(1, 'Card mug');
+$conn->query("UPDATE purchase_history SET items = JSON_ARRAY_APPEND(items, '$', JSON_OBJECT('product_id', $oldMug, 'recorded_at', UTC_TIMESTAMP())) WHERE user_id = 2");
+$conn->query("INSERT INTO purchased_items (item_id, title, sold_by, transacted_at, buyer_user_id) VALUES
+    ($notebook, 'Card notebook', 'Seller', UTC_TIMESTAMP() - INTERVAL 1 DAY, 2), ($oldMug, 'Older lamp', 'Seller', UTC_TIMESTAMP() - INTERVAL 1 DAY, 2)");
+$bought = array_count_values(array_column(api(2, 'purchase_history/purchase_history.php', [])['body']['data'] ?? [], 'title'));
+check(($bought['Card notebook'] ?? 0) === 1 && ($bought['Card mug'] ?? 0) === 1 && ($bought['Older lamp'] ?? 0) === 1,
+    'purchase history lists each sale once and keeps unrelated older rows');
 $review = static fn(int $user, array $fields): array => api($user, 'reviews/submit_review.php', $fields + [
     'product_id' => $notebook, 'rating' => 4, 'product_rating' => 4.5, 'review_text' => 'Solid notebook.',
 ]);
@@ -282,6 +367,33 @@ check(ok(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => $chair])) && ok
     '#20 two buyers can wishlist the same item');
 $chairRow = array_values(array_filter(api(1, 'seller_dashboard/manage_seller_listings.php', [])['body']['data'] ?? [], static fn($l) => (int)$l['id'] === $chair))[0] ?? [];
 check((int)($chairRow['wishlisted'] ?? -1) === 2, '#20 the seller dashboard counts both wishlists');
+
+// A failed tracking write must not change a buyer's saved badge or ranking.
+$conn->query("DELETE FROM user_listing_behavior WHERE user_id = 2 AND product_id = $chair");
+$conn->query("INSERT INTO user_listing_behavior (user_id, product_id, is_wishlisted) VALUES (4, $chair, 1)");
+$conn->query("UPDATE user_accounts SET interested_category_1='Furniture', interested_category_2='Furniture' WHERE user_id=2");
+$feedPath = 'listings/landing_listings.php?feed=1';
+$feed = api(2, $feedPath, null)['body'];
+$byId = array_column($feed['items'] ?? [], null, 'id');
+check(($byId[$chair]['is_wishlisted'] ?? null) === true && ($feed['interests'] ?? null) === ['Furniture'],
+    'Home returns saved listings without tracking history and unique buyer interests');
+$outsider = array_column(api(4, $feedPath, null)['body']['items'] ?? [], null, 'id');
+check(($outsider[$chair]['is_wishlisted'] ?? null) === false && !$outsider[$chair]['personalized'],
+    "Home ignores stale tracking flags and other buyers' saves");
+check(ok(api(2, 'wishlist/remove_from_wishlist.php', ['product_id' => $chair]))
+    && (array_column(api(2, $feedPath, null)['body']['items'] ?? [], null, 'id')[$chair]['is_wishlisted'] ?? null) === false,
+    'Removing a save clears the badge even while a second buyer still has it saved');
+check(ok(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => $chair]))
+    && (array_column(api(2, $feedPath, null)['body']['items'] ?? [], null, 'id')[$chair]['is_wishlisted'] ?? null) === true,
+    'Saving again restores the badge');
+$tie1 = listing(1, 'Tie one');
+$tie2 = listing(1, 'Tie two');
+$ranked = array_column(api(2, $feedPath, null)['body']['items'] ?? [], 'id');
+check(!in_array($chair, array_column(api(1, $feedPath, null)['body']['items'], 'id')), '#164 For You excludes the viewer\'s own listings');
+check(array_values(array_intersect($ranked, [$chair, $tie1, $tie2])) === [$chair, $tie2, $tie1],
+    'For You ranks saved items first on equal categories and breaks same-day ties by newest ID');
+check(api(harness_guest(), $feedPath, null)['status'] === 401, 'Guest cannot fetch a personalized feed');
+check(isset(api(2, 'listings/landing_listings.php', null)['body'][0]['recommendation_score']), 'Existing clients can still read the ranked array');
 check(error_is(api(1, 'wishlist/add_to_wishlist.php', ['product_id' => $chair]), 400, 'Cannot add your own listing to wishlist'), '#47 a seller cannot wishlist their own item');
 check(error_is(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => 0]), 400, 'Invalid product_id'), '#47 an invalid product id is refused');
 check(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => 999999])['status'] === 404, '#47 a missing product is refused');
@@ -307,6 +419,24 @@ $found = static fn(string $query): array => array_map(static fn($r) => (int)($r[
     (array)(api(2, 'search/get_search_items.php', ['q' => $query])['body'] ?? []));
 check(in_array($chair, $found('Card chair'), true), '#65 searching by title finds the listing');
 check($found("' OR '1'='1") === [] && $found('%') === [], '#71 injection or wildcard text matches nothing');
+
+// #132 A video may arrive first, but the listing thumbnail must be a photo.
+$listingFields = [
+    'mode' => 'create', 'title' => 'Desk', 'description' => 'A nice desk', 'price' => '50',
+    'categories[0]' => 'Furniture', 'itemLocation' => 'North Campus', 'condition' => 'Good',
+    'images[0]' => new CURLFile($videoPath, 'video/webm', 'desk.webm'),
+];
+$videoOnly = api_multipart(1, 'seller_dashboard/product_listing.php', $listingFields);
+check($videoOnly['status'] === 400 && isset($videoOnly['body']['errors']['images']),
+    '#132 a video alone cannot replace the required listing photo');
+$listingFields['images[1]'] = new CURLFile($tinyPng, 'image/png', 'desk.png');
+$media = api_multipart(1, 'seller_dashboard/product_listing.php', $listingFields)['body']['image_urls'] ?? [];
+harness_on_cleanup(static function () use ($media): void {
+    require_once __DIR__ . '/../helpers/image_upload.php';
+    foreach ($media as $url) @unlink(data_images_dir() . '/' . basename($url));
+});
+check(array_map(static fn($url) => pathinfo($url, PATHINFO_EXTENSION), $media) === ['png', 'webm'],
+    '#132 publishing keeps the photo first and the video second');
 
 // --- Upload quota (added for review videos after the uploads audit) ---------------------------------
 // Twenty uploads per ten minutes: prime nineteen, so the twentieth is the last one allowed.

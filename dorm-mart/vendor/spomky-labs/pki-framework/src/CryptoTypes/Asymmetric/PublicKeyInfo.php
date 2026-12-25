@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\CryptoTypes\Asymmetric;
 
 use function chr;
+use InvalidArgumentException;
 use function ord;
 use RuntimeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
@@ -101,6 +102,11 @@ final class PublicKeyInfo
 
     /**
      * Get public key.
+     *
+     * A key restricted to RSASSA-PSS is the same RSAPublicKey as an rsaEncryption key, only the algorithm identifier
+     * differs (RFC 4055 section 1.2): it is read as an RSAPublicKey that keeps id-RSASSA-PSS and its parameters.
+     *
+     * @see https://datatracker.ietf.org/doc/html/rfc4055#section-1.2
      */
     public function publicKey(): PublicKey
     {
@@ -109,13 +115,21 @@ final class PublicKeyInfo
             // RSA
             case AlgorithmIdentifier::OID_RSA_ENCRYPTION:
                 return RSAPublicKey::fromDER($this->publicKey->string());
+            case AlgorithmIdentifier::OID_RSASSA_PSS_ENCRYPTION:
+                return RSAPublicKey::fromDER($this->publicKey->string())->withAlgorithmIdentifier($algo);
                 // Elliptic Curve
             case AlgorithmIdentifier::OID_EC_PUBLIC_KEY:
                 if (! $algo instanceof ECPublicKeyAlgorithmIdentifier) {
                     throw new UnexpectedValueException('Not an EC algorithm.');
                 }
-                // ECPoint is directly mapped into public key data
-                return ECPublicKey::create($this->publicKey->string(), $algo->namedCurve());
+                // ECPoint is directly mapped into public key data. The constructor refuses a malformed point as it
+                // refuses a bad argument; read from an encoding, it is malformed key data, reported as the other key
+                // types report theirs.
+                try {
+                    return ECPublicKey::create($this->publicKey->string(), $algo->namedCurve());
+                } catch (InvalidArgumentException $e) {
+                    throw new UnexpectedValueException($e->getMessage(), 0, $e);
+                }
                 // Ed25519
             case AlgorithmIdentifier::OID_ED25519:
                 return Ed25519PublicKey::create($this->publicKey->string());

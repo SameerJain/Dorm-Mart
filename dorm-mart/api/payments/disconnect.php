@@ -41,19 +41,7 @@ try {
         $stmt->close();
     }
 
-    $scheduleStmt = $conn->prepare(
-        "SELECT * FROM scheduled_purchase_requests
-          WHERE seller_user_id = ?
-            AND payment_mode = ?
-            AND status = 'accepted'
-            AND payment_option = 'stripe'
-            AND payment_fallback_at IS NULL
-          FOR UPDATE"
-    );
-    $scheduleStmt->bind_param('is', $userId, $mode);
-    $scheduleStmt->execute();
-    $result = $scheduleStmt->get_result();
-    while ($schedule = $result->fetch_assoc()) {
+    foreach (payment_fallback_schedules($conn, $userId, $mode) as $schedule) {
         $intentStmt = $conn->prepare(
             "SELECT stripe_payment_intent_id FROM electronic_payments
               WHERE scheduled_request_id = ?
@@ -67,7 +55,6 @@ try {
         if ($intent) $intentIds[] = (string)$intent['stripe_payment_intent_id'];
         payment_apply_fallback($conn, $schedule, 'seller_disconnected');
     }
-    $scheduleStmt->close();
     $conn->commit();
 
     if ($account && $intentIds !== []) {

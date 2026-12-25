@@ -110,15 +110,16 @@ function RootLayout() {
 
       {/* FAQ button + modal on md and larger, hidden on the FAQ page itself.
           Phones in landscape reach FAQ from the menu instead, since a floating
-          button covers too much of a ~400px-tall screen. */}
+          button covers too much of a ~400px-tall screen. In an open chat it
+          sits higher so it doesn't cover Send. */}
         {location.pathname !== "/app/faq" && (
           <div className="hidden md:block short:!hidden">
           <button
             type="button"
             onClick={handleFAQClick}
-            className="
+            className={`
               fixed z-50
-              bottom-[max(1.75rem,env(safe-area-inset-bottom))]
+              ${isChatPage && isViewingConversation ? "bottom-28" : "bottom-[max(1.75rem,env(safe-area-inset-bottom))]"}
               right-[max(1.75rem,env(safe-area-inset-right))]
               h-12 w-12 flex items-center justify-center
               rounded-full shadow-lg
@@ -128,7 +129,7 @@ function RootLayout() {
               focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500
               qna-bounce-z
               transition-transform
-            "
+            `}
             aria-label="FAQ"
           >
             <span

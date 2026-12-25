@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import {
   coerceBoolean,
   coerceNumber,
@@ -229,5 +230,102 @@ describe("humanizeStatus", () => {
     for (const value of ["", "   ", "___", "-", null, undefined, false]) {
       expect(humanizeStatus(value)).toBe("");
     }
+  });
+});
+
+// Property checks for the coercion bugs that shipped: prose was mined for
+// digits, and an overflowing digit string became Infinity. These hold over
+// every input, not just the examples above.
+describe("coerceNumber properties", () => {
+  test("a finite number passes through unchanged", () => {
+    fc.assert(
+      fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }), (value) => {
+        expect(coerceNumber(value)).toBe(value);
+      }),
+    );
+  });
+
+  test("a money-shaped value followed by a currency word is never mined for digits", () => {
+    const money = fc.constantFrom("", "0", "12", "1,234.50", "$9.99", "-3.25");
+    fc.assert(
+      fc.property(fc.string(), money, (surrounding, amount) => {
+        expect(coerceNumber(`${surrounding}${amount} dollars`)).toBeNull();
+        expect(coerceNumber(`about ${amount}${surrounding}`)).toBeNull();
+      }),
+    );
+  });
+
+  test("a digit string too large for a double is rejected instead of becoming Infinity", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 309, max: 2000 }), (length) => {
+        expect(coerceNumber("9".repeat(length))).toBeNull();
+      }),
+    );
+  });
+
+  test("grouping commas and a leading $ never change the value", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 9_999_999 }),
+        fc.integer({ min: 0, max: 99 }),
+        (whole, cents) => {
+          const decimals = String(cents).padStart(2, "0");
+          const grouped = `${whole.toLocaleString("en-US")}.${decimals}`;
+          const plain = `${whole}.${decimals}`;
+          expect(coerceNumber(grouped)).toBe(Number(plain));
+          expect(coerceNumber(`$${grouped}`)).toBe(Number(plain));
+        },
+      ),
+    );
+  });
+});
+
+describe("parseDateValue properties", () => {
+  test("never returns an Invalid Date, whatever it is given", () => {
+    fc.assert(
+      fc.property(fc.anything(), (value) => {
+        const parsed = parseDateValue(value);
+        if (parsed !== null) {
+          expect(parsed).toBeInstanceOf(Date);
+          expect(Number.isFinite(parsed.getTime())).toBe(true);
+        }
+      }),
+    );
+  });
+
+  test("a timestamp is either a real point in time or the caller's fallback", () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.string(), fc.double({ noNaN: true })), (value) => {
+        const timestamp = dateTimestamp(value);
+        const parsed = parseDateValue(value);
+        if (timestamp === null) {
+          expect(parsed).toBeNull();
+        } else {
+          expect(parsed).not.toBeNull();
+          expect(timestamp).toBe(parsed.getTime());
+        }
+      }),
+    );
+  });
+});
+
+describe("parseListField properties", () => {
+  test("an array keeps its order and drops only empty entries", () => {
+    fc.assert(
+      fc.property(fc.array(fc.string()), (items) => {
+        expect(parseListField(items)).toEqual(items.filter(Boolean));
+      }),
+    );
+  });
+
+  test("a comma-separated line splits into the same trimmed, non-empty entries", () => {
+    // Brackets and quotes are left out so the text cannot also be JSON.
+    const entry = fc.string({ minLength: 1 }).filter((text) => !/[,[\]"]/.test(text));
+    fc.assert(
+      fc.property(fc.array(entry), (items) => {
+        const expected = items.map((item) => item.trim()).filter(Boolean);
+        expect(parseListField(items.join(","))).toEqual(expected);
+      }),
+    );
   });
 });

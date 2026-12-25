@@ -40,6 +40,7 @@ export default function ChatPage() {
     createImageMessage,
     clearActiveConversation,
     removeConversationLocal,
+    refreshConversations,
   } = ctx;
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -417,6 +418,7 @@ export default function ChatPage() {
             myId={myId}
             setIsMobileList={setIsMobileList}
             unreadMsgByConv={unreadMsgByConv}
+            onRetryConversations={refreshConversations}
           />
 
           <section

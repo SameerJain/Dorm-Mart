@@ -24,7 +24,9 @@ try {
 
     $conn = db();
     $conn->begin_transaction();
-    $stmt = $conn->prepare('SELECT * FROM electronic_payments WHERE electronic_payment_id = ? LIMIT 1 FOR UPDATE');
+    $stmt = $conn->prepare('SELECT seller_user_id, payment_mode, buyer_user_id, status, stripe_refund_id, refund_relist,
+                                   stripe_payment_intent_id, scheduled_request_id, stripe_connected_account_id
+        FROM electronic_payments WHERE electronic_payment_id = ? LIMIT 1 FOR UPDATE');
     $stmt->bind_param('i', $paymentId);
     $stmt->execute();
     $payment = $stmt->get_result()->fetch_assoc();

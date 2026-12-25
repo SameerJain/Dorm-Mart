@@ -14,6 +14,7 @@ CREATE TABLE conversations (
 
   PRIMARY KEY (conv_id),
   UNIQUE KEY uq_conv_users_product (user1_id, user2_id, product_id),
+  INDEX idx_conv_user2 (user2_id),
   CONSTRAINT fk_conv_product
     FOREIGN KEY (product_id) REFERENCES INVENTORY(product_id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

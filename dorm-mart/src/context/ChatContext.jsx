@@ -226,21 +226,28 @@ export function ChatProvider({ children }) {
     setUnreadNotificationTotal(0);
   }
 
-  const loadConversations = useCallback(async (signal, userIdOverride) => {
+  const loadConversations = useCallback(async (signal) => {
     try {
+      let currentUserId = myIdRef.current;
+      if (!currentUserId) {
+        const me = await fetchMe(signal);
+        if (signal?.aborted) return;
+        currentUserId = me.user_id;
+        setMyId(currentUserId);
+      }
       const res = await fetchConversations(signal);
+      if (signal?.aborted) return;
       if (!res.success) {
         throw new Error("Failed to load conversations");
       }
-      const currentUserId = userIdOverride ?? myIdRef.current;
-      if (!currentUserId) return;
       const view = (res.conversations || [])
         .map((c) => projectConversationRow(c, currentUserId))
         .filter(Boolean);
 
       setConversations(view);
-    } catch (err) {
-      setConvError(true);
+      setConvError(false);
+    } catch {
+      if (!signal?.aborted) setConvError(true);
     }
   }, []);
 
@@ -348,17 +355,7 @@ export function ChatProvider({ children }) {
   useEffect(() => {
     const controller = new AbortController();
 
-    (async () => {
-      try {
-        setConvError(false);
-        const me = await fetchMe(controller.signal);
-        setMyId(me.user_id);
-        await loadConversations(controller.signal, me.user_id);
-      } catch (err) {
-        setConvError(true);
-      }
-    })();
-
+    loadConversations(controller.signal);
     return () => controller.abort();
   }, [loadConversations]);
 
@@ -798,6 +795,7 @@ export function ChatProvider({ children }) {
     removeNotificationLocal,
     clearNotificationsLocal,
     removeConversationLocal,
+    refreshConversations: () => loadConversations(),
     _config: { POLL_MS: NEW_MSG_POLL_MS, UNREAD_MSG_POLL_MS },
   };
 

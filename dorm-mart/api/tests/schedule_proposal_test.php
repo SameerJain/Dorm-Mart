@@ -101,4 +101,37 @@ expect_same($terms(['negotiated_price' => 9999.99, 'negotiated_price_text' => '9
 expect_same($terms(['negotiated_price' => 10000.0, 'negotiated_price_text' => '10000']), 'Negotiated price must be $9999.99 or less', 'one cent over the maximum is refused');
 expect_same($terms(['negotiated_price' => 4.2, 'negotiated_price_text' => '4.20']), 'Invalid price value', 'the typed "4.20" is caught even though the float is 4.2');
 
+// --- generated times and prices -----------------------------------------------------
+// The edges above are hand-picked; these cases hold the same window and range
+// invariants for arbitrary offsets, including times that cross DST changes.
+mt_srand(20261207);
+for ($i = 0; $i < 200; $i++) {
+    $meeting = $now->modify('+' . mt_rand(0, 80 * 24 * 3600) . ' seconds');
+    $price = number_format(mt_rand(0, 999999) / 100, 2, '.', '');
+    $generated = $read([
+        'meeting_at' => $meeting->format('Y-m-d\TH:i:s\Z'),
+        'meet_location' => SCHEDULE_MEET_LOCATIONS[array_rand(SCHEDULE_MEET_LOCATIONS)],
+        'negotiated_price' => $price,
+    ]);
+    expect_same($generated['ok'], true, 'a generated meeting inside the window is accepted');
+    $accepted = $generated['proposal'];
+    expect_same($accepted['meeting_at'] >= $now, true, 'an accepted meeting is not in the past');
+    expect_same($accepted['meeting_at'] <= $now->modify(SCHEDULE_MAX_LEAD_TIME), true,
+        'an accepted meeting is inside the lead time');
+    expect_same($accepted['negotiated_price'] >= 0, true, 'an accepted price is not negative');
+    expect_same(is_finite($accepted['negotiated_price']), true, 'an accepted price is finite');
+    expect_same($accepted['negotiated_price'] <= SCHEDULE_MAX_NEGOTIATED_PRICE, true,
+        'a generated price is at most the listing maximum');
+}
+
+for ($i = 0; $i < 100; $i++) {
+    $past = $now->modify('-' . mt_rand(1, 365 * 24 * 3600) . ' seconds');
+    expect_same($read(['meeting_at' => $past->format('Y-m-d\TH:i:s\Z')])['ok'], false,
+        'a generated past meeting is refused');
+
+    $future = $now->modify('+' . mt_rand(93, 365) . ' days');
+    expect_same($read(['meeting_at' => $future->format('Y-m-d\TH:i:s\Z')])['ok'], false,
+        'a generated meeting past the lead time is refused');
+}
+
 echo "PASS: {$checks} schedule proposal checks\n";

@@ -16,6 +16,7 @@ Supplementary Dorm Mart documents; none of these are required to run the applica
 | [TESTING_AND_RELIABILITY.md](TESTING_AND_RELIABILITY.md) | Test commands, the seen-to-fail rule, Stryker mutation setup, and the vacuous-assertion audit log |
 | [BROWSER_PUSH.md](BROWSER_PUSH.md) | Browser push setup: VAPID keys, worker service, and verification |
 | [backlog-card-tests.md](backlog-card-tests.md) | Paste-ready manual tests for the 59 Backlog Scrum board cards (not yet posted to GitHub) |
+| [skill-priorities.md](skill-priorities.md) | Ranked prompt and linting priorities for simpler, faster changes |
 | [AGENT_WORKFLOWS.md](AGENT_WORKFLOWS.md) | Agent working preferences and review/debug/test conventions for this repo |
 | [TEAM_CONTRIBUTIONS.md](TEAM_CONTRIBUTIONS.md) | Who built what, with Scrum board history through December 2025 |
 

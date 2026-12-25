@@ -43,7 +43,6 @@ Profile, preferences, reviews, wishlist, notifications, and category data.
 - `push/` - Web Push subscription save/delete plus the public VAPID key endpoint.
 - `search/` - Listing search plus private per-account recent-search history.
 - `email/` - Signed promotional-digest unsubscribe handling.
-- `user/me.php` - Lightweight landing-page user payload.
 - `utility/get_categories.php`, `utility/get_active_categories.php`, `utility/categories.json` - Category data.
 
 ## infrastructure

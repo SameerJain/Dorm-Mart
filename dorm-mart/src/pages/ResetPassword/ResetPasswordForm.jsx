@@ -87,6 +87,8 @@ function ResetPasswordForm() {
   const enforceMax = (setter) => (e) => setter(e.target.value);
 
   useEffect(() => {
+    // Keep the link in this form only. Reloading requires reopening the email.
+    window.history.replaceState(window.history.state, "", "#/reset-password");
     // Reset links are scoped to one account so token validation stays O(1).
     if (!token || !uid || !/^\d+$/.test(uid)) {
       navigate("/login?error=invalid_reset_link", { replace: true });
@@ -125,6 +127,7 @@ function ResetPasswordForm() {
   }, [token, uid, navigate]);
 
   const handleSubmit = useCallback(async () => {
+    if (isVerifyingToken || !isTokenValid) return;
     setSubmitError("");
     setPasswordMismatchError("");
 
@@ -196,7 +199,7 @@ function ResetPasswordForm() {
     } finally {
       setIsLoading(false);
     }
-  }, [token, uid, navigate, newPassword, confirmPassword]);
+  }, [token, uid, navigate, newPassword, confirmPassword, isVerifyingToken, isTokenValid]);
 
   // Key auto-repeat fires this for as long as Enter is held, so it has to go
   // through the same lock as the button.
@@ -372,7 +375,7 @@ function ResetPasswordForm() {
                     type="button"
                     onClick={() => runExclusive(handleSubmit)}
                     disabled={isLoading || !isTokenValid || isVerifyingToken}
-                    className="mt-6 min-h-[44px] w-full xl:w-48 bg-sky-700 hover:bg-sky-800 disabled:bg-sky-300 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium disabled:hover:scale-100 text-base sm:text-lg active:scale-95"
+                    className="mt-6 min-h-[44px] w-full xl:w-48 bg-sky-500 hover:bg-sky-600 disabled:bg-sky-300 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium disabled:hover:scale-100 text-base sm:text-lg active:scale-95"
                   >
                     {isLoading
                       ? "Resetting..."

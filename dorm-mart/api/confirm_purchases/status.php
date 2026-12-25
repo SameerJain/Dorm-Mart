@@ -73,7 +73,7 @@ try {
     ];
 
     $confirmStmt = $conn->prepare('
-        SELECT *
+        SELECT confirm_request_id, scheduled_request_id, status, is_successful, expires_at, buyer_response_at
         FROM confirm_purchase_requests
         WHERE scheduled_request_id = ?
         ORDER BY confirm_request_id DESC
@@ -120,14 +120,15 @@ try {
         if (!$paymentActive) {
             $conn->begin_transaction();
             $lockedConfirm = $conn->prepare(
-                'SELECT * FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1 FOR UPDATE'
+                'SELECT confirm_request_id, scheduled_request_id, status, is_successful, expires_at, buyer_response_at
+                   FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1 FOR UPDATE'
             );
             $confirmId = (int)$confirmRow['confirm_request_id'];
             $lockedConfirm->bind_param('i', $confirmId);
             $lockedConfirm->execute();
             $confirmRow = $lockedConfirm->get_result()->fetch_assoc() ?: $confirmRow;
             $lockedConfirm->close();
-            $confirmRow = auto_finalize_confirm_request($conn, $confirmRow) ?? $confirmRow;
+            $confirmRow = auto_finalize_confirm_request($conn, $confirmRow);
             $conn->commit();
         }
         $latestConfirm = [
@@ -155,9 +156,10 @@ try {
                 $reasonCode = 'closed_unsuccessful';
                 $message = 'This exchange was closed as unsuccessful. Schedule a new purchase to try again.';
             }
-        } else {
-            // buyer_declined or seller_cancelled: the seller may resend
-            $canConfirm = true;
+        } elseif (confirm_purchase_declined_twice($conn, (int)$schedRow['request_id'])) {
+            $canConfirm = false;
+            $reasonCode = 'declined_twice';
+            $message = CONFIRM_DECLINED_TWICE_MESSAGE;
         }
     }
 
