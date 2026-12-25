@@ -29,7 +29,8 @@ After a new sign-in, enable notifications again on that browser.
      or a public HTTPS contact URL.
 4. Run `php api/utility/send_browser_push.php --watch` as a background worker.
    It checks every two seconds. For Railway, create a second service from this
-   repository, select `railway-push.toml` as its config file, and share the web
+   repository with root directory `/dorm-mart`, the `Dockerfile` builder and the
+   start command above, restarting on failure (10 retries). Share the web
    service's database and VAPID variables. Deploy the web schema first.
    No public domain or HTTP healthcheck is needed for the worker.
 

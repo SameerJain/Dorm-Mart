@@ -20,7 +20,7 @@ The sender address does not need its own mailbox. Replies require a working repl
 
 ## Daily and weekly promotional emails
 
-Create a separate Railway service from this repository with root directory `/dorm-mart` and config file `/dorm-mart/railway.promotional.toml`. Keep the web service on its existing `railway.toml`. Set the same database, email-provider, sender, and frontend URL variables as the web service on the scheduled service, plus `API_BASE_URL` (the public URL of the web service, e.g. `https://api.dormmart.me`) so the digest can link to product images.
+Create a separate Railway service from this repository with root directory `/dorm-mart`, the `Dockerfile` builder, start command `php scripts/send_promotional_digests.php`, cron schedule `0 21,22 * * *` and restart policy "Never". Set the same database, email-provider, sender, and frontend URL variables as the web service on the scheduled service, plus `API_BASE_URL` (the public URL of the web service, e.g. `https://api.dormmart.me`) so the digest can link to product images.
 
 The job runs at 21:00 and 22:00 UTC; only the run during the 5 p.m. `America/New_York` hour sends mail. This keeps the delivery time at 5 p.m. Eastern through daylight saving changes. Railway can start jobs a few minutes late. See [Railway cron jobs](https://docs.railway.com/cron-jobs).
 
