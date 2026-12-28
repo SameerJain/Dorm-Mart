@@ -55,7 +55,6 @@ function ReviewModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const runExclusive = useSubmitLock();
   const [error, setError] = useState(null);
-  const [charCount, setCharCount] = useState(0);
   const [uploadedImages, setUploadedImages] = useState([]); // Array of {file, url, uploadedUrl}
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [videoUrl, setVideoUrl] = useState(null);
@@ -84,16 +83,12 @@ function ReviewModal({
       setRating(0);
       setProductRating(0);
       setReviewText("");
-      setCharCount(0);
       setError(null);
       setUploadedImages([]);
       setVideoUrl(null);
       // Don't reset confirmation modal state here - let handleSubmit control it
     } else if (!isOpen) {
-      setShowConfirmModal(false);
-      setConfirmMessage("");
-      setConfirmCallback(null);
-      setPendingSubmit(false);
+      resetConfirmation();
     }
   }, [isOpen, mode]);
 
@@ -102,20 +97,6 @@ function ReviewModal({
       setRating(existingReview.rating || 0);
       setProductRating(existingReview.product_rating || 0);
       setReviewText(existingReview.review_text || "");
-      if (
-        existingReview.image1_url ||
-        existingReview.image2_url ||
-        existingReview.image3_url
-      ) {
-        const images = [];
-        if (existingReview.image1_url)
-          images.push({ uploadedUrl: existingReview.image1_url });
-        if (existingReview.image2_url)
-          images.push({ uploadedUrl: existingReview.image2_url });
-        if (existingReview.image3_url)
-          images.push({ uploadedUrl: existingReview.image3_url });
-        setUploadedImages(images);
-      }
     }
   }, [isOpen, mode, existingReview]);
 
@@ -125,7 +106,6 @@ function ReviewModal({
     const text = e.target.value;
     if (text.length <= maxChars) {
       setReviewText(text);
-      setCharCount(text.length);
     }
   };
 
@@ -299,7 +279,6 @@ function ReviewModal({
     setConfirmCallback(() => callback);
 
     setShowConfirmModal(true);
-    return;
   };
 
   const proceedWithSubmit = async () => {
@@ -432,7 +411,7 @@ function ReviewModal({
                   onChange={handleReviewTextChange}
                   placeholder="Share your experience with this product..."
                   maxChars={maxChars}
-                  charCount={charCount}
+                  charCount={reviewText.length}
                   required
                 />
               </div>
