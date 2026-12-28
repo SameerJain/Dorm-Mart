@@ -10,6 +10,7 @@ require_once __DIR__ . '/../auth/auth_handle.php';
 require_once __DIR__ . '/../database/db_connect.php';
 require_once __DIR__ . '/../helpers/listing_reports.php';
 require_once __DIR__ . '/../helpers/image_upload.php';
+require_once __DIR__ . '/../scheduled_purchases/helpers.php';
 
 try {
     $userId = require_login();
@@ -26,6 +27,15 @@ try {
     }
 
     $conn->begin_transaction();
+    // Schedules before the listing, the order cancel.php locks them in. A sale past
+    // its 24-hour deadline completes here, so the sold check below refuses the delete.
+    $heldStmt = $conn->prepare("SELECT request_id FROM scheduled_purchase_requests WHERE inventory_product_id = ? AND seller_user_id = ? AND status = 'accepted' FOR UPDATE");
+    $heldStmt->bind_param('ii', $id, $userId);
+    $heldStmt->execute();
+    $held = $heldStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $heldStmt->close();
+    foreach ($held as $schedule) scheduled_purchase_settle_confirm_status($conn, (int)$schedule['request_id']);
+
     // Locked so a sale completing right now cannot slip between check and delete.
     $itemStmt = $conn->prepare('SELECT title, photos, sold, item_status FROM INVENTORY WHERE product_id = ? AND seller_id = ? LIMIT 1 FOR UPDATE');
     $itemStmt->bind_param('ii', $id, $userId);
@@ -35,6 +45,8 @@ try {
     if (!$item) json_response(['success' => false, 'error' => 'Not found'], 404);
     // The buyer's receipt and review are keyed to this row.
     if ((int)$item['sold'] === 1 || $item['item_status'] === 'Sold') {
+        // Keep an auto-accept that just ran.
+        $conn->commit();
         json_response(['success' => false, 'error' => 'Sold listings cannot be deleted.'], 409);
     }
     if (!listing_delete($conn, $id, $userId, $item, 'The item has been removed. This chat has been closed.')) {

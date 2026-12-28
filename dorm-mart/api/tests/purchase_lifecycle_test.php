@@ -275,6 +275,17 @@ check(rejected(api(2, 'chat/create_message.php', ['conv_id' => $conversation, 'r
 check(rejected(api(2, 'scheduled_purchases/respond.php', ['request_id' => $request, 'action' => 'accept'])), 'deleted listing rejects stale schedule card');
 check(rejected(confirm($product, $conversation, $request)), 'deleted listing rejects confirmation');
 
+// Deleting the listing is no way around the 24-hour deadline either.
+[$product, $conversation] = fixture();
+$request = accepted($product, $conversation);
+$confirmationId = (int)confirm($product, $conversation, $request)['body']['data']['confirm_request_id'];
+$conn->query("UPDATE confirm_purchase_requests SET expires_at=DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE confirm_request_id=$confirmationId");
+check(api(1, 'seller_dashboard/delete_listing.php', ['id' => $product])['status'] === 409, 'seller cannot delete a listing after the 24-hour auto-accept deadline');
+$soldRow = row("SELECT sold, sold_to FROM INVENTORY WHERE product_id=$product");
+check((int)($soldRow['sold'] ?? 0) === 1 && (int)$soldRow['sold_to'] === 2
+    && row("SELECT status FROM confirm_purchase_requests WHERE confirm_request_id=$confirmationId")['status'] === 'auto_accepted', 'a late delete attempt completes the sale instead');
+check(ok(api(2, "receipt/view_receipt.php?product_id=$product", null)), 'the buyer keeps their receipt after a late delete attempt');
+
 // Wishlist adds are decided by the unique key; a repeat add is a 400, not a 500.
 [$product, $conversation] = fixture();
 check(ok(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => $product])), 'buyer can wishlist a listing');
