@@ -142,3 +142,9 @@ if (!function_exists('inventory_product_payload')) {
         ];
     }
 }
+
+/** Today's date in Buffalo, for listing and sale dates. MySQL's CURDATE() is UTC, which is already tomorrow in the evening. */
+function campus_date(DateTimeImmutable $now = new DateTimeImmutable()): string
+{
+    return $now->setTimezone(new DateTimeZone('America/New_York'))->format('Y-m-d');
+}

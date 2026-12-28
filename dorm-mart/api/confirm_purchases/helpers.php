@@ -228,9 +228,10 @@ function mark_inventory_as_sold(mysqli $conn, array $row): void
     $image = inventory_first_photo($item['photos'] ?? null);
 
     $status = 'Sold';
-    $updateSql = 'UPDATE INVENTORY SET item_status = ?, sold = 1, wishlisted = 0, final_price = ?, date_sold = CURDATE(), sold_to = ? WHERE product_id = ?';
+    $updateSql = 'UPDATE INVENTORY SET item_status = ?, sold = 1, wishlisted = 0, final_price = ?, date_sold = ?, sold_to = ? WHERE product_id = ?';
     $stmt = $conn->prepare($updateSql);
-    $stmt->bind_param('sdii', $status, $finalPrice, $buyerId, $productId);
+    $today = campus_date();
+    $stmt->bind_param('sdsii', $status, $finalPrice, $today, $buyerId, $productId);
     $stmt->execute();
     $stmt->close();
     notification_for_wishlist($conn, $productId, [

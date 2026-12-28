@@ -21,6 +21,7 @@ try {
   require_csrf_token($_POST['csrf_token'] ?? null);
 
   $conn = db();
+  $today = campus_date();
 
   $mode = is_string($_POST['mode'] ?? null) ? trim($_POST['mode']) : 'create';
   $itemId = request_int($_POST, 'id');
@@ -340,13 +341,13 @@ try {
                    trades=?,
                    price_nego=?,
                    item_status=?,
-                   date_listed=IF(? = 1, CURRENT_DATE, date_listed)
+                   date_listed=IF(? = 1, ?, date_listed)
              WHERE product_id=? AND seller_id=?
                AND (sold IS NULL OR sold = 0)
                AND (item_status IS NULL OR item_status NOT IN ('Pending', 'Sold'))";
     $stmt = $conn->prepare($sql);
     $stmt->bind_param(
-      'ssssssdiisiii',
+      'ssssssdiisisii',
       $title,            // safely bound as string parameter
       $categoriesJson,   // safely bound as string parameter
       $itemLocation,     // safely bound as string parameter
@@ -358,6 +359,7 @@ try {
       $priceNego,        // safely bound as integer parameter
       $status,
       $publishingDraft,
+      $today,
       $itemId,           // safely bound as integer parameter
       $userId            // safely bound as integer parameter
     );
@@ -404,12 +406,12 @@ try {
     $rejectLocked(403, listing_cap_error($capAction, $status));
   }
   $sql = "INSERT INTO INVENTORY
-            (title, categories, item_location, item_condition, description, photos, listing_price, item_status, trades, price_nego, seller_id)
+            (title, categories, item_location, item_condition, description, photos, listing_price, item_status, trades, price_nego, seller_id, date_listed)
           VALUES
-            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
   $stmt = $conn->prepare($sql);
   $stmt->bind_param(
-    'ssssssdsiii',
+    'ssssssdsiiis',
     $title,            // safely bound as string parameter
     $categoriesJson,   // safely bound as string parameter
     $itemLocation,     // safely bound as string parameter
@@ -420,7 +422,8 @@ try {
     $status,           // hardcoded value (safe)
     $trades,           // safely bound as integer parameter
     $priceNego,        // safely bound as integer parameter
-    $userId            // safely bound as integer parameter
+    $userId,           // safely bound as integer parameter
+    $today
   );
   $stmt->execute();
 

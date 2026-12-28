@@ -281,10 +281,12 @@ $request = accepted($product, $conversation);
 $confirmationId = (int)confirm($product, $conversation, $request)['body']['data']['confirm_request_id'];
 $conn->query("UPDATE confirm_purchase_requests SET expires_at=DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE confirm_request_id=$confirmationId");
 check(api(1, 'seller_dashboard/delete_listing.php', ['id' => $product])['status'] === 409, 'seller cannot delete a listing after the 24-hour auto-accept deadline');
-$soldRow = row("SELECT sold, sold_to FROM INVENTORY WHERE product_id=$product");
+$soldRow = row("SELECT sold, sold_to, date_sold FROM INVENTORY WHERE product_id=$product");
 check((int)($soldRow['sold'] ?? 0) === 1 && (int)$soldRow['sold_to'] === 2
     && row("SELECT status FROM confirm_purchase_requests WHERE confirm_request_id=$confirmationId")['status'] === 'auto_accepted', 'a late delete attempt completes the sale instead');
 check(ok(api(2, "receipt/view_receipt.php?product_id=$product", null)), 'the buyer keeps their receipt after a late delete attempt');
+$campusToday = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d');
+check(($soldRow['date_sold'] ?? '') === $campusToday, 'a sale is dated by the campus calendar');
 
 // Wishlist adds are decided by the unique key; a repeat add is a 400, not a 500.
 [$product, $conversation] = fixture();
@@ -420,6 +422,7 @@ $publish = api_multipart(3, 'seller_dashboard/product_listing.php', ['id' => (st
 check($publish['status'] === 403 && str_contains($publish['body']['error'] ?? '', '25 active listings')
     && row("SELECT item_status FROM INVENTORY WHERE product_id=$draftId")['item_status'] === 'Draft',
     '#125 publishing a 26th listing is refused and preserves the draft');
+check(row("SELECT date_listed FROM INVENTORY WHERE product_id=$draftId")['date_listed'] === $campusToday, 'a new listing is dated by the campus calendar');
 
 $drafts = (int)row("SELECT COUNT(*) AS n FROM INVENTORY WHERE seller_id=3 AND item_status='Draft'")['n'];
 for ($i = $drafts; $i < 25; $i++) {

@@ -106,8 +106,9 @@ try {
         $wishlistDelete->bind_param('i', $id);
         $wishlistDelete->execute();
         $wishlistDelete->close();
-        $resetCount = $conn->prepare('UPDATE INVENTORY SET sold = 1, wishlisted = 0, date_sold = CURDATE() WHERE product_id = ?');
-        $resetCount->bind_param('i', $id);
+        $resetCount = $conn->prepare('UPDATE INVENTORY SET sold = 1, wishlisted = 0, date_sold = ? WHERE product_id = ?');
+        $today = campus_date();
+        $resetCount->bind_param('si', $today, $id);
         $resetCount->execute();
         $resetCount->close();
     }

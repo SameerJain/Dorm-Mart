@@ -60,9 +60,12 @@ export function parseDateValue(value) {
   if (typeof value === "string") {
     const trimmed = value.trim();
     if (!trimmed) return null;
-    const normalized = trimmed.includes("T")
-      ? trimmed
-      : trimmed.replace(" ", "T");
+    // A bare date would be read as midnight UTC, which is the day before in the US.
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+      ? `${trimmed}T00:00:00`
+      : trimmed.includes("T")
+        ? trimmed
+        : trimmed.replace(" ", "T");
     let attempt = new Date(normalized);
     if (Number.isNaN(attempt.getTime())) {
       attempt = new Date(`${trimmed}Z`);
