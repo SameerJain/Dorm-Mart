@@ -796,7 +796,6 @@ export function ChatProvider({ children }) {
     clearNotificationsLocal,
     removeConversationLocal,
     refreshConversations: () => loadConversations(),
-    _config: { POLL_MS: NEW_MSG_POLL_MS, UNREAD_MSG_POLL_MS },
   };
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

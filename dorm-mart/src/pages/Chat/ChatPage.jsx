@@ -140,29 +140,9 @@ export default function ChatPage() {
     isOtherPersonTyping,
   });
 
-  /** Wrapper to prevent message creation when item is deleted. Resolves true on success. */
-  const handleCreateMessage = useCallback(
-    async (content) => {
-      if (activeConversation?.item_deleted) return false;
-      return createMessage(content);
-    },
-    [activeConversation?.item_deleted, createMessage],
-  );
-
-  /** Wrapper to prevent image message creation when item is deleted. Resolves true on success. */
-  const handleCreateImageMessage = useCallback(
-    async (content, file) => {
-      if (activeConversation?.item_deleted) return false;
-      return createImageMessage(content, file);
-    },
-    [activeConversation?.item_deleted, createImageMessage],
-  );
-
   const { handleDraftChange, flushTypingOnSend } = useChatTypingStatus({
     activeConvId,
-    conversations,
     setDraft,
-    taRef,
   });
 
   const [isSending, setIsSending] = useState(false);
@@ -189,8 +169,8 @@ export default function ChatPage() {
     flushTypingOnSend();
     try {
       const ok = sentImage
-        ? await handleCreateImageMessage(sentDraft, sentImage)
-        : await handleCreateMessage(sentDraft);
+        ? await createImageMessage(sentDraft, sentImage)
+        : await createMessage(sentDraft);
       if (!ok) {
         setDraft((current) => (current === "" ? sentDraft : current));
         if (sentImage) setAttachedImage((current) => current ?? sentImage);
@@ -203,10 +183,10 @@ export default function ChatPage() {
     activeConvId,
     activeConversation?.item_deleted,
     attachedImage,
+    createImageMessage,
+    createMessage,
     draft,
     flushTypingOnSend,
-    handleCreateImageMessage,
-    handleCreateMessage,
   ]);
 
   const canSendMessage =
@@ -215,13 +195,6 @@ export default function ChatPage() {
     (Boolean(attachedImage) || draft.trim().length > 0);
 
   function handleKeyDown(e) {
-    if (activeConversation?.item_deleted) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      return false;
-    }
-
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       submitComposer();
@@ -440,8 +413,6 @@ export default function ChatPage() {
               handleProfileHeaderClick={handleProfileHeaderClick}
               headerBgColor={headerBgColor}
               isSellerPerspective={isSellerPerspective}
-              onElectronicPayment={() => setPaymentOpen(true)}
-              paymentStatus={paymentStatus}
               navigate={navigate}
               setIsMobileList={setIsMobileList}
             />
