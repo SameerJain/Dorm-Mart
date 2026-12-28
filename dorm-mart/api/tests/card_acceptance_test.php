@@ -466,4 +466,20 @@ check(ok($twentieth), 'upload quota: the twentieth video in the window is accept
 $twentyFirst = $uploadVideo();
 check($twentyFirst['status'] === 429 && preg_match('/^Retry-After: \d+\r?$/mi', $twentyFirst['headers']) === 1, 'upload quota: the twenty-first is refused with a retry time');
 
+// Drafts skip the 25-listing cap, so listing media has the same limit as the other uploads.
+$listingKey = hash('sha256', 'image_upload_listing_media' . "\0" . '1');
+$conn->query("REPLACE INTO login_rate_limits (session_id, failed_login_attempts, last_failed_attempt) VALUES ('$listingKey', 19, UTC_TIMESTAMP())");
+$saveDraft = static fn(array $files): array => api_multipart(1, 'seller_dashboard/product_listing.php', ['title' => 'Quota draft', 'status' => 'Draft'] + $files);
+$draftPhoto = ['images[0]' => new CURLFile($tinyPng, 'image/png', 'desk.png')];
+$lastDraft = $saveDraft($draftPhoto);
+harness_on_cleanup(static function () use ($lastDraft): void {
+    foreach ($lastDraft['body']['image_urls'] ?? [] as $url) @unlink(data_images_dir() . '/' . basename($url));
+});
+check(ok($lastDraft), 'listing upload quota: the twentieth save with media in the window is accepted');
+$filesBefore = count(scandir(data_images_dir()));
+$refusedDraft = $saveDraft($draftPhoto);
+check($refusedDraft['status'] === 429 && ($refusedDraft['body']['error'] ?? '') !== '' && count(scandir(data_images_dir())) === $filesBefore,
+    'listing upload quota: the twenty-first is refused and stores nothing');
+check(ok($saveDraft([])), 'listing upload quota: saving without new media still works');
+
 harness_finish();

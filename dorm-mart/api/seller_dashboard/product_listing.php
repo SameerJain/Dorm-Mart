@@ -267,6 +267,7 @@ try {
     ], 400);
   }
 
+  if ($validatedUploads) require_upload_quota($userId, 'listing_media');
   foreach ($validatedUploads as $upload) {
     $fname = 'img_u' . $userId . '_' . bin2hex(random_bytes(12)) . '.' . $upload['extension'];
     $newImagePath = $imageDirFs . $fname;
