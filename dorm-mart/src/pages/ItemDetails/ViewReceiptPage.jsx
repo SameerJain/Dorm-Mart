@@ -31,7 +31,7 @@ export default function ViewReceipt() {
   const [refundError, setRefundError] = useState("");
   const [refunding, setRefunding] = useState(false);
   const { loading, error, receiptData, normalized } =
-    useReceiptDetail(productId);
+    useReceiptDetail(productId, new URLSearchParams(location.search).get("confirm_request_id"));
 
   useBodyScrollLock(refundOpen);
   const refundPanelRef = useRef(null);

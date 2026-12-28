@@ -44,7 +44,7 @@ async function readReceiptError(response) {
   return errorMessage;
 }
 
-export default function useReceiptDetail(productId) {
+export default function useReceiptDetail(productId, confirmRequestId) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [productData, setProductData] = useState(null);
@@ -62,6 +62,7 @@ export default function useReceiptDetail(productId) {
         const queryParams = new URLSearchParams();
         queryParams.set("product_id", productId);
         queryParams.set("id", productId);
+        if (confirmRequestId) queryParams.set("confirm_request_id", confirmRequestId);
 
         const response = await fetch(
           `${API_BASE}/receipt/view_receipt.php?${queryParams.toString()}`,
@@ -95,7 +96,7 @@ export default function useReceiptDetail(productId) {
     })();
 
     return () => controller.abort();
-  }, [productId]);
+  }, [productId, confirmRequestId]);
 
   const normalized = useMemo(() => {
     return normalizeProductDetail(productData, {
