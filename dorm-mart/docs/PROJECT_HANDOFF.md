@@ -200,7 +200,7 @@ Shared code lives under `api/config`, `api/helpers`, `api/security`, `api/utilit
 - Authentication checks session version and banned state on each protected request.
 - Password reset tokens and remember-me tokens have separate storage/state.
 - Uploads use MIME inspection, safe dimension limits, randomized user-scoped filenames, and path-containment checks.
-- Chat, review and profile photos are redrawn on upload (`save_photo_without_metadata()`), which drops hidden camera and location data. Videos, animated WebP files and photos uploaded before December 2026 keep theirs.
+- Chat, review, profile and listing photos are redrawn on upload (`save_photo_without_metadata()`), which drops hidden camera and location data. Videos, animated WebP files and photos uploaded before December 2026 keep theirs.
 - Per-address rate limits use `request_throttle_ip()`, which counts a whole IPv6 /64 network as one client. Login history still records the full address.
 - `view_product.php` returns `sold_to` only to the seller and the buyer.
 - Product/profile/review media use `api/media/image.php`; private chat media requires conversation membership.
