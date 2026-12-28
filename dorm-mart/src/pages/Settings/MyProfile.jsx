@@ -30,14 +30,11 @@ function isAllowedType(f) {
   if (f.type) return ALLOWED_MIME.has(f.type);
 
   const name = (f.name || "").toLowerCase();
-  const ext = ALLOWED_EXTS.has(
-    name.slice(name.lastIndexOf(".")),
-  );
-  return ext;
+  return ALLOWED_EXTS.has(name.slice(name.lastIndexOf(".")));
 }
 
-async function fetchSettingsProfile(apiBase = API_BASE) {
-  const response = await fetch(`${apiBase}/profile/my_profile.php`, {
+async function fetchSettingsProfile() {
+  const response = await fetch(`${API_BASE}/profile/my_profile.php`, {
     method: "GET",
     credentials: "include",
   });
@@ -68,8 +65,8 @@ async function fetchSettingsProfile(apiBase = API_BASE) {
   };
 }
 
-async function saveProfileFields(payload, apiBase = API_BASE) {
-  const response = await csrfFetch(`${apiBase}/profile/update_profile.php`, {
+async function saveProfileFields(payload) {
+  const response = await csrfFetch(`${API_BASE}/profile/update_profile.php`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -92,11 +89,11 @@ async function saveProfileFields(payload, apiBase = API_BASE) {
   return data.profile ?? {};
 }
 
-async function uploadProfilePhoto(file, apiBase = API_BASE) {
+async function uploadProfilePhoto(file) {
   const formData = new FormData();
   formData.append("photo", file);
 
-  const response = await csrfFetch(`${apiBase}/profile/upload_profile_photo.php`, {
+  const response = await csrfFetch(`${API_BASE}/profile/upload_profile_photo.php`, {
     method: "POST",
     body: formData,
     credentials: "include",
@@ -201,8 +198,7 @@ function EditableLinkRow({
   onSave,
   onClear,
   isSaving = false,
-  saveLabel = "Save",
-  savingLabel = "Saving...",
+  saveLabel,
 }) {
   return (
     <div className="space-y-2 rounded-none sm:rounded-lg border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/60 dark:sm:bg-gray-800 p-3 sm:p-4 shadow-none sm:shadow-sm">
@@ -244,7 +240,7 @@ function EditableLinkRow({
           onMouseUp={(e) => e.stopPropagation()}
           className={`${primaryActionButtonClass} ${isSaving ? "opacity-60 cursor-not-allowed" : ""}`}
         >
-          {isSaving ? savingLabel : saveLabel}
+          {isSaving ? "Saving..." : saveLabel}
         </button>
       </div>
     </div>
@@ -479,19 +475,6 @@ function MyProfilePage() {
 
   const reviewList = profile?.reviews ?? [];
   const bioRemaining = 200 - bio.length;
-  const socialFields = [
-    {
-      label: "Instagram",
-      feedbackPlacement: "instagram",
-      value: instagram,
-      setter: (next) => setInstagram(next.slice(0, 150)),
-      placeholder: "https://instagram.com/yourhandle",
-      onSave: handleInstagramSave,
-      onClear: handleInstagramClear,
-      isSaving: isSavingInstagram,
-      saveLabel: "Save Instagram",
-    },
-  ];
 
   return (
     <SettingsLayout>
@@ -704,34 +687,27 @@ function MyProfilePage() {
                   </div>
 
                   <div className="space-y-3">
-                    {socialFields.map((field) => (
-                      <div key={field.label}>
-                        <EditableLinkRow
-                          label={field.label}
-                          placeholder={field.placeholder}
-                          value={field.value}
-                          onChange={(event) => field.setter(event.target.value)}
-                          onSave={field.onSave}
-                          onClear={field.onClear}
-                          isSaving={Boolean(field.isSaving)}
-                          saveLabel={field.saveLabel}
-                          savingLabel={field.savingLabel}
-                        />
-                        {field.feedbackPlacement &&
-                          feedback.placement === field.feedbackPlacement &&
-                          feedback.message && (
-                            <p
-                              className={`mt-2 text-sm font-medium ${
-                                feedback.tone === "error"
-                                  ? "text-rose-600 dark:text-rose-400"
-                                  : "text-emerald-600 dark:text-emerald-400"
-                              }`}
-                            >
-                              {feedback.message}
-                            </p>
-                          )}
-                      </div>
-                    ))}
+                    <EditableLinkRow
+                      label="Instagram"
+                      placeholder="https://instagram.com/yourhandle"
+                      value={instagram}
+                      onChange={(event) => setInstagram(event.target.value.slice(0, 150))}
+                      onSave={handleInstagramSave}
+                      onClear={handleInstagramClear}
+                      isSaving={isSavingInstagram}
+                      saveLabel="Save Instagram"
+                    />
+                    {feedback.placement === "instagram" && feedback.message && (
+                      <p
+                        className={`mt-2 text-sm font-medium ${
+                          feedback.tone === "error"
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        }`}
+                      >
+                        {feedback.message}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
