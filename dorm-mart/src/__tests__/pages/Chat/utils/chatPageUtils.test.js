@@ -151,6 +151,18 @@ describe("buildDisplayMessages", () => {
       });
     });
 
+    test("a purchase paid in the app gets both prompts too", () => {
+      const paid = response(1, 10, 9, "payment_completed", { confirm_purchase_status: "payment_completed", is_successful: true });
+      const result = buildDisplayMessages({
+        ...base,
+        messages: [paid],
+        shouldShowReviewPrompt: true,
+        shouldShowBuyerRatingPrompt: true,
+        activeReceiverId: 5,
+      });
+      expect(ids(result)).toEqual([1, "review_prompt_12", "buyer_rating_prompt_12_5"]);
+    });
+
     test("the buyer rating prompt needs a receiver and lands after the review prompt", () => {
       const both = buildDisplayMessages({
         ...base,
