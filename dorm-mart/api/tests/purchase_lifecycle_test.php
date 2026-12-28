@@ -410,4 +410,17 @@ check($publish['status'] === 403 && str_contains($publish['body']['error'] ?? ''
     && row("SELECT item_status FROM INVENTORY WHERE product_id=$draftId")['item_status'] === 'Draft',
     '#125 publishing a 26th listing is refused and preserves the draft');
 
+$drafts = (int)row("SELECT COUNT(*) AS n FROM INVENTORY WHERE seller_id=3 AND item_status='Draft'")['n'];
+for ($i = $drafts; $i < 25; $i++) {
+    $conn->query("INSERT INTO INVENTORY (title,seller_id,item_status) VALUES ('Cap draft',3,'Draft')");
+}
+$capDraft = static fn(array $fields): array => api_multipart(3, 'seller_dashboard/product_listing.php', $fields + ['title' => 'One draft too many', 'status' => 'Draft']);
+$refused = $capDraft([]);
+check($refused['status'] === 403 && str_contains($refused['body']['error'] ?? '', '25 drafts'), 'a 26th draft is refused');
+$activeId = (int)row("SELECT product_id FROM INVENTORY WHERE seller_id=3 AND item_status='Active' LIMIT 1")['product_id'];
+check($capDraft(['mode' => 'update', 'id' => (string)$activeId])['status'] === 403
+    && api(3, 'seller_dashboard/set_item_status.php', ['id' => $activeId, 'status' => 'Draft'])['status'] === 403
+    && row("SELECT item_status FROM INVENTORY WHERE product_id=$activeId")['item_status'] === 'Active', 'an active listing cannot become a 26th draft');
+check(ok($capDraft(['mode' => 'update', 'id' => (string)$draftId])), 'a seller at the draft limit can still edit a draft');
+
 harness_finish();

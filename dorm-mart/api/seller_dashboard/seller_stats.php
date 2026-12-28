@@ -106,7 +106,7 @@ try {
                 : null,
             // Requests the seller sent that the buyer has not answered yet.
             'awaiting_buyer' => (int)($meetups['awaiting_buyer'] ?? 0),
-            'active_limit' => MAX_ACTIVE_LISTINGS_PER_SELLER,
+            'active_limit' => MAX_LISTINGS_PER_STATUS,
         ],
     ]);
 } catch (Throwable $e) {
