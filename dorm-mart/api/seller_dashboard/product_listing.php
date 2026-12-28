@@ -237,6 +237,7 @@ try {
       }
       $validatedUploads[] = [
         'tmp_path' => $tmpPath,
+        'mime' => $mime,
         'extension' => $allowedMimeExts[$mime]['extension'],
         'is_photo' => str_starts_with($mime, 'image/'),
       ];
@@ -269,7 +270,8 @@ try {
   foreach ($validatedUploads as $upload) {
     $fname = 'img_u' . $userId . '_' . bin2hex(random_bytes(12)) . '.' . $upload['extension'];
     $newImagePath = $imageDirFs . $fname;
-    if (!move_uploaded_file($upload['tmp_path'], $newImagePath)) {
+    if (!save_photo_without_metadata($upload['tmp_path'], $upload['mime'], $newImagePath)
+        && !move_uploaded_file($upload['tmp_path'], $newImagePath)) {
       throw new RuntimeException('Unable to save uploaded media');
     }
     $newImageUrls[] = $imageBaseUrl . '/' . $fname;
