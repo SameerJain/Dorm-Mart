@@ -40,10 +40,8 @@ try {
     if (!is_string($queryValue) || !is_string($categoryValue)) {
         json_response(['ok' => false, 'error' => 'Invalid search filters'], 400);
     }
-    $qRaw = trim($queryValue);
+    $q = trim($queryValue);
     $category = trim($categoryValue);
-    
-    $q = $qRaw;
     if (mb_strlen($q) > 200) {
         json_response(['ok' => false, 'error' => 'Search query too long'], 400);
     }
@@ -89,11 +87,6 @@ try {
     if ($location === null || ($location !== '' && !in_array($location, $ALLOWED_LOCATIONS, true))) {
         json_response(['ok' => false, 'error' => 'Invalid location value'], 400);
     }
-    $statusValue = $body['status'] ?? '';
-    if (!is_string($statusValue)) {
-        json_response(['ok' => false, 'error' => 'Invalid status value'], 400);
-    }
-    $status = strtoupper(trim($statusValue));
     $pricePattern = '/^(?:\d{1,4}(?:\.\d{1,2})?|\.\d{1,2})$/';
     if ((isset($body['minPrice']) && !is_string($body['minPrice']) && !is_int($body['minPrice']) && !is_float($body['minPrice']))
         || (isset($body['maxPrice']) && !is_string($body['maxPrice']) && !is_int($body['maxPrice']) && !is_float($body['maxPrice']))) {
@@ -114,12 +107,6 @@ try {
             json_response(['ok' => false, 'error' => 'Invalid maximum price'], 400);
         }
         $maxPrice = (float)$maxPriceRaw;
-    }
-    if ($minPrice !== null && $minPrice < 0) {
-        json_response(['ok' => false, 'error' => 'Minimum price cannot be negative'], 400);
-    }
-    if ($maxPrice !== null && $maxPrice > 9999.99) {
-        json_response(['ok' => false, 'error' => 'Maximum price cannot exceed $9999.99'], 400);
     }
     if ($minPrice !== null && $maxPrice !== null && $minPrice > $maxPrice) {
         json_response(['ok' => false, 'error' => 'Minimum price cannot be greater than maximum price'], 400);
@@ -155,17 +142,11 @@ try {
     $selectCols = "
             i.product_id,
             i.title,
-            i.categories,
             i.item_location,
             i.item_condition,
-            i.description,
             i.photos,
             i.listing_price,
-            i.trades,
-            i.price_nego,
             i.date_listed,
-            i.seller_id,
-            i.sold,
             ua.first_name,
             ua.last_name,
             ua.email
@@ -222,9 +203,7 @@ try {
             $params[] = json_encode($cat, JSON_UNESCAPED_UNICODE);
             $types   .= 's';
         }
-        if (!empty($parts)) {
-            $where[] = '(' . implode(' OR ', $parts) . ')';
-        }
+        $where[] = '(' . implode(' OR ', $parts) . ')';
     }
 
     if ($condition !== '') {
@@ -238,8 +217,6 @@ try {
         $types   .= 's';
     }
 
-    $priceNegoIn = null;
-    $hasPriceNego = isset($body['priceNego']) || isset($body['priceNegotiable']);
     $priceNego = isset($body['priceNego']) ? strict_boolean_value($body['priceNego']) : null;
     $priceNegotiable = isset($body['priceNegotiable']) ? strict_boolean_value($body['priceNegotiable']) : null;
     if ((isset($body['priceNego']) && $priceNego === null)
@@ -249,14 +226,8 @@ try {
     if ($priceNego !== null && $priceNegotiable !== null && $priceNego !== $priceNegotiable) {
         json_response(['ok' => false, 'error' => 'Conflicting negotiable-price options'], 400);
     }
-    $priceNegoIn = $priceNego ?? $priceNegotiable;
-    if ($hasPriceNego && $priceNegoIn === null) {
-        json_response(['ok' => false, 'error' => 'Invalid negotiable-price option'], 400);
-    }
-    if ($priceNegoIn !== null) {
-        if ($priceNegoIn) {
-            $where[] = 'i.price_nego = 1';
-        }
+    if ($priceNego ?? $priceNegotiable) {
+        $where[] = 'i.price_nego = 1';
     }
     if (isset($body['trades'])) {
         $tradesBool = strict_boolean_value($body['trades']);
@@ -292,15 +263,11 @@ try {
         $types   .= 'd';
     }
 
-    if (!empty($where)) {
-        $sql .= ' WHERE ' . implode(' AND ', $where) . "\n";
-    }
+    $sql .= ' WHERE ' . implode(' AND ', $where) . "\n";
 
     $order = ' ORDER BY i.date_listed DESC, i.product_id DESC ';
     if ($useRelevance) {
         $order = ' ORDER BY relevance DESC, i.date_listed DESC, i.product_id DESC ';
-    } elseif ($sort === 'new' || $sort === 'newest') {
-        $order = ' ORDER BY i.date_listed DESC, i.product_id DESC ';
     } elseif ($sort === 'old' || $sort === 'oldest') {
         $order = ' ORDER BY i.date_listed ASC, i.product_id ASC ';
     } elseif ($sort === 'price_asc') {
@@ -311,28 +278,19 @@ try {
     $sql .= $order . "\n" . ' LIMIT ? ';
 
     $stmt = $mysqli->prepare($sql);
-    if ($stmt === false) {
-        throw new Exception('Prepare failed: ' . $mysqli->error);
-    }
 
     // Bind params: where params, then relevance params (if any), then limit
     $typesWithLimit = $relevanceTypes . $types . 'i';
     $paramsWithLimit = array_merge($relevanceParams, $params);
     $paramsWithLimit[] = $limit;
 
-    if ($typesWithLimit !== '') {
-        $stmt->bind_param($typesWithLimit, ...$paramsWithLimit);
-    }
-
+    $stmt->bind_param($typesWithLimit, ...$paramsWithLimit);
     $stmt->execute();
 
     $res = $stmt->get_result();
     $out = [];
     $now = time();
     while ($row = $res->fetch_assoc()) {
-        $tags = inventory_string_list($row['categories'] ?? null);
-        $image = inventory_first_photo($row['photos'] ?? null);
-
         $statusOut = 'AVAILABLE';
         $createdAt = null;
         if (!empty($row['date_listed'])) {
@@ -345,28 +303,17 @@ try {
                 }
             }
         }
-        if ((int)($row['sold'] ?? 0) === 1) {
-            $statusOut = 'SOLD';
-        }
 
-        $seller = inventory_display_name($row);
         $out[] = [
             'id'         => (int)$row['product_id'],
             'title'      => $row['title'] ?? 'Untitled',
             'price'      => $row['listing_price'] !== null ? (float)$row['listing_price'] : 0,
-            'image'      => $image,
-            'image_url'  => $image,
-            'tags'       => $tags,
-            'category'   => !empty($tags) ? $tags[0] : null,
+            'image'      => inventory_first_photo($row['photos'] ?? null),
             'location'   => $row['item_location'] ?? '',
             'condition'  => $row['item_condition'] ?? '',
             'created_at' => $createdAt,
-            'seller'     => $seller,
-            'sold_by'    => $seller,
-            'seller_username' => inventory_username_from_email($row['email'] ?? null),
+            'seller'     => inventory_display_name($row),
             'status'     => $statusOut,
-            'trades'     => (bool)$row['trades'],
-            'price_nego' => (bool)$row['price_nego'],
         ];
     }
 

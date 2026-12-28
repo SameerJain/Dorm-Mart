@@ -15,7 +15,6 @@ try {
     $conn = db();
 
     $sql = "SELECT 
-                w.wishlist_id,
                 w.product_id,
                 w.created_at,
                 i.title,
@@ -23,10 +22,6 @@ try {
                 i.item_status,
                 i.categories,
                 i.photos,
-                i.seller_id,
-                i.item_location,
-                i.item_condition,
-                i.date_listed,
                 ua.first_name,
                 ua.last_name,
                 ua.email
@@ -43,25 +38,17 @@ try {
 
     $items = [];
     while ($row = $result->fetch_assoc()) {
-        $categories = inventory_string_list($row['categories'] ?? null);
         $photos = inventory_string_list($row['photos'] ?? null);
 
         $items[] = [
-            'wishlist_id' => (int)$row['wishlist_id'],
             'product_id' => (int)$row['product_id'],
             'title' => (string)$row['title'],
             'price' => isset($row['listing_price']) ? (float)$row['listing_price'] : 0.0,
             'image_url' => $photos[0] ?? null,
-            'categories' => $categories,
-            'tags' => $categories, // For compatibility with ItemCardNew
+            'tags' => inventory_string_list($row['categories'] ?? null),
             'seller' => inventory_display_name($row),
-            'seller_id' => (int)$row['seller_id'],
-            'seller_username' => inventory_username_from_email($row['email'] ?? null),
-            'item_location' => $row['item_location'] ?? '',
-            'item_condition' => $row['item_condition'] ?? '',
             'status' => $row['item_status'] ?? 'Active',
             'created_at' => $row['created_at'],
-            'date_listed' => $row['date_listed'],
         ];
     }
     $stmt->close();
