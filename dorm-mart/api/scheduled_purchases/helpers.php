@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../chat/helpers.php';
 require_once __DIR__ . '/../helpers/notifications.php';
 require_once __DIR__ . '/../helpers/inventory.php';
+require_once __DIR__ . '/../confirm_purchases/helpers.php';
 
 function scheduled_purchase_has_active_accepted(mysqli $conn, int $productId, int $excludeRequestId): bool
 {
@@ -137,21 +138,27 @@ function scheduled_purchase_has_open_request(mysqli $conn, int $productId): bool
     return $row && (int)$row['cnt'] > 0;
 }
 
-/** Status of the newest Confirm Purchase form sent for a schedule, or null if none. */
-function scheduled_purchase_latest_confirm_status(mysqli $conn, int $requestId): ?string
+/**
+ * Status of the newest Confirm Purchase form. One past its 24 hours is
+ * auto-accepted first, so cancelling cannot undo a sale that already stands.
+ * Runs inside the caller's transaction, which must commit to keep that.
+ */
+function scheduled_purchase_settle_confirm_status(mysqli $conn, int $requestId): ?string
 {
     $stmt = $conn->prepare(
-        'SELECT status FROM confirm_purchase_requests
+        'SELECT confirm_request_id, scheduled_request_id, status, expires_at
+           FROM confirm_purchase_requests
           WHERE scheduled_request_id = ?
           ORDER BY confirm_request_id DESC
-          LIMIT 1'
+          LIMIT 1
+          FOR UPDATE'
     );
     $stmt->bind_param('i', $requestId);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
-    return $row ? (string)$row['status'] : null;
+    return $row ? (string)auto_finalize_confirm_request($conn, $row)['status'] : null;
 }
 
 function scheduled_purchase_now_utc_atom(): string
@@ -305,7 +312,7 @@ function scheduled_purchase_cancel_all_for_user(mysqli $conn, int $userId, strin
     foreach ($schedules as $schedule) {
         $requestId = (int)$schedule['request_id'];
         // A completed sale stays completed; only unfinished schedules are cancelled.
-        if (in_array(scheduled_purchase_latest_confirm_status($conn, $requestId),
+        if (in_array(scheduled_purchase_settle_confirm_status($conn, $requestId),
                 ['buyer_accepted', 'auto_accepted', 'payment_completed'], true)) {
             continue;
         }

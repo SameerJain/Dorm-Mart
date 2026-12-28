@@ -217,6 +217,16 @@ auto_finalize_confirm_request($conn, row("SELECT * FROM confirm_purchase_request
 $conn->commit();
 check((int)row("SELECT sold FROM INVENTORY WHERE product_id=$product")['sold'] === 0, 'cancelled confirmation cannot auto-complete later');
 
+// Once the buyer's 24 hours are up the sale stands, even if nothing has accepted it yet.
+[$product, $conversation] = fixture();
+$request = accepted($product, $conversation);
+$confirmationId = (int)confirm($product, $conversation, $request)['body']['data']['confirm_request_id'];
+$conn->query("UPDATE confirm_purchase_requests SET expires_at=DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE confirm_request_id=$confirmationId");
+check(api(1, 'scheduled_purchases/cancel.php', ['request_id' => $request])['status'] === 409, 'seller cannot cancel after the 24-hour auto-accept deadline');
+check(row("SELECT status FROM confirm_purchase_requests WHERE confirm_request_id=$confirmationId")['status'] === 'auto_accepted'
+    && row("SELECT status FROM scheduled_purchase_requests WHERE request_id=$request")['status'] === 'accepted'
+    && (int)row("SELECT sold FROM INVENTORY WHERE product_id=$product")['sold'] === 1, 'a late cancel attempt completes the sale instead');
+
 [$product, $conversation] = fixture();
 $request = accepted($product, $conversation);
 check(rejected(api(1, 'seller_dashboard/set_item_status.php', ['id' => $product, 'status' => 'Active'])), 'reserved listing cannot be manually reactivated');
@@ -368,7 +378,14 @@ check(row("SELECT item_status FROM INVENTORY WHERE product_id=$product")['item_s
 [$product, $conversation] = fixture(3);
 $request = (int)schedule($product, $conversation)['body']['data']['request_id'];
 check(ok(api(3, 'scheduled_purchases/respond.php', ['request_id' => $request, 'action' => 'accept'])), 'buyer reserves before the seller is banned');
+[$lateProduct, $lateConversation] = fixture(3);
+$lateRequest = (int)schedule($lateProduct, $lateConversation)['body']['data']['request_id'];
+api(3, 'scheduled_purchases/respond.php', ['request_id' => $lateRequest, 'action' => 'accept']);
+$lateConfirmation = (int)confirm($lateProduct, $lateConversation, $lateRequest)['body']['data']['confirm_request_id'];
+$conn->query("UPDATE confirm_purchase_requests SET expires_at=DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE confirm_request_id=$lateConfirmation");
 check(ok(api(4, 'moderation/ban_user.php', ['user_id' => 1, 'banned' => true, 'reason' => 'Lifecycle test'])), 'moderator can ban the seller');
+check(row("SELECT status FROM confirm_purchase_requests WHERE confirm_request_id=$lateConfirmation")['status'] === 'auto_accepted'
+    && (int)row("SELECT sold FROM INVENTORY WHERE product_id=$lateProduct")['sold'] === 1, 'a ban keeps a sale whose 24-hour deadline had passed');
 check(row("SELECT status FROM scheduled_purchase_requests WHERE request_id=$request")['status'] === 'cancelled', "banning cancels the banned user's open schedules");
 check(row("SELECT item_status FROM INVENTORY WHERE product_id=$product")['item_status'] === 'Active', 'the reserved item is released when its seller is banned');
 $results = api(3, 'search/get_search_items.php', ['q' => 'Lifecycle desk'])['body'] ?? [];
