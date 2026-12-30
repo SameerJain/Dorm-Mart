@@ -138,7 +138,7 @@ if (!function_exists('inventory_product_payload')) {
             'seller'         => inventory_display_name($row, $sellerFallback, 'first_name', 'last_name', $emailKey),
             // Clients link to profiles by username; the address itself is not theirs to see.
             'seller_username' => inventory_username_from_email($row['email'] ?? null),
-            'created_at'     => !empty($row['date_listed']) ? ($row['date_listed'] . ' 00:00:00') : null,
+            'created_at'     => ($row['date_listed'] ?? null) ?: null,
         ];
     }
 }

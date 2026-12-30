@@ -125,9 +125,14 @@ describe("parseDateValue", () => {
   test("strings: ISO, space-separated, and zone-less forms", () => {
     expect(parseDateValue("2026-01-15T12:00:00Z").getTime()).toBe(Date.UTC(2026, 0, 15, 12));
     expect(parseDateValue(" 2026-01-15T12:00:00Z ").getTime()).toBe(Date.UTC(2026, 0, 15, 12));
-    // A space between date and time is read as local time, the same as a T.
-    expect(parseDateValue("2026-01-15 12:30:00").getTime()).toBe(new Date(2026, 0, 15, 12, 30).getTime());
+    // A space between date and time is how MySQL writes one, and the database is in UTC.
+    expect(parseDateValue("2026-01-15 12:30:00").getTime()).toBe(Date.UTC(2026, 0, 15, 12, 30));
+    expect(parseDateValue("2026-01-15 12:30:00.5").getTime()).toBe(Date.UTC(2026, 0, 15, 12, 30, 0, 500));
     expect(parseDateValue("2026-01-15T12:30:00").getTime()).toBe(new Date(2026, 0, 15, 12, 30).getTime());
+  });
+
+  test("a day with no time stays on that day in every time zone", () => {
+    expect(parseDateValue("2026-01-15").getTime()).toBe(new Date(2026, 0, 15).getTime());
   });
 
   test("only the first space becomes a T", () => {

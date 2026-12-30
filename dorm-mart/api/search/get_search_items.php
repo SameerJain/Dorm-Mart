@@ -336,7 +336,7 @@ try {
         $statusOut = 'AVAILABLE';
         $createdAt = null;
         if (!empty($row['date_listed'])) {
-            $createdAt = $row['date_listed'] . ' 00:00:00';
+            $createdAt = $row['date_listed'];
             $ts = strtotime($row['date_listed']);
             if ($ts !== false) {
                 $diffHrs = ($now - $ts) / 3600;
