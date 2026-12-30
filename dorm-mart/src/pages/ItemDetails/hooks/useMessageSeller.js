@@ -67,7 +67,6 @@ export default function useMessageSeller({
         convId,
         receiverId: normalized?.sellerId ?? null,
         receiverName: normalized?.sellerName ?? null,
-        autoMessage: result.auto_message ?? null,
       };
 
       if (returnTo) {

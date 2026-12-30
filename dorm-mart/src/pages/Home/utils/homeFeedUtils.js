@@ -50,20 +50,10 @@ export function shuffleArray(items) {
   return copy;
 }
 
-/** @param {string | null | undefined} sellerUsername
- * @param {string | null} sellerEmail */
-function deriveSellerUsername(sellerUsername, sellerEmail) {
-  if (sellerUsername) return sellerUsername;
-  if (!sellerEmail) return null;
-  const localPart = String(sellerEmail).split("@")[0]?.trim();
-  return localPart || null;
-}
-
 /**
  * @param {{id?: number, title?: string, price?: number | string, image?: string | null,
  *   image_url?: string, created_at?: string, tags?: string[] | string, category?: string,
  *   status?: string, seller?: string, sold_by?: string, seller_name?: string,
- *   seller_username?: string | null, email?: string, seller_email?: string,
  *   rating?: number, location?: string, campus?: string, is_wishlisted?: boolean,
  *   personalized?: boolean | number}} data
  */
@@ -81,7 +71,6 @@ export function normalizeLandingItem(data, index = 0) {
   const hours = createdAtTs ? (Date.now() - createdAtTs) / 36e5 : null;
   const tags = parseListField(data.tags);
   const category = data.category || (tags.length ? tags[0] : "General");
-  const sellerEmail = data.email || data.seller_email || null;
 
   return {
     id: data.id ?? index,
@@ -93,8 +82,6 @@ export function normalizeLandingItem(data, index = 0) {
     category,
     createdAtTs,
     seller: data.seller || data.sold_by || data.seller_name || "Unknown Seller",
-    sellerUsername: deriveSellerUsername(data.seller_username, sellerEmail),
-    sellerEmail,
     rating: typeof data.rating === "number" ? data.rating : 4.7,
     location: data.location || data.campus || "North Campus",
     isWishlisted: data.is_wishlisted === true,

@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import fc from "fast-check";
 import {
   coerceBoolean,
@@ -333,4 +336,15 @@ describe("parseListField properties", () => {
       }),
     );
   });
+});
+
+test.each(["America/New_York", "UTC", "Asia/Tokyo"])("a date without a time shows as that same day in %s", (zone) => {
+  // Jest pins its own time zone, so this runs the module in a process that has another one.
+  const source = readFileSync(path.join(__dirname, "../../utils/formatters.js"), "utf8");
+  const day = execFileSync(process.execPath, ["--input-type=module"], {
+    input: `${source}\nconsole.log(parseDateValue("2026-12-28").toDateString());`,
+    env: { ...process.env, TZ: zone },
+    encoding: "utf8",
+  });
+  expect(day.trim()).toBe("Mon Dec 28 2026");
 });

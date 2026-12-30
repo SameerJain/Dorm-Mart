@@ -71,5 +71,5 @@ export function useTheme() {
     applyThemeToDOM(serverTheme);
   }, []);
 
-  return { theme, updateTheme, syncFromServerIfNoPending, isLoading: false };
+  return { theme, updateTheme, syncFromServerIfNoPending };
 }

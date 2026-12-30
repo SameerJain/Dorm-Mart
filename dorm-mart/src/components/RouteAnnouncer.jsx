@@ -11,7 +11,6 @@ const PAGE_TITLES = [
   ["/app/listings", "Search results"],
   ["/app/viewproduct", "Listing"],
   ["/app/viewreceipt", "Receipt"],
-  ["/app/purchase-history/item-detail", "Purchase details"],
   ["/app/purchase-history", "Purchase history"],
   ["/app/notification", "Notifications"],
   ["/app/chat", "Chat"],

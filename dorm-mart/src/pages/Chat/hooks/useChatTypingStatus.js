@@ -5,9 +5,7 @@ import logger from "../../../utils/logger";
 
 export default function useChatTypingStatus({
   activeConvId,
-  conversations,
   setDraft,
-  taRef,
 }) {
   const typingTimeoutRef = useRef(null);
   const typingStatusTimeoutRef = useRef(null);
@@ -119,18 +117,6 @@ export default function useChatTypingStatus({
 
   const handleDraftChange = useCallback(
     (e) => {
-      const currentConv = conversations.find((c) => c.conv_id === activeConvId);
-      if (currentConv?.item_deleted) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (taRef.current) {
-          taRef.current.value = "";
-          taRef.current.blur();
-        }
-        setDraft("");
-        return false;
-      }
-
       setDraft(e.target.value);
 
       if (!activeConvId || !isMountedRef.current) return;
@@ -177,10 +163,8 @@ export default function useChatTypingStatus({
     [
       activeConvId,
       clearTypingTimers,
-      conversations,
       sendTypingStatus,
       setDraft,
-      taRef,
     ],
   );
 

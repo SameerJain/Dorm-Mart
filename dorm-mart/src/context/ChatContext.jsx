@@ -9,6 +9,7 @@ import {
 import { useLocation } from "react-router-dom";
 import logger from "../utils/logger";
 import { dateTimestamp } from "../utils/formatters";
+import { parseChatMetadata } from "../pages/Chat/utils/chatPageUtils";
 import {
   createImageMessageApi,
   createMessageApi,
@@ -289,32 +290,9 @@ export function ChatProvider({ children }) {
         }
 
         const normalized = raw.map((m) => {
-          const metadata = (() => {
-            if (!m.metadata) return null;
-            if (typeof m.metadata === "object") return m.metadata;
-            try {
-              return JSON.parse(m.metadata);
-            } catch {
-              return null;
-            }
-          })();
-          const senderIdNum = Number(m.sender_id);
-          if (!Number.isInteger(senderIdNum) || senderIdNum <= 0) {
-            return {
-              message_id: m.message_id,
-              sender: "them",
-              content: m.content,
-              image_url: m.image_url,
-              ts: dateTimestamp(m.created_at, 0),
-              editedAt: dateTimestamp(m.edited_at),
-              deletedAt: dateTimestamp(m.deleted_at),
-              activityTs: dateTimestamp(m.deleted_at || m.edited_at || m.created_at, 0),
-              metadata,
-            };
-          }
           return {
             message_id: m.message_id,
-            sender: senderIdNum === myIdNum ? "me" : "them",
+            sender: Number(m.sender_id) === myIdNum ? "me" : "them",
             content: m.content,
             // Uncensored text of the viewer's own messages, used to edit them.
             rawContent: typeof m.raw_content === "string" ? m.raw_content : undefined,
@@ -323,7 +301,7 @@ export function ChatProvider({ children }) {
             editedAt: dateTimestamp(m.edited_at),
             deletedAt: dateTimestamp(m.deleted_at),
             activityTs: dateTimestamp(m.deleted_at || m.edited_at || m.created_at, 0),
-            metadata,
+            metadata: parseChatMetadata(m.metadata),
           };
         });
 
@@ -796,7 +774,6 @@ export function ChatProvider({ children }) {
     clearNotificationsLocal,
     removeConversationLocal,
     refreshConversations: () => loadConversations(),
-    _config: { POLL_MS: NEW_MSG_POLL_MS, UNREAD_MSG_POLL_MS },
   };
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

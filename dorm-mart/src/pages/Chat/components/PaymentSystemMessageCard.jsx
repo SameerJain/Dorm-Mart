@@ -20,7 +20,7 @@ export default function PaymentSystemMessageCard({ message }) {
       <p className="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">{content[0]}</p>
       <p className="mt-1 text-sm text-emerald-950 dark:text-emerald-100">{content[1]}</p>
       {metadata.confirm_request_id && (
-        <a href={`#/app/viewReceipt?confirm_request_id=${metadata.confirm_request_id}`} className="mt-2 inline-block text-sm font-semibold text-emerald-800 underline hover:no-underline dark:text-emerald-200">View receipt</a>
+        <a href={`#/app/viewReceipt?id=${metadata.inventory_product_id}&confirm_request_id=${metadata.confirm_request_id}`} className="mt-2 inline-block text-sm font-semibold text-emerald-800 underline hover:no-underline dark:text-emerald-200">View receipt</a>
       )}
     </div>
   );

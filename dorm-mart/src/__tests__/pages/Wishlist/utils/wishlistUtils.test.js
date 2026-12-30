@@ -32,8 +32,6 @@ describe("normalizeWishlistItems", () => {
       tags: [],
       status: "AVAILABLE",
       seller: "Unknown Seller",
-      sellerUsername: null,
-      sellerEmail: null,
     });
   });
 
@@ -91,15 +89,8 @@ describe("normalizeWishlistItems", () => {
     expect(one({ image_url: null }).img).toBeNull();
   });
 
-  test("seller name and email: the first available, with the username from the record or the email", () => {
+  test("the seller name comes from the record", () => {
     expect(one({ seller: "Ava" }).seller).toBe("Ava");
-    expect(one({ email: "a@x.edu", seller_email: "b@x.edu" }).sellerEmail).toBe("a@x.edu");
-    expect(one({ seller_email: "b@x.edu" }).sellerEmail).toBe("b@x.edu");
-    expect(one({ seller_username: "ava", email: "other@x.edu" }).sellerUsername).toBe("ava");
-    expect(one({ email: "ava.lee@x.edu" }).sellerUsername).toBe("ava.lee");
-    expect(one({ seller_email: "sam@x.edu" }).sellerUsername).toBe("sam");
-    expect(one({ email: 12 }).sellerUsername).toBeNull();
-    expect(one({ email: 12 }).sellerEmail).toBe(12);
   });
 });
 

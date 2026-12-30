@@ -1,6 +1,7 @@
 import { API_BASE } from "../utils/apiConfig";
 import { csrfFetch } from "../utils/csrfFetch";
 import logger from "../utils/logger";
+import { parseChatMetadata } from "../pages/Chat/utils/chatPageUtils";
 
 // Shared with RootLayout so the two startup auth checks become one request.
 export { fetchMe } from "../utils/handleAuth";
@@ -92,16 +93,6 @@ export async function tickFetchNewMessages(
 
   const messages = raw.map((m) => {
     const senderIdNum = Number(m.sender_id);
-    const metadata = (() => {
-      if (!m.metadata) return null;
-      if (typeof m.metadata === "object") return m.metadata;
-      try {
-        return JSON.parse(m.metadata);
-      } catch {
-        return null;
-      }
-    })();
-
     const imageUrl = m.image_url ?? m.imagePath ?? m.image_path ?? null;
 
     const base = {
@@ -117,7 +108,7 @@ export async function tickFetchNewMessages(
       editedAt: m.edited_at ? Date.parse(m.edited_at) : null,
       deletedAt: m.deleted_at ? Date.parse(m.deleted_at) : null,
       activityTs: Date.parse(m.activity_at || m.edited_at || m.created_at),
-      metadata,
+      metadata: parseChatMetadata(m.metadata),
     };
 
     if (imageUrl) base.image_url = imageUrl;

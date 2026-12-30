@@ -38,13 +38,10 @@ function ProductListingPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Supports both routed and nested /product-listing/new mounts.
-  const matchNewAbs = useMatch({ path: "/product-listing/new", end: true });
-  const matchNewApp = useMatch({ path: "/app/product-listing/new", end: true });
-  const matchNewRel = useMatch({ path: "new", end: true });
+  const matchNew = useMatch("/app/product-listing/new");
 
   const isEdit = Boolean(id);
-  const isNew = !isEdit && Boolean(matchNewAbs || matchNewApp || matchNewRel);
+  const isNew = !isEdit && Boolean(matchNew);
 
   const [title, setTitle] = useState(DEFAULT_FORM.title);
   const [categories, setCategories] = useState(() => [
@@ -228,23 +225,7 @@ function ProductListingPage() {
 
         setTitle(data.title || "");
 
-        let cats = [];
-        if (Array.isArray(data.tags)) {
-          cats = data.tags;
-        } else if (data.categories) {
-          try {
-            const parsed =
-              typeof data.categories === "string"
-                ? JSON.parse(data.categories)
-                : data.categories;
-            if (Array.isArray(parsed)) {
-              cats = parsed;
-            }
-          } catch (e) {
-            logger.warn("Failed to parse categories:", e);
-          }
-        }
-        setCategories(cats);
+        setCategories(data.tags);
 
         setItemLocation(data.item_location || "");
         setCondition(data.item_condition || "");
@@ -253,24 +234,7 @@ function ProductListingPage() {
         setAcceptTrades(data.trades === true || data.trades === 1);
         setPriceNegotiable(data.price_nego === true || data.price_nego === 1);
 
-        let existingPhotos = [];
-        if (Array.isArray(data.photos)) {
-          existingPhotos = data.photos;
-        } else if (typeof data.photos === "string" && data.photos) {
-          try {
-            const parsed = JSON.parse(data.photos);
-            if (Array.isArray(parsed)) {
-              existingPhotos = parsed;
-            }
-          } catch (e) {
-            existingPhotos = data.photos
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean);
-          }
-        }
-
-        const imageObjects = existingPhotos.map((url) => {
+        const imageObjects = data.photos.map((url) => {
           return {
             file: null,
             url: resolveProductPhotoUrl(url, {
@@ -304,16 +268,6 @@ function ProductListingPage() {
       clearTimeout(redirectTimer);
     };
   }, [id, isEdit, navigate]);
-
-  useEffect(() => {
-    if (isNew) {
-      resetFormFields();
-      setServerMsg(null);
-      setLoadError(null);
-      setListingStatus(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNew]);
 
   const clearError = (field) => {
     setErrors((current) => {
@@ -448,13 +402,6 @@ function ProductListingPage() {
     reader.onload = function (ev) {
       const img = new Image();
       img.onload = function () {
-        // Check image limit again before adding (in case user added images while file was loading)
-        if (images.length >= LIMITS.images) {
-          setMediaError(`Maximum ${LIMITS.images} media files allowed.`);
-          e.target.value = null;
-          return;
-        }
-
         const w = img.width;
         const h = img.height;
         if (w === h) {
@@ -468,11 +415,6 @@ function ProductListingPage() {
           });
           clearError("images");
         } else {
-          if (images.length >= LIMITS.images) {
-            setMediaError(`Maximum ${LIMITS.images} media files allowed.`);
-            e.target.value = null;
-            return;
-          }
           setCropImageSrc(ev.target.result);
           setCropImgEl(img);
           setPendingFileName(file.name || "image.png");
@@ -611,12 +553,6 @@ function ProductListingPage() {
       (blob) => {
         if (!blob) {
           setShowCropper(false);
-          return;
-        }
-
-        if (images.length >= LIMITS.images) {
-          setMediaError(`Maximum ${LIMITS.images} media files allowed.`);
-          resetCropper();
           return;
         }
 
