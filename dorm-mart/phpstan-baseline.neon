@@ -55,26 +55,8 @@ parameters:
 			path: api/chat/create_message.php
 
 		-
-			message: '#^Call to function is_string\(\) with non\-falsy\-string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: api/chat/ensure_conversation.php
-
-		-
-			message: '#^Left side of && is always true\.$#'
-			identifier: booleanAnd.leftAlwaysTrue
-			count: 1
-			path: api/chat/ensure_conversation.php
-
-		-
 			message: '#^Negated boolean expression is always false\.$#'
 			identifier: booleanNot.alwaysFalse
-			count: 2
-			path: api/chat/ensure_conversation.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between non\-falsy\-string and '''' will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: api/chat/ensure_conversation.php
 
@@ -211,26 +193,8 @@ parameters:
 			path: api/scheduled_purchases/proposal.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between literal\-string&lowercase\-string&non\-falsy\-string and '''' will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: api/search/get_search_items.php
-
-		-
 			message: '#^Variable \$_POST on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.variable
-			count: 1
-			path: api/search/get_search_items.php
-
-		-
-			message: '#^Variable \$parts in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
-			count: 1
-			path: api/search/get_search_items.php
-
-		-
-			message: '#^Variable \$where in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
 			count: 1
 			path: api/search/get_search_items.php
 
