@@ -9,15 +9,6 @@ export default {
   future: {
     hoverOnlyWhenSupported: true,
   },
-  theme: {
-    extend: {
-      fontFamily: {
-        sirin: ['"Sirin Stencil"', "serif"],
-        tai: ['"Tai Heritage Pro"', "serif"],
-        taprom: ["Taprom", "cursive"],
-      },
-    },
-  },
   plugins: [
     // Registered as variants rather than `raw` screens, which would disable
     // Tailwind's built-in max-* breakpoint variants.

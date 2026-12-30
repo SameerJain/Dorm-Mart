@@ -11,7 +11,6 @@ import ResetPasswordConfirmation from "./pages/ResetPassword/ResetPasswordConfir
 import ForgotPasswordConfirmation from "./pages/ResetPassword/ForgotPasswordConfirmation.jsx";
 import ResetPasswordForm from "./pages/ResetPassword/ResetPasswordForm.jsx";
 import PurchaseHistoryPage from "./pages/PurchaseHistory/PurchaseHistoryPage";
-import PurchaseHistoryLayout from "./pages/PurchaseHistory/PurchaseHistoryLayout";
 import ProductListingPage from "./pages/ItemForms/ProductListingPage.jsx";
 import CreateAccount from "./pages/AccountCreation/AccountCreationPage.jsx";
 import ChangePasswordPage from "./pages/Settings/ChangePassword.jsx";
@@ -24,7 +23,6 @@ import DeleteAccountPage from "./pages/Settings/DeleteAccount.jsx";
 import TwoFactorAuthentication from "./pages/Settings/TwoFactorAuthentication.jsx";
 import PaymentsPage from "./pages/Settings/PaymentsPage.jsx";
 import AboutUs from "./pages/Settings/AboutUs.jsx";
-import ItemDetailPage from "./pages/PurchaseHistory/ItemDetailPage.jsx";
 import SellerDashboardPage from "./pages/SellerDashboard/SellerDashboardPage.jsx";
 import SchedulePurchasePage from "./pages/ScheduledPurchases/SchedulePurchasePage.jsx";
 import ConfirmPurchasePage from "./pages/ScheduledPurchases/ConfirmPurchasePage.jsx";
@@ -140,11 +138,7 @@ export const router = createHashRouter([
       { path: "viewReceipt/:id", element: <ViewReceipt /> },
       {
         path: "purchase-history",
-        element: <PurchaseHistoryLayout />,
-        children: [
-          { index: true, element: <PurchaseHistoryPage /> },
-          { path: "item-detail/:id", element: <ItemDetailPage /> },
-        ],
+        element: <PurchaseHistoryPage />,
       },
       {
         path: "notification",

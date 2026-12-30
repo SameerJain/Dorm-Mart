@@ -31,10 +31,10 @@ try {
 
     // Every check below runs under locks so it still holds when the UPDATE lands:
     // the seller row (taken first, same order as product_listing.php) serializes
-    // the active-listing cap, and the listing row serializes against a buyer
+    // the listing cap, and the listing row serializes against a buyer
     // accepting a schedule for it at the same moment.
     $conn->begin_transaction();
-    $activeCount = listing_cap_locked_active_count($conn, $userId, $id);
+    $statusCount = listing_cap_locked_count($conn, $userId, $status, $id);
 
     $checkStmt = $conn->prepare('SELECT sold, item_status, title, photos FROM INVENTORY WHERE product_id = ? AND seller_id = ? LIMIT 1 FOR UPDATE');
     $checkStmt->bind_param('ii', $id, $userId);
@@ -65,8 +65,9 @@ try {
         ], 409);
     }
 
-    if ($status === 'Active' && $activeCount >= MAX_ACTIVE_LISTINGS_PER_SELLER) {
-        json_response(['success' => false, 'error' => listing_cap_error('activating this one')], 403);
+    if (in_array($status, ['Active', 'Draft'], true) && $statusStr !== $status && $statusCount >= MAX_LISTINGS_PER_STATUS) {
+        $action = $status === 'Draft' ? 'saving this listing as a draft' : 'activating this one';
+        json_response(['success' => false, 'error' => listing_cap_error($action, $status)], 403);
     }
 
     $stmt = $conn->prepare(
@@ -105,8 +106,9 @@ try {
         $wishlistDelete->bind_param('i', $id);
         $wishlistDelete->execute();
         $wishlistDelete->close();
-        $resetCount = $conn->prepare('UPDATE INVENTORY SET sold = 1, wishlisted = 0, date_sold = CURDATE() WHERE product_id = ?');
-        $resetCount->bind_param('i', $id);
+        $resetCount = $conn->prepare('UPDATE INVENTORY SET sold = 1, wishlisted = 0, date_sold = ? WHERE product_id = ?');
+        $today = campus_date();
+        $resetCount->bind_param('si', $today, $id);
         $resetCount->execute();
         $resetCount->close();
     }

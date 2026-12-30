@@ -4,6 +4,7 @@ declare(strict_types=1);
 // Pure-function checks for shared API helpers. No database or network.
 
 require_once __DIR__ . '/../helpers/file_stream.php';
+require_once __DIR__ . '/../helpers/inventory.php';
 require_once __DIR__ . '/../helpers/promo_unsubscribe.php';
 require_once __DIR__ . '/../helpers/request.php';
 require_once __DIR__ . '/../utility/transactional_email_html.php';
@@ -327,5 +328,10 @@ property_case(
 
 $_SERVER = $propertyServer;
 putenv($propertyProxies === false ? 'TRUSTED_PROXY_IPS' : 'TRUSTED_PROXY_IPS=' . $propertyProxies);
+
+// Listing dates follow the campus calendar, not UTC: an evening in Buffalo is already tomorrow there.
+expect_same(campus_date(new DateTimeImmutable('2026-12-29 01:30:00 UTC')), '2026-12-28', 'an evening sale is dated that day');
+expect_same(campus_date(new DateTimeImmutable('2026-07-02 03:59:00 UTC')), '2026-07-01', 'daylight saving time is followed');
+expect_same(campus_date(new DateTimeImmutable('2026-12-28 17:00:00 UTC')), '2026-12-28', 'a midday sale is dated that day');
 
 echo "PASS: {$checks} helper checks\n";

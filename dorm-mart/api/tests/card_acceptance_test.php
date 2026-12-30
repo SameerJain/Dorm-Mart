@@ -430,13 +430,24 @@ $videoOnly = api_multipart(1, 'seller_dashboard/product_listing.php', $listingFi
 check($videoOnly['status'] === 400 && isset($videoOnly['body']['errors']['images']),
     '#132 a video alone cannot replace the required listing photo');
 $listingFields['images[1]'] = new CURLFile($tinyPng, 'image/png', 'desk.png');
+// The listing form sends square photos as they came from the phone, location data included.
+$gpsPhoto = (string)tempnam(sys_get_temp_dir(), 'dm_gps');
+imagejpeg(imagecreatetruecolor(20, 20), $gpsPhoto);
+$jpeg = (string)file_get_contents($gpsPhoto);
+$exif = "Exif\0\0GPS-SECRET";
+file_put_contents($gpsPhoto, substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2));
+$listingFields['images[2]'] = new CURLFile($gpsPhoto, 'image/jpeg', 'phone.jpg');
 $media = api_multipart(1, 'seller_dashboard/product_listing.php', $listingFields)['body']['image_urls'] ?? [];
-harness_on_cleanup(static function () use ($media): void {
+harness_on_cleanup(static function () use ($media, $gpsPhoto): void {
     require_once __DIR__ . '/../helpers/image_upload.php';
+    @unlink($gpsPhoto);
     foreach ($media as $url) @unlink(data_images_dir() . '/' . basename($url));
 });
-check(array_map(static fn($url) => pathinfo($url, PATHINFO_EXTENSION), $media) === ['png', 'webm'],
+check(array_map(static fn($url) => pathinfo($url, PATHINFO_EXTENSION), $media) === ['png', 'webm', 'jpg'],
     '#132 publishing keeps the photo first and the video second');
+require_once __DIR__ . '/../helpers/image_upload.php';
+$savedPhoto = (string)@file_get_contents(data_images_dir() . '/' . basename((string)($media[2] ?? '')));
+check($savedPhoto !== '' && !str_contains($savedPhoto, 'GPS-SECRET'), 'listing photos drop hidden location data');
 
 // --- Upload quota (added for review videos after the uploads audit) ---------------------------------
 // Twenty uploads per ten minutes: prime nineteen, so the twentieth is the last one allowed.
@@ -454,5 +465,21 @@ harness_on_cleanup(static function () use ($twentieth): void {
 check(ok($twentieth), 'upload quota: the twentieth video in the window is accepted');
 $twentyFirst = $uploadVideo();
 check($twentyFirst['status'] === 429 && preg_match('/^Retry-After: \d+\r?$/mi', $twentyFirst['headers']) === 1, 'upload quota: the twenty-first is refused with a retry time');
+
+// Drafts skip the 25-listing cap, so listing media has the same limit as the other uploads.
+$listingKey = hash('sha256', 'image_upload_listing_media' . "\0" . '1');
+$conn->query("REPLACE INTO login_rate_limits (session_id, failed_login_attempts, last_failed_attempt) VALUES ('$listingKey', 19, UTC_TIMESTAMP())");
+$saveDraft = static fn(array $files): array => api_multipart(1, 'seller_dashboard/product_listing.php', ['title' => 'Quota draft', 'status' => 'Draft'] + $files);
+$draftPhoto = ['images[0]' => new CURLFile($tinyPng, 'image/png', 'desk.png')];
+$lastDraft = $saveDraft($draftPhoto);
+harness_on_cleanup(static function () use ($lastDraft): void {
+    foreach ($lastDraft['body']['image_urls'] ?? [] as $url) @unlink(data_images_dir() . '/' . basename($url));
+});
+check(ok($lastDraft), 'listing upload quota: the twentieth save with media in the window is accepted');
+$filesBefore = count(scandir(data_images_dir()));
+$refusedDraft = $saveDraft($draftPhoto);
+check($refusedDraft['status'] === 429 && ($refusedDraft['body']['error'] ?? '') !== '' && count(scandir(data_images_dir())) === $filesBefore,
+    'listing upload quota: the twenty-first is refused and stores nothing');
+check(ok($saveDraft([])), 'listing upload quota: saving without new media still works');
 
 harness_finish();

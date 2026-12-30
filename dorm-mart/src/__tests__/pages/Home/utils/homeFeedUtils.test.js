@@ -115,8 +115,6 @@ describe("normalizeLandingItem", () => {
       category: "General",
       createdAtTs: 0,
       seller: "Unknown Seller",
-      sellerUsername: null,
-      sellerEmail: null,
       rating: 4.7,
       location: "North Campus",
       isWishlisted: false,
@@ -156,18 +154,6 @@ describe("normalizeLandingItem", () => {
     expect(normalizeLandingItem({ seller_name: "C" }).seller).toBe("C");
     expect(normalizeLandingItem({ location: "Ellicott", campus: "South" }).location).toBe("Ellicott");
     expect(normalizeLandingItem({ campus: "South" }).location).toBe("South");
-  });
-
-  test("the seller username comes from the record, else the email's local part", () => {
-    expect(
-      normalizeLandingItem({ seller_username: "ava", email: "other@buffalo.edu" }).sellerUsername,
-    ).toBe("ava");
-    const fromEmail = normalizeLandingItem({ email: " ava.lee@buffalo.edu ", seller_email: "x@y.z" });
-    expect(fromEmail.sellerUsername).toBe("ava.lee");
-    expect(fromEmail.sellerEmail).toBe(" ava.lee@buffalo.edu ");
-    expect(normalizeLandingItem({ seller_email: "sam@buffalo.edu" }).sellerEmail).toBe("sam@buffalo.edu");
-    expect(normalizeLandingItem({ email: "@buffalo.edu" }).sellerUsername).toBeNull();
-    expect(normalizeLandingItem({ email: "" }).sellerUsername).toBeNull();
   });
 
   test("the rating is used only when it is a number", () => {

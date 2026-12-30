@@ -71,9 +71,10 @@ try {
 
     // A purchase the buyer confirmed (or that auto-accepted or was paid) is closed.
     if ($currentStatus === 'accepted') {
-        $confirmStatus = scheduled_purchase_latest_confirm_status($conn, $requestId);
+        $confirmStatus = scheduled_purchase_settle_confirm_status($conn, $requestId);
         if (in_array($confirmStatus, ['buyer_accepted', 'auto_accepted', 'payment_completed'], true)) {
-            $conn->rollback();
+            // Keep an auto-accept that just ran.
+            $conn->commit();
             json_response(['success' => false, 'error' => 'This purchase has already been completed'], 409);
         }
     }

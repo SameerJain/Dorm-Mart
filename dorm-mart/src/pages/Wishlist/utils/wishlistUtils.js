@@ -13,7 +13,6 @@ export function normalizeWishlistItems(
 
   return payload.data.map((item) => {
     const createdAt = parseDateValue(item.created_at || item.date_listed);
-    const sellerEmail = item.email || item.seller_email || null;
 
     return {
       id: item.product_id,
@@ -33,10 +32,6 @@ export function normalizeWishlistItems(
           ? "JUST POSTED"
           : "AVAILABLE"),
       seller: item.seller || "Unknown Seller",
-      sellerUsername:
-        item.seller_username ||
-        (typeof sellerEmail === "string" ? sellerEmail.split("@")[0] : null),
-      sellerEmail,
     };
   });
 }

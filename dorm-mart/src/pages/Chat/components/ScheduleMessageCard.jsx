@@ -5,6 +5,15 @@ import logger from "../../../utils/logger";
 import { formatCurrency, formatDateTime } from "../../../utils/formatters";
 import { CloseIcon, WarningIcon } from "../../../components/Icons";
 
+const REQUEST_STYLE = {
+  bgColor: "bg-blue-50 dark:bg-blue-900/30",
+  borderColor: "border-blue-400 dark:border-blue-700",
+  textColor: "text-blue-600 dark:text-blue-300",
+  iconColor: "text-blue-600 dark:text-blue-300",
+  innerBgColor: "bg-blue-100/50 dark:bg-blue-800/30",
+  showActions: false,
+};
+
 function ScheduleMessageCard({ message, isMine, onRespond }) {
   const metadata = message.metadata || {};
   const messageType = metadata.type;
@@ -86,14 +95,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
         scheduledStatus === "expired" ||
         hasBuyerResponse;
 
-      return {
-        bgColor: "bg-blue-50 dark:bg-blue-900/30",
-        borderColor: "border-blue-400 dark:border-blue-700",
-        textColor: "text-blue-600 dark:text-blue-300",
-        iconColor: "text-blue-600 dark:text-blue-300",
-        innerBgColor: "bg-blue-100/50 dark:bg-blue-800/30",
-        showActions: !hasResponded && !isMine,
-      };
+      return { ...REQUEST_STYLE, showActions: !hasResponded && !isMine };
     }
 
     switch (messageType) {
@@ -107,14 +109,6 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
           showActions: false,
         };
       case "schedule_denied":
-        return {
-          bgColor: "bg-red-50 dark:bg-red-900/30",
-          borderColor: "border-red-400 dark:border-red-700",
-          textColor: "text-red-700 dark:text-red-300",
-          iconColor: "text-red-600 dark:text-red-300",
-          innerBgColor: "bg-red-100/50 dark:bg-red-800/30",
-          showActions: false,
-        };
       case "schedule_cancelled":
         return {
           bgColor: "bg-red-50 dark:bg-red-900/30",
@@ -134,14 +128,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
           showActions: false,
         };
       default:
-        return {
-          bgColor: "bg-blue-50 dark:bg-blue-900/30",
-          borderColor: "border-blue-400 dark:border-blue-700",
-          textColor: "text-blue-600 dark:text-blue-300",
-          iconColor: "text-blue-600 dark:text-blue-300",
-          innerBgColor: "bg-blue-100/50 dark:bg-blue-800/30",
-          showActions: false,
-        };
+        return REQUEST_STYLE;
     }
   };
 
@@ -380,14 +367,14 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
           <div className="flex gap-2 pt-2">
             <button
               onClick={handleAccept}
-              disabled={isResponding || localResponseStatus !== null}
+              disabled={isResponding}
               className="flex-1 px-4 py-2 bg-green-50 dark:bg-green-900/30 border-2 border-green-400 dark:border-green-700 text-green-700 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-900/40 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium text-sm transition"
             >
               {isResponding ? "Processing..." : "Accept"}
             </button>
             <button
               onClick={handleDeny}
-              disabled={isResponding || localResponseStatus !== null}
+              disabled={isResponding}
               className="flex-1 px-4 py-2 bg-red-50 dark:bg-red-900/30 border-2 border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium text-sm transition"
             >
               {isResponding ? "Processing..." : "Deny"}

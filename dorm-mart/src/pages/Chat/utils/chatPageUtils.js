@@ -45,6 +45,7 @@ const CONFIRM_RESPONSE_TYPES = new Set([
 const ACCEPTED_CONFIRM_TYPES = new Set([
   "confirm_accepted",
   "confirm_auto_accepted",
+  "payment_completed",
 ]);
 const TERMINAL_CONFIRM_STATUSES = new Set([
   "buyer_accepted",

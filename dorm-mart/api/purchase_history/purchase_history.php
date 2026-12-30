@@ -44,34 +44,17 @@ try {
         case 'Last Year':
             $rangeStart = $now->modify('-1 year');
             break;
-        case 'All Time':
-        default:
-            $rangeStart = null; // No start limit
-            break;
     }
 
     $conn = db();
 
-    $historyItems = [];
-    $legacyItems = [];
-    
-    if ($rangeStart !== null) {
-        $historyItems = load_purchase_history_items($conn, $userId, $rangeStart, $rangeEnd);
-        $legacyItems = load_legacy_purchased_items(
-            $conn,
-            $userId,
-            $rangeStart->format('Y-m-d H:i:s'),
-            $rangeEnd->format('Y-m-d H:i:s')
-        );
-    } else {
-        $historyItems = load_purchase_history_items($conn, $userId, null, $rangeEnd);
-        $legacyItems = load_legacy_purchased_items(
-            $conn,
-            $userId,
-            '1970-01-01 00:00:00', // Very old date to get all items
-            $rangeEnd->format('Y-m-d H:i:s')
-        );
-    }
+    $historyItems = load_purchase_history_items($conn, $userId, $rangeStart, $rangeEnd);
+    $legacyItems = load_legacy_purchased_items(
+        $conn,
+        $userId,
+        $rangeStart !== null ? $rangeStart->format('Y-m-d H:i:s') : '1970-01-01 00:00:00',
+        $rangeEnd->format('Y-m-d H:i:s')
+    );
 
     // Some sales are in both tables. Old rows can reuse a listing's id for a
     // different item, so the title has to match too.
@@ -80,49 +63,14 @@ try {
     $legacyItems = array_filter($legacyItems, static fn(array $item): bool => !isset($listed[$item['item_id'] . '|' . $item['title']]));
     $rows = array_merge($historyItems, $legacyItems);
 
-    switch ($sort) {
-        case 'Oldest First':
-            usort($rows, static function (array $a, array $b): int {
-                $left = $a['transacted_at'] ?? '';
-                $right = $b['transacted_at'] ?? '';
-                if ($left === $right) {
-                    return 0;
-                }
-                return strcmp($left, $right);
-            });
-            break;
-        case 'Price: Low to High':
-            usort($rows, static function (array $a, array $b): int {
-                $priceA = isset($a['price']) ? (float)$a['price'] : 0;
-                $priceB = isset($b['price']) ? (float)$b['price'] : 0;
-                if ($priceA === $priceB) {
-                    return 0;
-                }
-                return $priceA <=> $priceB;
-            });
-            break;
-        case 'Price: High to Low':
-            usort($rows, static function (array $a, array $b): int {
-                $priceA = isset($a['price']) ? (float)$a['price'] : 0;
-                $priceB = isset($b['price']) ? (float)$b['price'] : 0;
-                if ($priceA === $priceB) {
-                    return 0;
-                }
-                return $priceB <=> $priceA;
-            });
-            break;
-        case 'Newest First':
-        default:
-            usort($rows, static function (array $a, array $b): int {
-                $left = $a['transacted_at'] ?? '';
-                $right = $b['transacted_at'] ?? '';
-                if ($left === $right) {
-                    return 0;
-                }
-                return strcmp($right, $left);
-            });
-            break;
-    }
+    $byDate = static fn(array $a, array $b): int => strcmp($a['transacted_at'], $b['transacted_at']);
+    $byPrice = static fn(array $a, array $b): int => (float)($a['price'] ?? 0) <=> (float)($b['price'] ?? 0);
+    usort($rows, match ($sort) {
+        'Oldest First' => $byDate,
+        'Price: Low to High' => $byPrice,
+        'Price: High to Low' => static fn(array $a, array $b): int => $byPrice($b, $a),
+        default => static fn(array $a, array $b): int => $byDate($b, $a),
+    });
 
     ob_end_clean(); // Clear output buffer before sending response
     json_response(['success' => true, 'data' => $rows]);
@@ -222,7 +170,6 @@ function load_purchase_history_items(mysqli $conn, int $userId, ?DateTimeImmutab
 
         $title = $meta['title'] ?? ('Item #' . $productId);
         $sellerName = $meta['seller_name'] ?? 'Unknown seller';
-        $imageUrl = $meta['image_url'] ?? '';
         $payment = !empty($entry['electronic_payment_id']) ? ($paymentStatuses[(int)$entry['electronic_payment_id']] ?? null) : null;
         $rows[] = [
             'item_id' => $productId,

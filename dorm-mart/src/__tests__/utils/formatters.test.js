@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import fc from "fast-check";
 import {
   coerceBoolean,
@@ -125,9 +128,14 @@ describe("parseDateValue", () => {
   test("strings: ISO, space-separated, and zone-less forms", () => {
     expect(parseDateValue("2026-01-15T12:00:00Z").getTime()).toBe(Date.UTC(2026, 0, 15, 12));
     expect(parseDateValue(" 2026-01-15T12:00:00Z ").getTime()).toBe(Date.UTC(2026, 0, 15, 12));
-    // A space between date and time is read as local time, the same as a T.
-    expect(parseDateValue("2026-01-15 12:30:00").getTime()).toBe(new Date(2026, 0, 15, 12, 30).getTime());
+    // A space between date and time is how MySQL writes one, and the database is in UTC.
+    expect(parseDateValue("2026-01-15 12:30:00").getTime()).toBe(Date.UTC(2026, 0, 15, 12, 30));
+    expect(parseDateValue("2026-01-15 12:30:00.5").getTime()).toBe(Date.UTC(2026, 0, 15, 12, 30, 0, 500));
     expect(parseDateValue("2026-01-15T12:30:00").getTime()).toBe(new Date(2026, 0, 15, 12, 30).getTime());
+  });
+
+  test("a day with no time stays on that day in every time zone", () => {
+    expect(parseDateValue("2026-01-15").getTime()).toBe(new Date(2026, 0, 15).getTime());
   });
 
   test("only the first space becomes a T", () => {
@@ -328,4 +336,15 @@ describe("parseListField properties", () => {
       }),
     );
   });
+});
+
+test.each(["America/New_York", "UTC", "Asia/Tokyo"])("a date without a time shows as that same day in %s", (zone) => {
+  // Jest pins its own time zone, so this runs the module in a process that has another one.
+  const source = readFileSync(path.join(__dirname, "../../utils/formatters.js"), "utf8");
+  const day = execFileSync(process.execPath, ["--input-type=module"], {
+    input: `${source}\nconsole.log(parseDateValue("2026-12-28").toDateString());`,
+    env: { ...process.env, TZ: zone },
+    encoding: "utf8",
+  });
+  expect(day.trim()).toBe("Mon Dec 28 2026");
 });

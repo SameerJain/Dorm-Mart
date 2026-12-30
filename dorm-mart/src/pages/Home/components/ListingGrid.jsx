@@ -13,8 +13,6 @@ export default function ListingGrid({ items }) {
           image={item.img || undefined}
           status={item.status}
           seller={item.seller}
-          sellerUsername={item.sellerUsername}
-          sellerEmail={item.sellerEmail}
           isWishlisted={item.isWishlisted}
         />
       ))}

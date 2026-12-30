@@ -27,7 +27,6 @@ function SellerDashboardPage() {
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  const [notice, setNotice] = useState("");
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [selectedReview, setSelectedReview] = useState(null);
   const [selectedReviewProduct, setSelectedReviewProduct] = useState(null);
@@ -95,12 +94,6 @@ function SellerDashboardPage() {
   };
 
   const openDeleteConfirm = (id) => {
-    const listing = listings.find((item) => item.id === id);
-    if (listing && String(listing.status || "").toLowerCase() === "sold") {
-      setNotice("Sold items stay on your dashboard as a record of the sale and can't be deleted.");
-      return;
-    }
-    setNotice("");
     setDeleteError("");
     setPendingDeleteId(id);
     setConfirmOpen(true);
@@ -182,15 +175,6 @@ function SellerDashboardPage() {
         <h2 className="text-2xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4 sm:mb-6">
           My Listings
         </h2>
-
-        {notice && (
-          <p
-            role="status"
-            className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            {notice}
-          </p>
-        )}
 
         {loading ? (
           <div className="text-center py-12">

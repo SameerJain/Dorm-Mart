@@ -167,8 +167,6 @@ export default function WishlistPage() {
                       image={item.img}
                       status={item.status}
                       seller={item.seller}
-                      sellerUsername={item.sellerUsername}
-                      sellerEmail={item.sellerEmail}
                       isWishlisted={true}
                       showRemoveButton={true}
                       fixedWidth={true}

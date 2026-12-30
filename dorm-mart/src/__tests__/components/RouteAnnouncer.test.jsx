@@ -45,7 +45,6 @@ describe("pageTitleForPath", () => {
     ["/app/viewreceipt", "Receipt"],
     ["/app/product-listing/edit/7", "Edit listing"],
     ["/app/product-listing/new", "New listing"],
-    ["/app/purchase-history/item-detail/3", "Purchase details"],
     ["/app/purchase-history", "Purchase history"],
     ["/app/seller-dashboard/ongoing-purchases", "Ongoing purchases"],
     ["/app/seller-dashboard", "Seller dashboard"],

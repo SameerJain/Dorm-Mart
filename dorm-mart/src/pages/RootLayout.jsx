@@ -1,4 +1,4 @@
-import { Outlet, useNavigate, useLocation, useMatches } from "react-router-dom";
+import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState, useContext, createContext } from "react";
 import MainNav from "../components/MainNav/MainNav";
 import RouteAnnouncer, { MAIN_CONTENT_ID, SkipToContent } from "../components/RouteAnnouncer";
@@ -19,8 +19,6 @@ function RootLayout() {
   const [currentUser, setCurrentUser] = useState(null);
   const [isChecking, setIsChecking] = useState(true);
   const isChatPage = location.pathname.startsWith("/app/chat");
-  const matches = useMatches();
-  const isNotFoundRoute = matches.some((m) => m.handle?.isNotFound);
   const chatContext = useContext(ChatContext);
   const isViewingConversation = chatContext?.activeConvId != null;
 
@@ -90,15 +88,12 @@ function RootLayout() {
       <AuthContext.Provider value={currentUser}>
         <SkipToContent />
         <RouteAnnouncer />
-        {/* Show navbar on mobile for chat list, hide for individual conversations.
-            404 routes render their own MainNav, so suppress it here. */}
-        {!isNotFoundRoute && (
-          <div
-            className={isChatPage && isViewingConversation ? "hidden md:block" : ""}
-          >
-            <MainNav />
-          </div>
-        )}
+        {/* Show navbar on mobile for chat list, hide for individual conversations. */}
+        <div
+          className={isChatPage && isViewingConversation ? "hidden md:block" : ""}
+        >
+          <MainNav />
+        </div>
         {/* Keep content clear of the notch / camera cutout in landscape. */}
         <main
           id={MAIN_CONTENT_ID}

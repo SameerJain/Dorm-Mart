@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import ScheduleCalendar from "./ScheduleCalendar";
 import {
   getScheduleDayOptions,
+  getScheduleCalendarMonths,
   getScheduleMonthOptions,
   getScheduleWindowBounds,
   getScheduleYearOptions,
@@ -50,10 +51,9 @@ export default function ScheduleDateTimeFields({
   const effectiveYear = meetingYear
     ? parseInt(meetingYear, 10)
     : bounds.currentYear;
-  const monthOptions = useMemo(
-    () => getScheduleMonthOptions(effectiveYear, bounds),
-    [effectiveYear, bounds],
-  );
+  // Every month in the window, whatever year is picked: in December the next
+  // months are in a year nobody has chosen yet. Each month is in one year only.
+  const monthOptions = useMemo(() => getScheduleCalendarMonths(bounds), [bounds]);
 
   const effectiveMonth = meetingMonth ? parseInt(meetingMonth, 10) : null;
   const dayOptions = useMemo(
@@ -100,13 +100,14 @@ export default function ScheduleDateTimeFields({
   const handleMonthChange = (value) => {
     setMeetingMonth(value);
     setDateTimeError("");
-    if (!value || !meetingDay) return;
+    if (!value) return;
 
-    const validDays = getScheduleDayOptions(
-      effectiveYear,
-      parseInt(value, 10),
-      bounds,
-    );
+    const month = parseInt(value, 10);
+    const { year } = monthOptions.find((option) => option.month === month);
+    setMeetingYear(String(year));
+    if (!meetingDay) return;
+
+    const validDays = getScheduleDayOptions(year, month, bounds);
     if (!validDays.includes(parseInt(meetingDay, 10))) {
       setMeetingDay("");
     }
@@ -153,7 +154,7 @@ export default function ScheduleDateTimeFields({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <SelectField label="Month" value={meetingMonth} onChange={handleMonthChange}>
             <option value="">Month</option>
-            {monthOptions.map((month) => (
+            {monthOptions.map(({ month }) => (
               <option key={month} value={String(month).padStart(2, "0")}>
                 {MONTH_NAMES[month - 1]}
               </option>
