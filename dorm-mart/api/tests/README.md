@@ -5,7 +5,7 @@ and the local `.htaccess`) — everything here runs from the command line only.
 
 ## Automated (no setup required)
 
-Run with `npm run test:backend`, or individually (nine scripts):
+Run with `npm run test:backend`, or individually (ten scripts):
 
 - `adversarial_validation_test.php` — boundary/validation checks for request helpers,
   image upload, and payment helpers.
@@ -13,6 +13,8 @@ Run with `npm run test:backend`, or individually (nine scripts):
 - `promotional_digest_test.php` — promo email send-window and eligibility logic.
 - `helpers_unit_test.php` — phone normalization, HTTP byte-range parsing for media,
   signed unsubscribe tokens, and the promotional digest email package.
+- `media_metadata_test.php` — location data removed from new videos and animated WebP
+  photos, and the `clean_stored_media.php` cleanup of files already stored.
 - `profanity_test.php` — the chat profanity filter: look-alike characters, stretched
   letters, separators, word endings, no false positives inside other words, and
   large word lists split across several regexes.

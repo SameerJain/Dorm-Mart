@@ -81,6 +81,18 @@ check(error_is(login_as('<script>alert(1)</script>@x.co', 'Anything1!'), 400, 'I
 check(error_is(login_as(harness_email(3), ''), 400, 'Missing required fields'), '#92 an empty password is refused before any lookup');
 check(error_is(login_as(harness_email(3), str_repeat('a', 65)), 400, 'Invalid password format. Please check your password.'), '#92 an over-long password is refused');
 
+// A new session alone isn't a new device. Only a successful first login on
+// a different browser should warn the account holder.
+$deviceAlerts = static fn(): int => (int)row("SELECT COUNT(*) AS n FROM notifications WHERE type='new_login_device'")['n'];
+$deviceLogin = static fn(string $pass): array => api(harness_guest('new-browser'), 'auth/login.php',
+    ['email' => harness_email(3), 'password' => $pass], ['User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/130.0']);
+check($deviceAlerts() === 0, 'first and familiar sign-ins do not raise device alerts');
+check($deviceLogin('Wrong-password-1')['status'] === 401 && $deviceAlerts() === 0, 'failed sign-in on a new browser raises no device alert');
+check(ok($deviceLogin($password)) && $deviceAlerts() === 1
+    && (int)row("SELECT recipient_user_id FROM notifications WHERE type='new_login_device'")['recipient_user_id'] === 3,
+    'a new browser warns only the account holder');
+check(ok($deviceLogin($password)) && $deviceAlerts() === 1, 'a repeat login on that browser does not repeat the warning');
+
 // --- #87 Change password backend ----------------------------------------------
 $changer = 6;
 $newPassword = 'Changed-Pass-2';
@@ -247,7 +259,12 @@ $sendImage = static fn(string $path, string $type, string $name, string $caption
         'content' => $caption, 'image' => new CURLFile($path, $type, $name)]);
 $photo = $sendImage($tinyPng, 'image/png', 'photo.png');
 check(ok($photo), '#33 a photo can be sent with no caption');
-$videoPath = __DIR__ . '/fixtures/review-video.webm';
+// The fixture plus a location tag, as a phone or an editing app writes it.
+$videoFixture = (string)file_get_contents(__DIR__ . '/fixtures/review-video.webm');
+$videoPath = (string)tempnam(sys_get_temp_dir(), 'dm_video');
+file_put_contents($videoPath, $videoFixture . "\x12\x54\xC3\x67\x8AGPS-SECRET");
+harness_on_cleanup(static fn() => @unlink($videoPath));
+$videoIsClean = static fn(string $bytes): bool => str_starts_with($bytes, $videoFixture) && !str_contains($bytes, 'GPS-SECRET');
 $video = $sendImage($videoPath, 'video/webm', 'desk.webm');
 harness_on_cleanup(static function () use ($photo, $video): void {
     require_once __DIR__ . '/../helpers/image_upload.php';
@@ -257,8 +274,12 @@ harness_on_cleanup(static function () use ($photo, $video): void {
     }
 });
 $videoRoute = 'chat/serve_chat_image.php?message_id=' . (int)($video['body']['message']['message_id'] ?? 0);
-check(ok($video) && http_get(1, $videoRoute)['raw'] === file_get_contents($videoPath),
-    '#132 the recipient can watch the original chat video');
+check(ok($video) && $videoIsClean(http_get(1, $videoRoute)['raw']),
+    '#132 the recipient can watch the chat video, without its location data');
+$cutVideo = (string)tempnam(sys_get_temp_dir(), 'dm_cut');
+file_put_contents($cutVideo, substr($videoFixture, 0, -200));
+harness_on_cleanup(static fn() => @unlink($cutVideo));
+check(error_is($sendImage($cutVideo, 'video/webm', 'cut.webm'), 400, 'unreadable_video'), 'a video whose details cannot be cleaned is refused');
 check(http_get(4, $videoRoute)['status'] === 403, '#132 outsiders cannot load a chat video');
 check(error_is($sendImage($bigPng, 'image/png', 'huge.png'), 400, 'image_too_large'), '#33 a photo over 2 MB is refused');
 check(error_is($sendImage($notImage, 'image/jpeg', 'photo.jpg'), 400, 'unsupported_image_type'), '#33 a file that only claims to be a JPEG is refused');
@@ -446,6 +467,8 @@ harness_on_cleanup(static function () use ($media, $gpsPhoto): void {
 check(array_map(static fn($url) => pathinfo($url, PATHINFO_EXTENSION), $media) === ['png', 'webm', 'jpg'],
     '#132 publishing keeps the photo first and the video second');
 require_once __DIR__ . '/../helpers/image_upload.php';
+check($videoIsClean((string)@file_get_contents(data_images_dir() . '/' . basename((string)($media[1] ?? '')))),
+    'listing videos drop hidden location data');
 $savedPhoto = (string)@file_get_contents(data_images_dir() . '/' . basename((string)($media[2] ?? '')));
 check($savedPhoto !== '' && !str_contains($savedPhoto, 'GPS-SECRET'), 'listing photos drop hidden location data');
 
@@ -454,7 +477,7 @@ check($savedPhoto !== '' && !str_contains($savedPhoto, 'GPS-SECRET'), 'listing p
 $quotaKey = hash('sha256', 'image_upload_review_video' . "\0" . '2');
 $conn->query("INSERT INTO login_rate_limits (session_id, failed_login_attempts, last_failed_attempt) VALUES ('$quotaKey', 19, UTC_TIMESTAMP())");
 $uploadVideo = static fn(): array => api_multipart(2, 'reviews/upload_review_video.php',
-    ['video' => new CURLFile(__DIR__ . '/fixtures/review-video.webm', 'video/webm', 'review.webm')]);
+    ['video' => new CURLFile($videoPath, 'video/webm', 'review.webm')]);
 $twentieth = $uploadVideo();
 harness_on_cleanup(static function () use ($twentieth): void {
     $url = (string)($twentieth['body']['video_url'] ?? '');
@@ -463,6 +486,8 @@ harness_on_cleanup(static function () use ($twentieth): void {
     @unlink(data_media_dir('review-images') . '/' . basename($url));
 });
 check(ok($twentieth), 'upload quota: the twentieth video in the window is accepted');
+check($videoIsClean((string)@file_get_contents(data_media_dir('review-images') . '/' . basename((string)($twentieth['body']['video_url'] ?? '')))),
+    'review videos drop hidden location data');
 $twentyFirst = $uploadVideo();
 check($twentyFirst['status'] === 429 && preg_match('/^Retry-After: \d+\r?$/mi', $twentyFirst['headers']) === 1, 'upload quota: the twenty-first is refused with a retry time');
 

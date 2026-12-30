@@ -12,7 +12,7 @@ const repoRoot = path.join(__dirname, "..", "..");
 
 // Any tracked file whose name looks like a live secret, never a template.
 // .env.example is the only env file that may be tracked.
-const TRACKED_NAME = /(^|\/)\.env(\..+)?$|(^|\/)\.env\..*\.local$|\.pem$|\.key$|(^|\/)id_rsa([^.]*)$|(^|\/)cookies.*\.txt$/;
+const TRACKED_NAME = /(^|\/)\.env(\.[^/]*)?$|\.(pem|key|pfx|p12|jks|keystore|ppk)$|(^|\/)id_(rsa|ed25519|ecdsa|dsa)[^./]*$|(^|\/)cookies[^/]*\.txt$/i;
 const ALLOWED = new Set(["dorm-mart/.env.example"]);
 
 const result = spawnSync("git", ["ls-files", "-z"], { cwd: repoRoot, encoding: "buffer" });

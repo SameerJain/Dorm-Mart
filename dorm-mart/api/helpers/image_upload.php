@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/media_metadata.php';
+
 if (!function_exists('require_multipart_formdata')) {
     function require_multipart_formdata(array $payload = ['success' => false, 'error' => 'expected_multipart_formdata']): void
     {
@@ -35,6 +37,9 @@ if (!function_exists('uploaded_image_info')) {
         }
         if (!uploaded_image_dimensions_are_safe($tmpName, $mime)) {
             return ['ok' => false, 'error' => 'unsafe_image_dimensions', 'status' => 400];
+        }
+        if (str_starts_with($mime, 'video/') && !strip_media_metadata($tmpName, $mime)) {
+            return ['ok' => false, 'error' => 'unreadable_video', 'status' => 400];
         }
 
         return [
@@ -87,7 +92,8 @@ if (!function_exists('save_photo_without_metadata')) {
      * Redraw an uploaded photo into $destPath. Phone photos carry hidden GPS
      * coordinates, and only the pixels survive a redraw. The camera's rotation
      * flag is lost too, so it is applied to the pixels first.
-     * Returns false when GD cannot read the file (an animated WebP, for example).
+     * GD cannot read an animated WebP, so that is copied with its details blanked.
+     * Returns false when the file cannot be read.
      */
     function save_photo_without_metadata(string $sourcePath, string $mime, string $destPath, ?int $maxSide = null): bool
     {
@@ -101,7 +107,7 @@ if (!function_exists('save_photo_without_metadata')) {
             default => false,
         };
         if ($image === false) {
-            return false;
+            return $mime === 'image/webp' && strip_media_metadata($sourcePath, $mime) && copy($sourcePath, $destPath);
         }
 
         if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
