@@ -1,6 +1,6 @@
 
-import { createHashRouter, RouterProvider, Navigate, Outlet } from "react-router-dom";
-import { useLayoutEffect } from "react";
+import { createHashRouter, RouterProvider, Navigate, Outlet, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect } from "react";
 import RootLayout from "./pages/RootLayout";
 import RouteAnnouncer, { MAIN_CONTENT_ID, SkipToContent } from "./components/RouteAnnouncer";
 import LoginPage from "./pages/LoginPage";
@@ -48,6 +48,12 @@ function ModeratorOnly({ children }) {
 }
 
 function PreLoginLayout() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   useLayoutEffect(() => {
     const root = document.documentElement;
     const hadDark = root.classList.contains("dark");

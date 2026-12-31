@@ -256,10 +256,10 @@ function CreateAccountPage() {
   };
 
   return (
-    <div className="h-dvh flex flex-col lg:flex-row pre-login-bg overflow-hidden">
+    <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
       <PreLoginBranding />
 
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-start md:justify-center md:[justify-content:safe_center] p-4 sm:p-6 md:p-6 lg:px-8 xl:px-8 pt-[max(1.5rem,env(safe-area-inset-top))] sm:pt-8 md:pt-16 md:pb-8 lg:py-6 xl:py-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] h-dvh min-h-0 overflow-y-auto overscroll-contain pre-login-bg relative">
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-start md:justify-center md:[justify-content:safe_center] p-4 sm:p-6 md:p-6 lg:px-8 xl:px-8 pt-[max(1.5rem,env(safe-area-inset-top))] sm:pt-8 md:pt-16 md:pb-8 lg:py-6 xl:py-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh lg:overflow-y-auto lg:overscroll-contain pre-login-bg relative">
         <div className="lg:hidden mb-4 sm:mb-6 md:mb-8 text-center w-full relative z-10">
           <h1 className="text-5xl sm:text-6xl md:text-8xl font-serif text-gray-800 mb-3 leading-tight">
             Dorm Mart
