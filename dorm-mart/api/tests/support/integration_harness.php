@@ -223,7 +223,7 @@ function harness_request($user, string $path, array $options): array
     curl_setopt_array($ch, $options + [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HEADER => true,
-        CURLOPT_TIMEOUT => 15,
+        CURLOPT_TIMEOUT => 60, // only stops a hung request; a busy PC can take over 15 seconds
         CURLOPT_COOKIEFILE => $cookies[$user],
         CURLOPT_COOKIEJAR => $cookies[$user],
     ]);
