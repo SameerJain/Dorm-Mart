@@ -15,16 +15,17 @@ Open chat with the chat icon in the navigation bar. A conversation starts when a
 2. The seller clicks **Schedule Purchase** and enters the meeting time, the location, and the agreed price or trade.
 3. The buyer accepts the request. The listing becomes **Pending**.
 
-Both of you can see the meetup under **Ongoing Purchases** in the menu. Either of you can cancel it there while the **Cancel** button is shown. Send the other person a message if you do.
+Both of you can see the meetup under **Ongoing Purchases** in the menu. Either of you can cancel it there while the **Cancel** button is shown. The other person gets a notification and a message in your chat.
 
 ## Pay
 
-Most buyers pay in person. When the seller has set up payments under **Settings → Payments**, the scheduled purchase can offer built-in payment. The buyer then pays by card from chat with **Pay Now** during its 30-minute payment window.
+Pay in person. Built-in payment is only a demo right now: a seller can choose it when scheduling, and the buyer completes it from chat during a 30-minute payment window, but no real money is charged or transferred.
 
 ## Confirm the purchase
 
 1. After the meetup, the seller sends a **Confirm Purchase** request.
 2. The buyer accepts once they have the item and have paid or traded.
 3. If the buyer doesn't respond within 24 hours, the app accepts the request automatically.
+4. If the buyer declines, the seller can send one updated request. After a second decline, message each other to sort it out, or cancel the scheduled purchase and make a new one.
 
 The listing is then **Sold**. The buyer can [leave a review](Buying) and the seller can [rate the buyer](Selling).

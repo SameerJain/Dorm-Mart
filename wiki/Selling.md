@@ -8,7 +8,7 @@
 4. Add up to 6 photos and videos. At least one has to be a photo. Photos can be up to 2 MB and videos up to 25 MB.
 5. Click **Publish Listing**, or **Save as Draft** to finish later.
 
-Drafts are private to you, and you can save one even when it's incomplete. You can have up to 25 active listings at a time.
+Drafts are private to you, and you can save one even when it's incomplete. You can have up to 25 active listings and 25 drafts at a time.
 
 ## Manage your listings
 
