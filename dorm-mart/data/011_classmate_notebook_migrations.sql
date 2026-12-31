@@ -364,7 +364,7 @@ INSERT INTO product_reviews (
   4.0,
   4.0,
   'This was cool!',
-  '/media/review-images/review_u30_20260415_162742_5d41e490a1c0.jpg',
+  '/images/marble-notebook.jpg',
   NULL,
   NULL,
   '2025-11-17 23:11:39',
