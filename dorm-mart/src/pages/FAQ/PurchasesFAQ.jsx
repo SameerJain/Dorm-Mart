@@ -25,7 +25,7 @@ const PURCHASES_SECTIONS = [
       {
         question: "Can I cancel an ongoing purchase?",
         answer:
-          "Yes, while the Cancel button is available on the purchase card in Ongoing Purchases. Click it and confirm the cancellation. The other person is notified in the app and in your chat.",
+          "Yes, while the Cancel button is available on the purchase card in Ongoing Purchases. Click it and confirm the cancellation. The other person is notified in the app and in your chat. The button goes away 30 minutes after the meeting time. After that, the seller closes the purchase with the Confirm Purchase form.",
       },
     ],
   },

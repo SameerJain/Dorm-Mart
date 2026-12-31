@@ -199,6 +199,30 @@ foreach (['Draft', 'Sold'] as $state) {
     check(rejected(api(2, 'scheduled_purchases/respond.php', ['request_id' => $request, 'action' => 'accept'])), "old schedule cannot accept a $state listing");
 }
 
+// A meetup that is over is closed with the Confirm Purchase form, not cancelled.
+[$product, $conversation] = fixture();
+$request = accepted($product, $conversation);
+$canCancel = static function (int $user, string $list) use ($request): ?bool {
+    $rows = array_column(api($user, "scheduled_purchases/$list.php", null)['body']['data'] ?? [], null, 'request_id');
+    return $rows[$request]['can_cancel'] ?? null;
+};
+check($canCancel(1, 'list_seller') === true && $canCancel(2, 'list_buyer') === true, 'an upcoming purchase can be cancelled by either side');
+$conn->query("UPDATE scheduled_purchase_requests SET meeting_at=DATE_SUB(NOW(), INTERVAL 10 MINUTE) WHERE request_id=$request");
+check($canCancel(2, 'list_buyer') === true, 'a meetup that just started can still be cancelled');
+$conn->query("UPDATE scheduled_purchase_requests SET meeting_at=DATE_SUB(NOW(), INTERVAL 5 DAY) WHERE request_id=$request");
+check($canCancel(1, 'list_seller') === false && $canCancel(2, 'list_buyer') === false, 'neither side is offered Cancel on a past purchase');
+check(api(1, 'scheduled_purchases/cancel.php', ['request_id' => $request])['status'] === 409
+    && api(2, 'scheduled_purchases/cancel.php', ['request_id' => $request])['status'] === 409
+    && row("SELECT status FROM scheduled_purchase_requests WHERE request_id=$request")['status'] === 'accepted', 'a past purchase cannot be cancelled');
+$noShow = (int)confirm($product, $conversation, $request, false)['body']['data']['confirm_request_id'];
+api(2, 'confirm_purchases/respond.php', ['confirm_request_id' => $noShow, 'action' => 'accept']);
+check(row("SELECT item_status FROM INVENTORY WHERE product_id=$product")['item_status'] === 'Active', 'a past no-show is released by the Confirm Purchase form');
+
+[$product, $conversation] = fixture();
+$request = (int)schedule($product, $conversation)['body']['data']['request_id'];
+$conn->query("UPDATE scheduled_purchase_requests SET meeting_at=DATE_SUB(NOW(), INTERVAL 5 DAY) WHERE request_id=$request");
+check(ok(api(1, 'scheduled_purchases/cancel.php', ['request_id' => $request])), 'a past request the buyer never answered can still be withdrawn, since it has no Confirm Purchase form');
+
 [$product, $conversation] = fixture();
 $request = accepted($product, $conversation);
 $confirmationId = (int)confirm($product, $conversation, $request)['body']['data']['confirm_request_id'];
@@ -263,7 +287,8 @@ check(ok($decline(confirm($product, $conversation, $request))), 'buyer can decli
 $third = confirm($product, $conversation, $request);
 check($third['status'] === 409 && ($canConfirm()['can_confirm'] ?? null) === false && ($canConfirm()['reason_code'] ?? '') === 'declined_twice'
     && !str_contains($declineNotice(), 'send an updated form'), 'a form declined twice cannot be sent a third time');
-check(ok(api(1, 'scheduled_purchases/cancel.php', ['request_id' => $request])), 'seller can still cancel after two declines');
+$conn->query("UPDATE scheduled_purchase_requests SET meeting_at=DATE_SUB(NOW(), INTERVAL 5 DAY) WHERE request_id=$request");
+check(ok(api(1, 'scheduled_purchases/cancel.php', ['request_id' => $request])), 'seller can still cancel after two declines, even once the meetup is over');
 $request = accepted($product, $conversation);
 check(ok(confirm($product, $conversation, $request)), 'a new schedule starts with a fresh form');
 

@@ -28,8 +28,10 @@ try {
     $conn = db();
     $conn->begin_transaction();
 
+    $cancelClosed = SCHEDULE_CANCEL_CLOSED_SQL;
     $selectSql = <<<SQL
         SELECT
+            {$cancelClosed} AS cancel_closed,
             spr.request_id, spr.seller_user_id, spr.buyer_user_id, spr.status, spr.payment_mode,
             spr.payment_option, spr.payment_fallback_at, spr.inventory_product_id, spr.conversation_id, spr.meet_location,
             inv.title AS item_title,
@@ -76,6 +78,9 @@ try {
             // Keep an auto-accept that just ran.
             $conn->commit();
             json_response(['success' => false, 'error' => 'This purchase has already been completed'], 409);
+        }
+        if ((int)$row['cancel_closed'] === 1) {
+            json_response(['success' => false, 'error' => 'The meeting time has passed, so this purchase can no longer be cancelled. The seller can close it with the Confirm Purchase form.'], 409);
         }
     }
 

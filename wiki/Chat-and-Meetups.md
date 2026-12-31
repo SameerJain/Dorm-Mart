@@ -15,7 +15,7 @@ Open chat with the chat icon in the navigation bar. A conversation starts when a
 2. The seller clicks **Schedule Purchase** and enters the meeting time, the location, and the agreed price or trade.
 3. The buyer accepts the request. The listing becomes **Pending**.
 
-Both of you can see the meetup under **Ongoing Purchases** in the menu. Either of you can cancel it there while the **Cancel** button is shown. The other person gets a notification and a message in your chat.
+Both of you can see the meetup under **Ongoing Purchases** in the menu. Either of you can cancel it there while the **Cancel** button is shown. The other person gets a notification and a message in your chat. The button goes away 30 minutes after the meeting time. After that, the seller closes the purchase with a **Confirm Purchase** request, even if the meetup didn't happen.
 
 ## Pay
 

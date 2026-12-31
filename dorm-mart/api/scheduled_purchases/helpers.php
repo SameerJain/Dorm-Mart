@@ -6,6 +6,16 @@ require_once __DIR__ . '/../helpers/notifications.php';
 require_once __DIR__ . '/../helpers/inventory.php';
 require_once __DIR__ . '/../confirm_purchases/helpers.php';
 
+/**
+ * True once a meetup is over (30 minutes after its time, when Ongoing Purchases
+ * files it under Past). The seller then closes it with the Confirm Purchase form.
+ * If the buyer declined that form twice, cancelling is the only way left to free
+ * the listing, so it stays open.
+ */
+const SCHEDULE_CANCEL_CLOSED_SQL = "(spr.meeting_at <= NOW() - INTERVAL 30 MINUTE
+    AND (SELECT COUNT(*) FROM confirm_purchase_requests declined
+          WHERE declined.scheduled_request_id = spr.request_id AND declined.status = 'buyer_declined') < 2)";
+
 function scheduled_purchase_has_active_accepted(mysqli $conn, int $productId, int $excludeRequestId): bool
 {
     $stmt = $conn->prepare('
@@ -181,9 +191,10 @@ function scheduled_purchase_list(mysqli $conn, int $userId, string $role): array
                 AND pr.buyer_user_id = spr.buyer_user_id) AS has_review'
         : '';
 
+    $cancelClosed = SCHEDULE_CANCEL_CLOSED_SQL;
     $stmt = $conn->prepare(
         "SELECT spr.request_id, spr.inventory_product_id, spr.seller_user_id, spr.buyer_user_id,
-                spr.conversation_id, spr.meet_location, spr.meeting_at, spr.verification_code,
+                {$cancelClosed} AS cancel_closed, spr.conversation_id, spr.meet_location, spr.meeting_at, spr.verification_code,
                 spr.description, spr.status, spr.buyer_response_at, spr.created_at, spr.updated_at,
                 spr.negotiated_price, spr.is_trade, spr.trade_item_description, spr.canceled_by_user_id,
                 inv.title AS item_title, inv.photos AS item_photos, inv.listing_price AS item_listing_price,
@@ -219,6 +230,7 @@ function scheduled_purchase_list(mysqli $conn, int $userId, string $role): array
             'verification_code' => (string)$row['verification_code'],
             'description' => isset($row['description']) ? (string)$row['description'] : null,
             'status' => (string)$row['status'],
+            'can_cancel' => in_array($row['status'], ['pending', 'accepted'], true) && (int)$row['cancel_closed'] === 0,
             'buyer_response_at' => dm_utc_atom($row['buyer_response_at']),
             'created_at' => dm_utc_atom($row['created_at']) ?? $row['created_at'],
             'updated_at' => $row['updated_at'],

@@ -203,10 +203,9 @@ function NextStepsInfo({ req }) {
             Next Steps
           </p>
           <p className="text-sm text-orange-700 dark:text-orange-300">
-            Meet in-person at this agreed upon time and location to complete
-            the exchange. Remember to use the verification code to verify
-            identities! Once the exchange is done, the seller will send the
-            Confirm Purchase form.
+            {req.can_cancel === false
+              ? "The meeting time has passed, so this purchase can't be cancelled. The seller closes it by sending the Confirm Purchase form in chat, even if the meetup didn't happen."
+              : "Meet in-person at this agreed upon time and location to complete the exchange. Remember to use the verification code to verify identities! Once the exchange is done, the seller will send the Confirm Purchase form."}
           </p>
         </div>
       </div>
@@ -235,7 +234,9 @@ export default function PurchaseCard({
   const tone = getCardTone(req, isBuyer);
   const isCompleted = state === "completed";
   const canCancel =
-    (req.status === "pending" || req.status === "accepted") && !tone.inactive;
+    (req.status === "pending" || req.status === "accepted") &&
+    !tone.inactive &&
+    req.can_cancel !== false;
   const locationBg = tone.locationBg || tone.panelBg;
   const meetingBg = tone.meetingBg || tone.panelBg;
   const bodyText = tone.partyText || tone.bodyText;
