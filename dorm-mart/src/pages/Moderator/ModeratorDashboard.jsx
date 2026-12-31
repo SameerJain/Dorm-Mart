@@ -24,6 +24,10 @@ const ACTION_LABELS = {
   remove_blocked_word: "Removed blocked word",
 };
 
+// On phones each report becomes a stacked block, so its buttons are not off screen.
+const TABLE_CLASS = "min-w-full text-left text-sm max-md:block max-md:[&_tbody]:block max-md:[&_td]:block max-md:[&_td]:px-0 max-md:[&_td]:py-1 max-md:[&_thead]:sr-only max-md:[&_tr]:block max-md:[&_tr]:py-3";
+const LONG_TEXT = "[overflow-wrap:anywhere]";
+
 function Pager({ info, onPage, disabled }) {
   if (!info || (info.page === 0 && !info.has_more)) return null;
   return (
@@ -102,7 +106,7 @@ function ListingReportRow({ report, working, onResolve, onChangeBan, onConfirm }
   return (
     <tr className="border-b align-top dark:border-gray-700">
       <td className="p-3 capitalize">{report.status}</td>
-      <td className="max-w-xs p-3">
+      <td className={`max-w-xs p-3 ${LONG_TEXT}`}>
         {listingLive ? (
           <Link className="font-semibold text-blue-600 hover:underline dark:text-blue-400" to={`/app/viewProduct/${report.product_id}`}>{report.listing_title}</Link>
         ) : (
@@ -111,12 +115,12 @@ function ListingReportRow({ report, working, onResolve, onChangeBan, onConfirm }
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{listingLive ? `${report.item_status}${report.listing_price != null ? ` · $${Number(report.listing_price).toFixed(2)}` : ""}` : "Listing no longer exists"}</p>
         {isOpen && otherOpen > 0 && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">+{otherOpen} other open report{otherOpen === 1 ? "" : "s"}</p>}
       </td>
-      <td className="max-w-sm p-3">
+      <td className={`max-w-sm p-3 ${LONG_TEXT}`}>
         <p className="font-medium">{listingReportReasonLabel(report.reason)}</p>
         {report.details && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-600 dark:text-gray-400">{report.details}</p>}
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{formatDateTime(report.created_at)}</p>
       </td>
-      <td className="p-3 text-xs text-gray-600 dark:text-gray-400">Seller: {report.seller_name || "Deleted User"}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
+      <td className={`p-3 text-xs text-gray-600 dark:text-gray-400 ${LONG_TEXT}`}>Seller: {report.seller_name || "Deleted User"}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
       <td className="p-3">
         <div className="flex min-w-[14rem] flex-col gap-2">
           {isOpen && (
@@ -283,7 +287,7 @@ export default function ModeratorDashboard() {
           <h2 className="text-xl font-bold">Listing reports</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Removing a listing deletes it, closes its chats, resolves every open report on it, and notifies the seller with the reason below.</p>
           <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
+            <table className={TABLE_CLASS}>
               <thead><tr className="border-b dark:border-gray-700"><th className="p-3">Status</th><th className="p-3">Listing</th><th className="p-3">Report</th><th className="p-3">People</th><th className="p-3">Actions</th></tr></thead>
               <tbody>
                 {(dashboard?.listing_reports || []).map((report) => (
@@ -306,15 +310,15 @@ export default function ModeratorDashboard() {
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
           <h2 className="text-xl font-bold">User reports</h2>
           <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
+            <table className={TABLE_CLASS}>
               <thead><tr className="border-b dark:border-gray-700"><th className="p-3">Status</th><th className="p-3">Reported message</th><th className="p-3">Reason</th><th className="p-3">Context</th><th className="p-3">Actions</th></tr></thead>
               <tbody>
                 {(dashboard?.reports || []).map((report) => (
                   <tr key={report.report_id} className="border-b align-top dark:border-gray-700">
                     <td className="p-3 capitalize">{report.status}</td>
-                    <td className="max-w-md p-3"><ModeratedMessageText message={report} /></td>
-                    <td className="p-3">{report.reason}</td>
-                    <td className="p-3 text-xs text-gray-600 dark:text-gray-400">Sender: {report.sender_name}<br />Conversation #{report.conv_id}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
+                    <td className={`max-w-md p-3 ${LONG_TEXT}`}><ModeratedMessageText message={report} /></td>
+                    <td className={`p-3 ${LONG_TEXT}`}>{report.reason}</td>
+                    <td className={`p-3 text-xs text-gray-600 dark:text-gray-400 ${LONG_TEXT}`}>Sender: {report.sender_name}<br />Conversation #{report.conv_id}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
                     <td className="p-3"><div className="flex flex-wrap gap-2">
                       {report.status === "open" && <>
                         <ActionButton disabled={working} onClick={() => post("resolve_report.php", { report_id: report.report_id, status: "resolved" })}>Resolve</ActionButton>
@@ -334,13 +338,13 @@ export default function ModeratorDashboard() {
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
           <h2 className="text-xl font-bold">Profanity-flagged messages</h2>
           <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
+            <table className={TABLE_CLASS}>
               <thead><tr className="border-b dark:border-gray-700"><th className="p-3">Raw message</th><th className="p-3">Sender</th><th className="p-3">Location</th><th className="p-3">Action</th></tr></thead>
               <tbody>
                 {(dashboard?.flagged_messages || []).map((message) => (
                   <tr key={message.message_id} className="border-b align-top dark:border-gray-700">
-                    <td className="max-w-xl p-3"><ModeratedMessageText message={message} /></td>
-                    <td className="p-3">{message.sender_fname}<br /><span className="text-xs text-gray-500 dark:text-gray-400">{message.sender_email || "Deleted account"}</span></td>
+                    <td className={`max-w-xl p-3 ${LONG_TEXT}`}><ModeratedMessageText message={message} /></td>
+                    <td className={`p-3 ${LONG_TEXT}`}>{message.sender_fname}<br /><span className="text-xs text-gray-500 dark:text-gray-400">{message.sender_email || "Deleted account"}</span></td>
                     <td className="p-3 text-xs">Conversation #{message.conv_id}<br />{formatDateTime(message.created_at)}</td>
                     <td className="p-3"><div className="flex flex-wrap gap-2">
                       <button type="button" disabled={working} onClick={() => post("clear_flag.php", { message_id: message.message_id })} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold disabled:opacity-50 dark:border-gray-600">Clear flag</button>
@@ -363,7 +367,7 @@ export default function ModeratorDashboard() {
           </form>
           <div className="mt-4 flex flex-wrap gap-2">
             {words.map((word) => (
-              <span key={word} className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-sm dark:bg-gray-700">
+              <span key={word} className={`inline-flex max-w-full items-center gap-2 rounded-2xl bg-gray-100 px-3 py-1 text-sm dark:bg-gray-700 ${LONG_TEXT}`}>
                 {word}
                 <button type="button" disabled={working} onClick={() => post("profanity_words.php", { action: "delete", word })} aria-label={`Remove ${word}`} className="font-bold text-red-600 disabled:opacity-50">×</button>
               </span>
@@ -377,7 +381,7 @@ export default function ModeratorDashboard() {
             <ul className="mt-4 divide-y divide-gray-200 text-sm dark:divide-gray-700">
               {dashboard.recent_actions.map((entry) => (
                 <li key={entry.action_id} className="flex flex-wrap justify-between gap-2 py-2">
-                  <span>
+                  <span className={LONG_TEXT}>
                     <span className="font-semibold">{ACTION_LABELS[entry.action] || entry.action}</span>
                     {entry.target_user_name ? ` · ${entry.target_user_name}` : ""}
                     {entry.details ? <span className="text-gray-600 dark:text-gray-400">{` · ${entry.details}`}</span> : null}

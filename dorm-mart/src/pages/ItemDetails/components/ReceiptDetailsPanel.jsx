@@ -48,7 +48,7 @@ export default function ReceiptDetailsPanel({ purchaseDetails, purchaseRows }) {
             <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide pt-0.5 flex-shrink-0">
               {row.label}
             </span>
-            <span className="text-gray-800 dark:text-gray-200 font-medium truncate">
+            <span className="text-gray-800 dark:text-gray-200 font-medium min-w-0 break-words">
               {row.value ?? "N/A"}
             </span>
           </div>

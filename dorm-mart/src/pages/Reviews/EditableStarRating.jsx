@@ -6,7 +6,7 @@ export default function EditableStarRating({ label, rating, onChange }) {
       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
         {label} <span className="text-red-500">*</span>
       </label>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <StarRating
           rating={rating}
           onRatingChange={onChange}

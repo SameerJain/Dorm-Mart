@@ -291,7 +291,7 @@ export default function PurchaseCard({
                 Location
               </span>
             </div>
-            <p className="text-base font-bold truncate text-white" title={req.meet_location || "Not provided"}>
+            <p className="text-base font-bold break-words text-white">
               {req.meet_location || "Not provided"}
             </p>
           </div>
