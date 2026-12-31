@@ -26,6 +26,7 @@ Pay in person. Built-in payment is only a demo right now: a seller can choose it
 1. After the meetup, the seller sends a **Confirm Purchase** request.
 2. The buyer accepts once they have the item and have paid or traded.
 3. If the buyer doesn't respond within 24 hours, the app accepts the request automatically.
-4. If the buyer declines, the seller can send one updated request. After a second decline, message each other to sort it out, or cancel the scheduled purchase and make a new one.
 
 The listing is then **Sold**. The buyer can [leave a review](Buying) and the seller can [rate the buyer](Selling).
+
+If the buyer declines, the seller can send one updated request. After a second decline, message each other to sort it out, or cancel the scheduled purchase and make a new one.
