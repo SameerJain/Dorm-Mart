@@ -56,18 +56,48 @@ function StatusInfoBox({
   );
 }
 
+const TRADE_COLORS = {
+  red: {
+    box: "bg-red-100 dark:bg-red-900/50 border-red-500",
+    icon: "text-red-700 dark:text-red-200",
+    label: "text-red-700 dark:text-red-200",
+    text: "text-red-800 dark:text-red-100",
+  },
+  gray: {
+    box: "bg-gray-100 dark:bg-gray-800/50 border-gray-400 dark:border-gray-600",
+    icon: "text-gray-600 dark:text-gray-400",
+    label: "text-gray-600 dark:text-gray-400",
+    text: "text-gray-700 dark:text-gray-300",
+  },
+  amber: {
+    box: "bg-amber-50 dark:bg-amber-900/30 border-amber-400 dark:border-amber-700",
+    icon: "text-amber-600 dark:text-amber-300",
+    label: "text-amber-700 dark:text-amber-200",
+    text: "text-amber-800 dark:text-amber-100",
+  },
+};
+
+const PRICE_COLORS = {
+  red: "bg-red-500 dark:bg-red-600 border-red-400",
+  gray: "bg-gray-500 dark:bg-gray-600 border-gray-400 dark:border-gray-500",
+  emerald: "bg-emerald-600 dark:bg-emerald-700 border-emerald-500",
+  blue: "bg-blue-600 dark:bg-blue-800 border-blue-500",
+};
+
 function CostTradeInfo({ req, tone }) {
-  const isCompleted = getRequestState(req) === "completed";
-  const isRedCost = tone.redCost === true;
+  let closedColor = null;
+  if (tone.redCost) closedColor = "red";
+  else if (getRequestState(req) === "completed") closedColor = "gray";
 
   if (req.is_trade && req.trade_item_description) {
+    const colors = TRADE_COLORS[closedColor || "amber"];
     return (
       <div
-        className={`${isRedCost ? "bg-red-100 dark:bg-red-900/50 border-red-500" : isCompleted ? "bg-gray-100 dark:bg-gray-800/50 border-gray-400 dark:border-gray-600" : "bg-amber-50 dark:bg-amber-900/30 border-amber-400 dark:border-amber-700"} border-4 rounded-lg p-2 my-1.5 shadow-lg min-w-0 overflow-hidden`}
+        className={`${colors.box} border-4 rounded-lg p-2 my-1.5 shadow-lg min-w-0 overflow-hidden`}
       >
         <div className="flex items-center gap-1.5 mb-1">
           <svg
-            className={`w-5 h-5 ${isRedCost ? "text-red-700 dark:text-red-200" : isCompleted ? "text-gray-600 dark:text-gray-400" : "text-amber-600 dark:text-amber-300"}`}
+            className={`w-5 h-5 ${colors.icon}`}
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -80,13 +110,13 @@ function CostTradeInfo({ req, tone }) {
             />
           </svg>
           <span
-            className={`text-sm font-bold uppercase tracking-wide ${isRedCost ? "text-red-700 dark:text-red-200" : isCompleted ? "text-gray-600 dark:text-gray-400" : "text-amber-700 dark:text-amber-200"}`}
+            className={`text-sm font-bold uppercase tracking-wide ${colors.label}`}
           >
             TRADE
           </span>
         </div>
         <p
-          className={`text-sm font-semibold min-w-0 break-words ${isRedCost ? "text-red-800 dark:text-red-100" : isCompleted ? "text-gray-700 dark:text-gray-300" : "text-amber-800 dark:text-amber-100"}`}
+          className={`text-sm font-semibold min-w-0 break-words ${colors.text}`}
         >
           {req.trade_item_description}
         </p>
@@ -94,32 +124,15 @@ function CostTradeInfo({ req, tone }) {
     );
   }
 
-  const hasNegotiatedPrice =
-    req.negotiated_price !== null && req.negotiated_price !== undefined;
-  const hasListedPrice =
-    req.item?.listing_price !== null && req.item?.listing_price !== undefined;
-  if (!hasNegotiatedPrice && !hasListedPrice) return null;
+  const isNegotiated = req.negotiated_price != null;
+  const price = isNegotiated ? req.negotiated_price : req.item?.listing_price;
+  if (price == null) return null;
 
-  const isNegotiated = hasNegotiatedPrice;
-  const price = isNegotiated ? req.negotiated_price : req.item.listing_price;
   const title = isNegotiated ? "Negotiated Price" : "Listed Price";
-  const bg = isRedCost
-    ? "bg-red-500 dark:bg-red-600"
-    : isCompleted
-      ? "bg-gray-500 dark:bg-gray-600"
-      : isNegotiated
-        ? "bg-emerald-600 dark:bg-emerald-700"
-        : "bg-blue-600 dark:bg-blue-800";
-  const border = isRedCost
-    ? "border-red-400"
-    : isCompleted
-      ? "border-gray-400 dark:border-gray-500"
-      : isNegotiated
-        ? "border-emerald-500"
-        : "border-blue-500";
+  const color = PRICE_COLORS[closedColor || (isNegotiated ? "emerald" : "blue")];
 
   return (
-    <div className={`${bg} border-4 ${border} rounded-lg p-2 my-1.5 shadow-lg`}>
+    <div className={`${color} border-4 rounded-lg p-2 my-1.5 shadow-lg`}>
       <div className="flex items-center gap-1.5 mb-1">
         <svg
           className="w-5 h-5 text-white"
@@ -272,11 +285,9 @@ export default function PurchaseCard({
         <RequestStateInfo req={req} />
         <NextStepsInfo req={req} />
 
-        <div className="min-w-0">
-          <p className={`text-sm truncate min-w-0 ${bodyText}`} title={otherPartyName}>
-            {isBuyer ? "Seller" : "Buyer"}: {otherPartyName}
-          </p>
-        </div>
+        <p className={`text-sm truncate min-w-0 ${bodyText}`} title={otherPartyName}>
+          {isBuyer ? "Seller" : "Buyer"}: {otherPartyName}
+        </p>
 
         <CostTradeInfo req={req} tone={tone} />
 
@@ -356,26 +367,19 @@ export default function PurchaseCard({
             </button>
           )}
 
-          {isBuyer &&
-            isCompleted &&
-            req.inventory_product_id &&
-            (req.has_review ? (
-              <button
-                type="button"
-                onClick={() => onOpenPurchaseHistory(req.inventory_product_id)}
-                className="px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-500 text-white hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-500"
-              >
-                View Review
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onOpenPurchaseHistory(req.inventory_product_id)}
-                className="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700 dark:bg-purple-700 dark:hover:bg-purple-600"
-              >
-                Leave a Review
-              </button>
-            ))}
+          {isBuyer && isCompleted && req.inventory_product_id && (
+            <button
+              type="button"
+              onClick={() => onOpenPurchaseHistory(req.inventory_product_id)}
+              className={`px-3 py-1.5 text-sm font-medium rounded-lg text-white ${
+                req.has_review
+                  ? "bg-gray-500 hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-500"
+                  : "bg-purple-600 hover:bg-purple-700 dark:bg-purple-700 dark:hover:bg-purple-600"
+              }`}
+            >
+              {req.has_review ? "View Review" : "Leave a Review"}
+            </button>
+          )}
         </div>
       </div>
     </div>

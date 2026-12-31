@@ -22,33 +22,28 @@ function ForgotPasswordPage() {
       mountedRef.current = false;
     };
   }, []);
-  async function sendForgotPasswordRequest(email) {
-    const r = await fetch(`${API_BASE}/auth/forgot_password.php`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return r.json();
-  }
 
   const handleForgotPasswordRequest = async () => {
     setError("");
 
-    const valid = emailValidation(email);
-    if (!valid) {
-      if (!emailPolicyLoading && !allowAllEmails) {
-        setError("Email must be a buffalo.edu address");
-      } else {
-        setError("Please enter a valid email address");
-      }
+    if (!isAllowedEmail(email.trim())) {
+      setError(
+        !emailPolicyLoading && !allowAllEmails
+          ? "Email must be a buffalo.edu address"
+          : "Please enter a valid email address",
+      );
       return;
     }
 
     setIsLoading(true);
 
     try {
-      await sendForgotPasswordRequest(email);
+      const response = await fetch(`${API_BASE}/auth/forgot_password.php`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       // The API returns the same accepted response for every valid-looking
       // address, so this does not disclose whether an account exists.
@@ -60,26 +55,17 @@ function ForgotPasswordPage() {
     }
   };
 
-  function emailValidation(email) {
-    const trimmed = email.trim();
+  function isAllowedEmail(address) {
+    if (address.length > 255) return false;
 
-    if (trimmed.length > 255) return false;
-
-    if (!emailPolicyLoading) {
-      if (!allowAllEmails) {
-        const pattern = /^[^@\s]+@buffalo\.edu$/i;
-        if (!pattern.test(trimmed)) return false;
-      } else {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(trimmed)) return false;
-      }
-    }
-
-    const localPart = trimmed.split("@")[0];
-
+    const localPart = address.split("@")[0];
     if (/^\d+$/.test(localPart)) return false;
 
-    return true;
+    if (emailPolicyLoading) return true;
+    const pattern = allowAllEmails
+      ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      : /^[^@\s]+@buffalo\.edu$/i;
+    return pattern.test(address);
   }
 
   return (
@@ -97,14 +83,6 @@ function ForgotPasswordPage() {
         </div>
         <div className="w-full max-w-md md:max-w-xl px-2 sm:px-0 relative z-10">
           <div className="p-4 sm:p-6 md:p-10 rounded-lg relative bg-blue-600">
-            <div
-              className="absolute inset-0 rounded-lg bg-blue-600"
-              style={{
-                clipPath:
-                  "polygon(0 0, 100% 0, 100% 85%, 95% 90%, 100% 95%, 100% 100%, 0 100%)",
-              }}
-            ></div>
-
             <div className="relative z-10">
               <div className="text-center mb-6 sm:mb-8 md:mb-10">
                 <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 bg-black rounded-full mx-auto mb-4 sm:mb-5"></div>

@@ -46,8 +46,7 @@ try {
     $selectStmt = $conn->prepare($selectSql);
     $selectStmt->bind_param('i', $requestId);
     $selectStmt->execute();
-    $res = $selectStmt->get_result();
-    $row = $res ? $res->fetch_assoc() : null;
+    $row = $selectStmt->get_result()->fetch_assoc();
     $selectStmt->close();
 
     if (!$row) {
@@ -56,7 +55,7 @@ try {
 
     $sellerId = (int)$row['seller_user_id'];
     $buyerId = (int)$row['buyer_user_id'];
-    
+
     if ($userId !== $sellerId && $userId !== $buyerId) {
         json_response(['success' => false, 'error' => 'Not authorized to cancel this request'], 403);
     }
@@ -111,9 +110,8 @@ try {
         }
     }
 
-    $updateStmt = $conn->prepare('UPDATE scheduled_purchase_requests SET status = ?, canceled_by_user_id = ? WHERE request_id = ? LIMIT 1');
-    $status = 'cancelled';
-    $updateStmt->bind_param('sii', $status, $userId, $requestId);
+    $updateStmt = $conn->prepare("UPDATE scheduled_purchase_requests SET status = 'cancelled', canceled_by_user_id = ? WHERE request_id = ? LIMIT 1");
+    $updateStmt->bind_param('ii', $userId, $requestId);
     $updateStmt->execute();
     $updateStmt->close();
     notification_cancel_schedule($conn, $requestId);
@@ -129,54 +127,40 @@ try {
     $voidConfirm->execute();
     $voidConfirm->close();
     notification_clear_prompt($conn, $requestId, 'confirm_request');
-    
+
     // The listing goes back on sale unless another accepted purchase still holds it.
     $inventoryProductId = (int)$row['inventory_product_id'];
     scheduled_purchase_release_listing($conn, $inventoryProductId, $requestId, 'cancel');
-    
+
     // Tell whoever did not cancel, so nobody travels to a meetup that is off.
     notification_clear_prompt($conn, $requestId, 'schedule_request');
-    if (in_array($currentStatus, ['pending', 'accepted'], true)) {
-        $cancelledConvId = (int)($row['conversation_id'] ?? 0);
-        notification_insert($conn, [
-            'recipient_user_id' => $userId === $sellerId ? $buyerId : $sellerId,
+    $conversationId = (int)($row['conversation_id'] ?? 0);
+    $cancellerName = scheduled_purchase_user_display_name($conn, $userId);
+    notification_insert($conn, [
+        'recipient_user_id' => $userId === $sellerId ? $buyerId : $sellerId,
+        'type' => 'schedule_cancelled',
+        'product_id' => $inventoryProductId,
+        'scheduled_request_id' => $requestId,
+        'title' => (string)($row['item_title'] ?? 'Scheduled purchase'),
+        'message' => $cancellerName . ' cancelled the scheduled meetup at ' . $row['meet_location'] . '.',
+        'image_url' => inventory_first_photo($row['item_photos'] ?? null),
+        'severity' => 'urgent',
+        'destination' => $conversationId > 0 ? '/app/chat?conv=' . $conversationId : '/app/seller-dashboard/ongoing-purchases',
+        'idempotency_key' => 'schedule-cancelled-' . $requestId,
+    ]);
+
+    $participants = $conversationId > 0
+        ? scheduled_purchase_conversation_participants($conn, $conversationId)
+        : null;
+    if ($participants) {
+        $receiverId = (int)$participants['user1_id'] === $userId
+            ? (int)$participants['user2_id']
+            : (int)$participants['user1_id'];
+        chat_insert_system_message($conn, $conversationId, $userId, $receiverId, $cancellerName . ' has cancelled the scheduled purchase.', [
             'type' => 'schedule_cancelled',
-            'product_id' => $inventoryProductId > 0 ? $inventoryProductId : null,
-            'scheduled_request_id' => $requestId,
-            'title' => (string)($row['item_title'] ?? 'Scheduled purchase'),
-            'message' => scheduled_purchase_user_display_name($conn, $userId)
-                . ' cancelled the scheduled meetup at ' . $row['meet_location'] . '.',
-            'image_url' => inventory_first_photo($row['item_photos'] ?? null),
-            'severity' => 'urgent',
-            'destination' => $cancelledConvId > 0 ? '/app/chat?conv=' . $cancelledConvId : '/app/seller-dashboard/ongoing-purchases',
-            'idempotency_key' => 'schedule-cancelled-' . $requestId,
+            'request_id' => $requestId,
         ]);
     }
-
-    $conversationId = isset($row['conversation_id']) ? (int)$row['conversation_id'] : 0;
-    if ($conversationId > 0) {
-        $cancellerDisplayName = scheduled_purchase_user_display_name($conn, $userId);
-        $messageContent = $cancellerDisplayName . ' has cancelled the scheduled purchase.';
-
-        $convRow = scheduled_purchase_conversation_participants($conn, $conversationId);
-        if ($convRow) {
-            $msgSenderId = $userId;
-            $msgReceiverId = ($convRow['user1_id'] == $userId) ? (int)$convRow['user2_id'] : (int)$convRow['user1_id'];
-
-            chat_insert_system_message($conn, $conversationId, $msgSenderId, $msgReceiverId, $messageContent, [
-                'type' => 'schedule_cancelled',
-                'request_id' => $requestId,
-            ]);
-        }
-    }
-
-    $response = [
-        'success' => true,
-        'data' => [
-            'request_id' => $requestId,
-            'status' => 'cancelled',
-        ],
-    ];
 
     $conn->commit();
 
@@ -203,7 +187,10 @@ try {
         }
     }
 
-    json_response($response);
+    json_response([
+        'success' => true,
+        'data' => ['request_id' => $requestId, 'status' => 'cancelled'],
+    ]);
 } catch (Throwable $e) {
     if (isset($conn) && $conn instanceof mysqli) { try { $conn->rollback(); } catch (Throwable $_) {} }
     error_log('scheduled-purchase cancel error: ' . $e->getMessage());

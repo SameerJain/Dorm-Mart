@@ -16,33 +16,37 @@ const SCHEDULE_CANCEL_CLOSED_SQL = "(spr.meeting_at <= NOW() - INTERVAL 30 MINUT
     AND (SELECT COUNT(*) FROM confirm_purchase_requests declined
           WHERE declined.scheduled_request_id = spr.request_id AND declined.status = 'buyer_declined') < 2)";
 
+/**
+ * True while an accepted schedule still holds its listing: its newest Confirm
+ * Purchase form has not closed it as unsuccessful.
+ */
+const SCHEDULE_STILL_HOLDS_SQL = "COALESCE((
+    SELECT CASE
+      WHEN cpr.status IN ('buyer_accepted', 'auto_accepted') AND cpr.is_successful = 0 THEN 0
+      ELSE 1
+    END
+    FROM confirm_purchase_requests cpr
+    WHERE cpr.scheduled_request_id = spr.request_id
+    ORDER BY cpr.confirm_request_id DESC
+    LIMIT 1
+  ), 1) = 1";
+
 function scheduled_purchase_has_active_accepted(mysqli $conn, int $productId, int $excludeRequestId): bool
 {
-    $stmt = $conn->prepare('
+    $stmt = $conn->prepare("
         SELECT COUNT(*) as cnt
         FROM scheduled_purchase_requests spr
         WHERE spr.inventory_product_id = ?
-          AND spr.status = \'accepted\'
+          AND spr.status = 'accepted'
           AND spr.request_id != ?
-          AND COALESCE((
-            SELECT CASE
-              WHEN cpr.status IN (\'buyer_accepted\', \'auto_accepted\') AND cpr.is_successful = 0 THEN 0
-              ELSE 1
-            END
-            FROM confirm_purchase_requests cpr
-            WHERE cpr.scheduled_request_id = spr.request_id
-            ORDER BY cpr.confirm_request_id DESC
-            LIMIT 1
-          ), 1) = 1
-    ');
+          AND " . SCHEDULE_STILL_HOLDS_SQL);
 
     $stmt->bind_param('ii', $productId, $excludeRequestId);
     $stmt->execute();
-    $res = $stmt->get_result();
-    $row = $res ? $res->fetch_assoc() : null;
+    $count = (int)$stmt->get_result()->fetch_assoc()['cnt'];
     $stmt->close();
 
-    return $row && (int)$row['cnt'] > 0;
+    return $count > 0;
 }
 
 /**
@@ -123,29 +127,13 @@ function scheduled_purchase_has_open_request(mysqli $conn, int $productId): bool
         SELECT COUNT(*) as cnt
         FROM scheduled_purchase_requests spr
         WHERE spr.inventory_product_id = ?
-          AND (
-            spr.status = 'pending'
-            OR (
-              spr.status = 'accepted'
-              AND COALESCE((
-                SELECT CASE
-                  WHEN cpr.status IN ('buyer_accepted', 'auto_accepted') AND cpr.is_successful = 0 THEN 0
-                  ELSE 1
-                END
-                FROM confirm_purchase_requests cpr
-                WHERE cpr.scheduled_request_id = spr.request_id
-                ORDER BY cpr.confirm_request_id DESC
-                LIMIT 1
-              ), 1) = 1
-            )
-          )
-    ");
+          AND (spr.status = 'pending' OR (spr.status = 'accepted' AND " . SCHEDULE_STILL_HOLDS_SQL . '))');
     $stmt->bind_param('i', $productId);
     $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
+    $count = (int)$stmt->get_result()->fetch_assoc()['cnt'];
     $stmt->close();
 
-    return $row && (int)$row['cnt'] > 0;
+    return $count > 0;
 }
 
 /**
@@ -276,8 +264,7 @@ function scheduled_purchase_conversation_participants(mysqli $conn, int $convers
 
     $stmt->bind_param('i', $conversationId);
     $stmt->execute();
-    $res = $stmt->get_result();
-    $row = $res ? $res->fetch_assoc() : null;
+    $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
     return $row ?: null;
@@ -318,7 +305,6 @@ function scheduled_purchase_cancel_all_for_user(mysqli $conn, int $userId, strin
         "UPDATE confirm_purchase_requests SET status = 'seller_cancelled'
           WHERE scheduled_request_id = ? AND status = 'pending'"
     );
-    if (!$cancel || !$void) throw new RuntimeException('Failed to prepare schedule cancellation');
 
     $cancelled = 0;
     foreach ($schedules as $schedule) {

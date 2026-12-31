@@ -31,6 +31,18 @@ const MONTH_NAMES = [
   "December",
 ];
 
+const FIELD_CLASS = "min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base";
+const LABEL_CLASS = "block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2";
+const CHECKBOX_CLASS = "mt-1 mr-3 h-5 w-5 sm:h-6 sm:w-6 md:h-6 md:w-6 lg:h-5 lg:w-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 flex-shrink-0";
+const CHECKBOX_TEXT_CLASS = "select-none text-sm sm:text-base md:text-lg lg:text-base leading-relaxed pt-0.5";
+
+function nameError(label, name) {
+  if (!name) return `${label} is required`;
+  if (!/^[a-zA-Z\s-]+$/.test(name)) return `${label} can only contain letters, spaces, and hyphens`;
+  if (name.length > 30) return `${label} must be 30 characters or fewer`;
+  return "";
+}
+
 function isValidGraduationMonth(month, year, currentYear, currentMonth, maxYear) {
   if (!Number.isInteger(month) || month < 1 || month > 12) return false;
   if (year === currentYear) return month >= currentMonth;
@@ -123,80 +135,45 @@ function CreateAccountPage() {
 
     let nextValue = type === "checkbox" ? checked : value;
     if (name === "firstName" || name === "lastName") {
-      nextValue = String(nextValue).replace(/[^a-zA-Z\s-]/g, "");
-      nextValue = nextValue.slice(0, 30);
-    }
-    if (name === "email") {
-      nextValue = String(nextValue).slice(0, 255);
-    }
-    if (name === "gradMonth") {
-      nextValue = String(nextValue).replace(/\D/g, "").slice(0, 2);
-    }
-    if (name === "gradYear") {
-      nextValue = String(nextValue).replace(/\D/g, "").slice(0, 4);
+      nextValue = value.replace(/[^a-zA-Z\s-]/g, "").slice(0, 30);
     }
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: nextValue,
-      ...(name === "gradYear" &&
-      prev.gradMonth &&
-      !isValidGraduationMonth(
-        Number(prev.gradMonth),
-        Number(nextValue),
-        currentYear,
-        currentMonth,
-        maxGraduationYear,
-      )
-        ? { gradMonth: "" }
-        : {}),
-    }));
+    setFormData((prev) => {
+      const next = { ...prev, [name]: nextValue };
+      const monthOutOfRange =
+        name === "gradYear" &&
+        prev.gradMonth &&
+        !isValidGraduationMonth(
+          Number(prev.gradMonth),
+          Number(value),
+          currentYear,
+          currentMonth,
+          maxGraduationYear,
+        );
+      if (monthOutOfRange) next.gradMonth = "";
+      return next;
+    });
   };
 
   const validate = () => {
     const newErrors = {};
 
-    const first = formData.firstName.trim();
-    const last = formData.lastName.trim();
     const email = formData.email.trim();
 
-    if (!first) newErrors.firstName = "First name is required";
-    else if (!/^[a-zA-Z\s-]+$/.test(first)) {
-      newErrors.firstName =
-        "First name can only contain letters, spaces, and hyphens";
-    } else if (first.length > 30)
-      newErrors.firstName = "First name must be 30 characters or fewer";
+    const firstNameError = nameError("First name", formData.firstName.trim());
+    if (firstNameError) newErrors.firstName = firstNameError;
 
-    if (!last) newErrors.lastName = "Last name is required";
-    else if (!/^[a-zA-Z\s-]+$/.test(last)) {
-      newErrors.lastName =
-        "Last name can only contain letters, spaces, and hyphens";
-    } else if (last.length > 30)
-      newErrors.lastName = "Last name must be 30 characters or fewer";
+    const lastNameError = nameError("Last name", formData.lastName.trim());
+    if (lastNameError) newErrors.lastName = lastNameError;
 
     if (!formData.gradMonth || !formData.gradYear) {
       newErrors.gradDate = "Graduation month and year are required";
     } else {
-      const month = parseInt(formData.gradMonth, 10);
-      const year = parseInt(formData.gradYear, 10);
-
-      if (Number.isNaN(month) || month < 1 || month > 12) {
-        newErrors.gradDate = "Invalid month";
-      } else if (Number.isNaN(year) || year < 1900) {
-        newErrors.gradDate = "Invalid year";
-      } else {
-        const now = new Date();
-        now.setHours(0, 0, 0, 0);
-        const gradDate = new Date(year, month - 1, 1);
-        const maxDate = new Date(
-          now.getFullYear() + MAX_GRADUATION_YEARS_AHEAD,
-          now.getMonth(),
-          1,
-        );
-        if (gradDate < new Date(now.getFullYear(), now.getMonth(), 1))
-          newErrors.gradDate = "Graduation date cannot be in the past";
-        if (gradDate > maxDate)
-          newErrors.gradDate = "Graduation date must be within 6 years";
+      const gradDate = new Date(Number(formData.gradYear), Number(formData.gradMonth) - 1, 1);
+      if (gradDate < new Date(currentYear, currentMonth - 1, 1)) {
+        newErrors.gradDate = "Graduation date cannot be in the past";
+      } else if (gradDate > new Date(maxGraduationYear, currentMonth - 1, 1)) {
+        newErrors.gradDate = "Graduation date must be within 6 years";
       }
     }
 
@@ -207,11 +184,8 @@ function CreateAccountPage() {
     } else if (!emailPolicyLoading) {
       if (!allowAllEmails && !email.toLowerCase().endsWith("@buffalo.edu")) {
         newErrors.email = "Email must be a buffalo.edu address";
-      } else if (allowAllEmails) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
-          newErrors.email = "Please enter a valid email address";
-        }
+      } else if (allowAllEmails && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        newErrors.email = "Please enter a valid email address";
       }
     }
 
@@ -221,16 +195,22 @@ function CreateAccountPage() {
     return Object.keys(newErrors).length === 0;
   };
 
+  // Keeps what was typed so far for when the reader comes back.
+  const openLegalPage = (event, path) => {
+    event.preventDefault();
+    event.stopPropagation();
+    navigate(path, { state: { from: "/create-account", accountDraft: formData } });
+  };
+
   const handleSubmit = async () => {
     if (!validate()) return;
 
     const clientRateLimit = consumeAccountRequestAttempt();
+    setRateLimitBlockedUntil(clientRateLimit.blockedUntil);
     if (!clientRateLimit.allowed) {
-      setRateLimitBlockedUntil(clientRateLimit.blockedUntil);
       setErrors({ submit: ACCOUNT_REQUEST_RATE_LIMIT_MESSAGE });
       return;
     }
-    setRateLimitBlockedUntil(clientRateLimit.blockedUntil);
 
     setLoading(true);
     try {
@@ -270,14 +250,6 @@ function CreateAccountPage() {
         </div>
         <div className="w-full max-w-sm sm:max-w-md md:max-w-xl lg:max-w-md relative z-10">
           <div className="px-4 sm:px-6 md:px-8 lg:px-6 py-2.5 sm:py-4 md:py-6 lg:py-3 rounded-lg relative bg-blue-600">
-            <div
-              className="absolute inset-0 rounded-lg bg-blue-600"
-              style={{
-                clipPath:
-                  "polygon(0 0, 100% 0, 100% 85%, 95% 90%, 100% 95%, 100% 100%, 0 100%)",
-              }}
-            />
-
             <div className="relative z-10">
               <div className="text-center mb-2.5 sm:mb-4 md:mb-5 lg:mb-2.5">
                 <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 bg-black rounded-full mx-auto mb-2 sm:mb-3 md:mb-3" />
@@ -298,7 +270,7 @@ function CreateAccountPage() {
                 }
               >
                 <div>
-                  <label htmlFor="create-first-name" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2">
+                  <label htmlFor="create-first-name" className={LABEL_CLASS}>
                     First Name
                   </label>
                   <input
@@ -309,13 +281,13 @@ function CreateAccountPage() {
                     value={formData.firstName}
                     onChange={handleChange}
                     maxLength={30}
-                    className="w-full min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base"
+                    className={`w-full ${FIELD_CLASS}`}
                   />
                   <FieldError id="create-firstName-error">{errors.firstName}</FieldError>
                 </div>
 
                 <div>
-                  <label htmlFor="create-last-name" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2">
+                  <label htmlFor="create-last-name" className={LABEL_CLASS}>
                     Last Name
                   </label>
                   <input
@@ -326,13 +298,13 @@ function CreateAccountPage() {
                     value={formData.lastName}
                     onChange={handleChange}
                     maxLength={30}
-                    className="w-full min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base"
+                    className={`w-full ${FIELD_CLASS}`}
                   />
                   <FieldError id="create-lastName-error">{errors.lastName}</FieldError>
                 </div>
 
                 <div>
-                  <p id="create-grad-label" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2">
+                  <p id="create-grad-label" className={LABEL_CLASS}>
                     Graduation Date (Month / Year)
                   </p>
                   <div role="group" aria-labelledby="create-grad-label" className="flex gap-3 sm:gap-4 md:gap-3">
@@ -342,7 +314,7 @@ function CreateAccountPage() {
                       name="gradMonth"
                       value={formData.gradMonth}
                       onChange={handleChange}
-                      className="w-1/2 min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base cursor-pointer"
+                      className={`w-1/2 cursor-pointer ${FIELD_CLASS}`}
                     >
                       <option value="">Month</option>
                       {graduationMonths.map(({ name, value }) => (
@@ -357,7 +329,7 @@ function CreateAccountPage() {
                       name="gradYear"
                       value={formData.gradYear}
                       onChange={handleChange}
-                      className="w-1/2 min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base cursor-pointer"
+                      className={`w-1/2 cursor-pointer ${FIELD_CLASS}`}
                     >
                       <option value="">Year</option>
                       {graduationYears.map((year) => (
@@ -371,7 +343,7 @@ function CreateAccountPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="create-email" className="block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2">
+                  <label htmlFor="create-email" className={LABEL_CLASS}>
                     University Email Address
                   </label>
                   <input
@@ -382,7 +354,7 @@ function CreateAccountPage() {
                     value={formData.email}
                     onChange={handleChange}
                     maxLength={255}
-                    className="w-full min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base"
+                    className={`w-full ${FIELD_CLASS}`}
                   />
                   <FieldError id="create-email-error">{errors.email}</FieldError>
                 </div>
@@ -395,20 +367,14 @@ function CreateAccountPage() {
                       {...errorProps("terms")}
                       checked={formData.terms}
                       onChange={handleChange}
-                      className="mt-1 mr-3 h-5 w-5 sm:h-6 sm:w-6 md:h-6 md:w-6 lg:h-5 lg:w-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 flex-shrink-0"
+                      className={CHECKBOX_CLASS}
                     />
-                    <span className="select-none text-sm sm:text-base md:text-lg lg:text-base leading-relaxed pt-0.5">
+                    <span className={CHECKBOX_TEXT_CLASS}>
                       I agree to the{" "}
                       <button
                         type="button"
                         className="underline decoration-white/70 hover:decoration-white hover:text-blue-200"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          navigate("/terms-of-service", {
-                            state: { from: "/create-account", accountDraft: formData },
-                          });
-                        }}
+                        onClick={(e) => openLegalPage(e, "/terms-of-service")}
                       >
                         Terms of Service
                       </button>{" "}
@@ -416,13 +382,7 @@ function CreateAccountPage() {
                       <button
                         type="button"
                         className="underline decoration-white/70 hover:decoration-white hover:text-blue-200"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          navigate("/privacy-policy", {
-                            state: { from: "/create-account", accountDraft: formData },
-                          });
-                        }}
+                        onClick={(e) => openLegalPage(e, "/privacy-policy")}
                       >
                         Privacy Policy
                       </button>
@@ -436,9 +396,9 @@ function CreateAccountPage() {
                       name="promos"
                       checked={formData.promos}
                       onChange={handleChange}
-                      className="mt-1 mr-3 h-5 w-5 sm:h-6 sm:w-6 md:h-6 md:w-6 lg:h-5 lg:w-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 flex-shrink-0"
+                      className={CHECKBOX_CLASS}
                     />
-                    <span className="select-none text-sm sm:text-base md:text-lg lg:text-base leading-relaxed pt-0.5">
+                    <span className={CHECKBOX_TEXT_CLASS}>
                       I want to receive promotional news on my email
                     </span>
                   </label>

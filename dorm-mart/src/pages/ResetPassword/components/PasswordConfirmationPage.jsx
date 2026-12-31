@@ -34,13 +34,6 @@ export default function PasswordConfirmationPage({
         </div>
         <div className="w-full max-w-md relative z-10">
           <div className="p-4 sm:p-6 md:p-8 rounded-lg relative bg-blue-600">
-            <div
-              className="absolute inset-0 rounded-lg bg-blue-600"
-              style={{
-                clipPath:
-                  "polygon(0 0, 100% 0, 100% 85%, 95% 90%, 100% 95%, 100% 100%, 0 100%)",
-              }}
-            />
             <div className="relative z-10">
               <div className="text-center mb-6 sm:mb-8 md:mb-10">
                 <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 bg-black rounded-full mx-auto mb-4 sm:mb-5" />
