@@ -259,7 +259,7 @@ function UserPreferences() {
                       type="button"
                       onClick={() => handleInterestRemove(interest)}
                       aria-label={`Remove ${interest}`}
-                      className="ml-2 text-blue-600 transition-colors hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-100"
+                      className="-my-1 -mr-2 px-2 py-1 coarse:-my-2 coarse:-mr-3 coarse:p-3 text-blue-600 transition-colors hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-100"
                     >
                       <CloseIcon className="h-3 w-3" />
                     </button>
