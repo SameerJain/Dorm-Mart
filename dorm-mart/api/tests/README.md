@@ -51,4 +51,4 @@ non-local hosts. The shared setup is `support/integration_harness.php`; set
 - `browser_push_test.php` — subscriptions, privacy, transaction-safe queueing, delivery retries, and logout; uses a fake sender and never contacts a push service.
 - `card127_161_verify_test.php` — wishlist notifications (deleted, price-drop, sold) and promotional digest eligibility/unsubscribe behavior.
 - `stale_listing_test.php` — one reminder for an inactive listing with no interest; recent, sold, and interested listings stay quiet.
-- `input_fuzz_test.php` — malformed-type fuzz over the same harness.
+- `input_fuzz_test.php` — malformed-type fuzz over the same harness. Takes minutes; set `FUZZ_PART=1/4` to `4/4` to run it as four parallel processes.
