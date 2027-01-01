@@ -135,7 +135,8 @@ function mp4_metadata_edits($file, int $size): array
                 continue;
             }
             $handler = mp4_track_handler($file, $track);
-            if ($handler === 'vide' || $handler === 'soun') {
+            // A timecode track (tmcd) only counts frames, so it is safe to keep.
+            if (in_array($handler, ['vide', 'soun', 'tmcd'], true)) {
                 $videoTracks += $handler === 'vide' ? 1 : 0;
                 foreach ($keep('trak', $track['data'], $track['end']) as $part) {
                     if ($part['type'] === 'mdia') {

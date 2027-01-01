@@ -75,6 +75,13 @@ check($clean !== null && str_contains($clean, $frames . str_repeat("\0", 40)), '
 check($clean !== null && substr_count($clean, 'trak') === 1, 'the GPS track is dropped and the video track stays');
 check($clean !== null && strip($clean, 'video/quicktime') === $clean, 'cleaning twice changes nothing');
 
+// Editors and recorders add a timecode track, which only counts frames, and may save the video in fragments.
+$fragmented = $ftyp . box('moov', $videoTrack . track('tmcd', $framesAt, 4) . box('udta', box("\xA9xyz", SECRET)))
+    . box('moof', box('mfhd', str_repeat("\0", 8))) . $mdat;
+$clean = strip($fragmented, 'video/mp4');
+check($clean !== null && substr_count($clean, 'trak') === 2 && !str_contains($clean, "\xA9xyz") && str_contains($clean, $frames),
+    'a fragmented video with a timecode track is accepted and cleaned');
+
 foreach ([
     'cut off half way' => substr($phoneVideo, 0, -40),
     'without a video track' => $ftyp . $mdat . box('moov', $gpsTrack),
