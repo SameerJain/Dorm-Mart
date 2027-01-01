@@ -9,7 +9,7 @@ export default function ReceiptPricePanel({
   onMessageSeller,
 }) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-sm p-4 w-full max-w-md">
+    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-xs p-4 w-full max-w-md">
       <ListingPriceSummary normalized={normalized} price={displayPriceText} />
 
       <div className="mt-3 space-y-2">

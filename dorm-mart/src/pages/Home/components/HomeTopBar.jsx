@@ -7,7 +7,7 @@ export default function HomeTopBar({
   openExternalRoute,
 }) {
   return (
-    <div className="w-full border-b border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 backdrop-blur px-2 sm:px-2 md:px-3 py-3 flex flex-col gap-3 min-w-0 md:flex-row md:items-center md:justify-between md:gap-3">
+    <div className="w-full border-b border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm px-2 sm:px-2 md:px-3 py-3 flex flex-col gap-3 min-w-0 md:flex-row md:items-center md:justify-between md:gap-3">
       <div className="min-w-0 w-full md:flex-1 md:mr-3">
         <div className="inline-flex max-w-full items-center gap-2 bg-blue-100/60 dark:bg-blue-900/30 px-3 sm:px-4 py-1.5 rounded-full border border-blue-200 dark:border-blue-700 min-h-[36px]">
           <span className="h-2 w-2 shrink-0 rounded-full bg-blue-500 dark:bg-blue-400 inline-block"></span>

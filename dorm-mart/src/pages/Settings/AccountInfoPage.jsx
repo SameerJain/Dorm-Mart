@@ -9,7 +9,7 @@ function InfoRow({ label, value, className = "" }) {
   return (
     <div className={`rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900/50 ${className}`}>
       <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400">{label}</dt>
-      <dd className="mt-1 break-words text-base font-medium text-slate-900 dark:text-gray-100">{value || "Not available"}</dd>
+      <dd className="mt-1 wrap-break-word text-base font-medium text-slate-900 dark:text-gray-100">{value || "Not available"}</dd>
     </div>
   );
 }

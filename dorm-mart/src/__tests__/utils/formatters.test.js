@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   coerceBoolean,
   coerceNumber,
@@ -245,17 +245,17 @@ describe("humanizeStatus", () => {
 // digits, and an overflowing digit string became Infinity. These hold over
 // every input, not just the examples above.
 describe("coerceNumber properties", () => {
-  test("a finite number passes through unchanged", () => {
-    fc.assert(
+  test("a finite number passes through unchanged", async () => {
+    await fc.assert(
       fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }), (value) => {
         expect(coerceNumber(value)).toBe(value);
       }),
     );
   });
 
-  test("a money-shaped value followed by a currency word is never mined for digits", () => {
+  test("a money-shaped value followed by a currency word is never mined for digits", async () => {
     const money = fc.constantFrom("", "0", "12", "1,234.50", "$9.99", "-3.25");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string(), money, (surrounding, amount) => {
         expect(coerceNumber(`${surrounding}${amount} dollars`)).toBeNull();
         expect(coerceNumber(`about ${amount}${surrounding}`)).toBeNull();
@@ -263,16 +263,16 @@ describe("coerceNumber properties", () => {
     );
   });
 
-  test("a digit string too large for a double is rejected instead of becoming Infinity", () => {
-    fc.assert(
+  test("a digit string too large for a double is rejected instead of becoming Infinity", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 309, max: 2000 }), (length) => {
         expect(coerceNumber("9".repeat(length))).toBeNull();
       }),
     );
   });
 
-  test("grouping commas and a leading $ never change the value", () => {
-    fc.assert(
+  test("grouping commas and a leading $ never change the value", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 9_999_999 }),
         fc.integer({ min: 0, max: 99 }),
@@ -289,8 +289,8 @@ describe("coerceNumber properties", () => {
 });
 
 describe("parseDateValue properties", () => {
-  test("never returns an Invalid Date, whatever it is given", () => {
-    fc.assert(
+  test("never returns an Invalid Date, whatever it is given", async () => {
+    await fc.assert(
       fc.property(fc.anything(), (value) => {
         const parsed = parseDateValue(value);
         if (parsed !== null) {
@@ -301,8 +301,8 @@ describe("parseDateValue properties", () => {
     );
   });
 
-  test("a timestamp is either a real point in time or the caller's fallback", () => {
-    fc.assert(
+  test("a timestamp is either a real point in time or the caller's fallback", async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.string(), fc.double({ noNaN: true })), (value) => {
         const timestamp = dateTimestamp(value);
         const parsed = parseDateValue(value);
@@ -318,18 +318,18 @@ describe("parseDateValue properties", () => {
 });
 
 describe("parseListField properties", () => {
-  test("an array keeps its order and drops only empty entries", () => {
-    fc.assert(
+  test("an array keeps its order and drops only empty entries", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.string()), (items) => {
         expect(parseListField(items)).toEqual(items.filter(Boolean));
       }),
     );
   });
 
-  test("a comma-separated line splits into the same trimmed, non-empty entries", () => {
+  test("a comma-separated line splits into the same trimmed, non-empty entries", async () => {
     // Brackets and quotes are left out so the text cannot also be JSON.
     const entry = fc.string({ minLength: 1 }).filter((text) => !/[,[\]"]/.test(text));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(entry), (items) => {
         const expected = items.map((item) => item.trim()).filter(Boolean);
         expect(parseListField(items.join(","))).toEqual(expected);

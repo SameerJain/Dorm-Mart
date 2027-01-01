@@ -72,7 +72,7 @@ function ForgotPasswordPage() {
     <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
       <PreLoginBranding />
 
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center [justify-content:safe_center] p-4 sm:p-6 md:p-8 py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-12 md:pt-16 md:pb-8 lg:py-8 pb-[max(2rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain">
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center justify-center-safe p-4 sm:p-6 md:p-8 py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-12 md:pt-16 md:pb-8 lg:py-8 pb-[max(2rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain">
         <div className="lg:hidden mb-6 sm:mb-8 md:mb-10 text-center relative z-10">
           <h1 className="text-5xl sm:text-6xl md:text-8xl font-serif text-gray-800 mb-3 leading-tight">
             Dorm Mart
@@ -112,7 +112,7 @@ function ForgotPasswordPage() {
                     required
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? "forgot-error" : undefined}
-                    className="w-full min-h-[44px] px-4 sm:px-5 py-3 sm:py-3.5 md:py-5 text-base sm:text-lg md:text-xl bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg"
+                    className="w-full min-h-[44px] px-4 sm:px-5 py-3 sm:py-3.5 md:py-5 text-base sm:text-lg md:text-xl bg-white rounded-lg border-2 border-gray-300 focus:outline-hidden focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-xs hover:shadow-md focus:shadow-lg"
                   />
                 </div>
                 {error && (
@@ -152,7 +152,7 @@ function ForgotPasswordPage() {
                       <span className="whitespace-nowrap">
                         Send password reset link
                       </span>
-                      <ArrowRightIcon className="w-5 h-5 flex-shrink-0" />
+                      <ArrowRightIcon className="w-5 h-5 shrink-0" />
                     </>
                   )}
                 </button>

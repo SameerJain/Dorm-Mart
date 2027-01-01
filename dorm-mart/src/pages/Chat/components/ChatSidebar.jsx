@@ -64,7 +64,7 @@ function ConversationItem({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {c.productImageUrl && (
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg overflow-hidden flex-shrink-0 bg-gray-200 dark:bg-gray-700">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg overflow-hidden shrink-0 bg-gray-200 dark:bg-gray-700">
               <img
                 src={resolveProductPhotoUrl(c.productImageUrl, {
                   apiBase: API_BASE,
@@ -90,7 +90,7 @@ function ConversationItem({
       <button
         type="button"
         onClick={(e) => handleDeleteClick(c.conv_id, e)}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-red-600 opacity-60 transition-opacity hover:bg-red-100 hover:opacity-100 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 coarse:p-2.5 dark:text-red-400 dark:hover:bg-red-900/30"
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1.5 text-red-600 opacity-60 transition-opacity hover:bg-red-100 hover:opacity-100 focus:opacity-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500 coarse:p-2.5 dark:text-red-400 dark:hover:bg-red-900/30"
         aria-label={`Remove conversation about ${label} from your list`}
         title="Remove from your chat list"
       >
@@ -141,7 +141,7 @@ export default function ChatSidebar({
   return (
     <aside
       className={
-        `col-span-12 md:col-span-4 min-h-0 flex-col overflow-hidden rounded-2xl border-4 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm ` +
+        `col-span-12 md:col-span-4 min-h-0 flex-col overflow-hidden rounded-2xl border-4 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xs ` +
         (isMobileList ? "flex" : "hidden") +
         " md:flex"
       }
@@ -163,7 +163,7 @@ export default function ChatSidebar({
                 <button
                   type="button"
                   onClick={onRetryConversations}
-                  className="mt-2 w-full rounded-lg border border-red-200 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-red-700 hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                  className="mt-2 w-full rounded-lg border border-red-200 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-red-700 hover:bg-red-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-400"
                 >
                   Try again
                 </button>
@@ -181,7 +181,7 @@ export default function ChatSidebar({
               </p>
               <a
                 href="#/app/listings"
-                className="mt-3 inline-block rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                className="mt-3 inline-block rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
               >
                 Browse listings
               </a>

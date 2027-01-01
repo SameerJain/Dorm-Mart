@@ -51,8 +51,8 @@ export default function SearchResults() {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900 relative">
-      <div className="w-full border-b border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 backdrop-blur px-2 md:px-4 py-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 flex-shrink-0">
+      <div className="w-full border-b border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm px-2 md:px-4 py-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <PageBackButton
             onClick={() => navigate(-1)}
             className="hidden md:inline-flex"
@@ -67,11 +67,11 @@ export default function SearchResults() {
           </button>
         </div>
 
-        <h1 className="text-base md:text-lg font-semibold text-gray-900 dark:text-gray-100 break-words min-w-0 flex-1 text-center">
+        <h1 className="text-base md:text-lg font-semibold text-gray-900 dark:text-gray-100 wrap-break-word min-w-0 flex-1 text-center">
           {getSearchTitle(payload)}
         </h1>
 
-        <div className="flex items-center justify-end flex-shrink-0">
+        <div className="flex items-center justify-end shrink-0">
           <PageBackButton onClick={() => navigate(-1)} className="md:hidden" />
           <div className="hidden md:block w-0" />
         </div>
@@ -84,7 +84,7 @@ export default function SearchResults() {
       )}
 
       <div className="w-full px-2 md:px-4 py-4">
-        <div className="grid grid-cols-1 md:grid-cols-[260px,1fr] gap-4 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4 items-start">
           <div className="hidden md:block">
             <SearchFiltersSidebar key={location.search} {...sidebarProps} />
           </div>

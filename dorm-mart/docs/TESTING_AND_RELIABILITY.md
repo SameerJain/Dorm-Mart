@@ -12,7 +12,7 @@ How Dorm Mart's automated tests run, the rule every test has to meet, and the re
 | `npm run test:backend:integration` | Six suites that each build a scratch database and a private `php -S` (needs local MySQL): purchase lifecycle, card acceptance, mock payment, recent searches, browser push, and input fuzz |
 | `npm run test:mutation` | Stryker mutation run over the pure frontend helpers (see below) |
 | `npm run lint:php` | `php -l` over every first-party PHP file |
-| `npm run lint` | ESLint (`.eslintrc.json`, `react-app` rules) over the app source in `src/`, tests excluded |
+| `npm run lint` | ESLint (`eslint.config.mjs`) over the app source in `src/`, tests excluded |
 
 **Jest runs on its own, not through the build tool.** The app is built by Vite, but the tests stay on Jest so `jest.mock` and the existing suites work unchanged. The whole setup is the `jest` block in `package.json`, which reproduces what `react-scripts test` used to provide:
 

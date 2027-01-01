@@ -131,7 +131,7 @@ function FAQModal({ isOpen, onClose, activeView, onTabChange }) {
                 flex-1
                 h-full
                 overflow-y-auto overscroll-y-contain
-                break-words
+                wrap-break-word
                 px-4
                 pt-4
                 pb-2

@@ -12,7 +12,7 @@ export default function ReceiptDetailsPanel({ purchaseDetails, purchaseRows }) {
   const visibleRows = purchaseRows.filter((row) => !SHOWN_ELSEWHERE.includes(row.label));
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-sm p-4 w-full space-y-3">
+    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-xs p-4 w-full space-y-3">
       <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
         Transaction Details
       </h3>
@@ -40,10 +40,10 @@ export default function ReceiptDetailsPanel({ purchaseDetails, purchaseRows }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
         {visibleRows.map((row, idx) => (
           <div key={`${row.label}-${idx}`} className="flex items-start gap-2">
-            <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide pt-0.5 flex-shrink-0">
+            <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide pt-0.5 shrink-0">
               {row.label}
             </span>
-            <span className="text-gray-800 dark:text-gray-200 font-medium min-w-0 break-words">
+            <span className="text-gray-800 dark:text-gray-200 font-medium min-w-0 wrap-break-word">
               {row.value ?? "N/A"}
             </span>
           </div>
@@ -60,7 +60,7 @@ export default function ReceiptDetailsPanel({ purchaseDetails, purchaseRows }) {
               humanizeStatus(purchaseDetails.failureReason)}
           </p>
           {purchaseDetails.failureReasonNotes && (
-            <p className="text-sm text-red-700 dark:text-red-300 whitespace-pre-wrap break-words overflow-hidden mt-1">
+            <p className="text-sm text-red-700 dark:text-red-300 whitespace-pre-wrap wrap-break-word overflow-hidden mt-1">
               {purchaseDetails.failureReasonNotes}
             </p>
           )}
@@ -82,7 +82,7 @@ function NoteBlock({ title, text }) {
       <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">
         {title}
       </p>
-      <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words">
+      <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap wrap-break-word">
         {text}
       </p>
     </div>

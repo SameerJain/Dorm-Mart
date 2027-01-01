@@ -198,7 +198,7 @@ export default function ConfirmPurchasePage() {
   if (!navState?.convId || !navState?.productId) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-10">
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
           <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
             Confirm Purchase
           </h1>
@@ -207,7 +207,7 @@ export default function ConfirmPurchasePage() {
           </p>
           <button
             onClick={() => navigate("/app/chat")}
-            className="inline-flex items-center h-11 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="inline-flex items-center h-11 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
           >
             Go to Chat
           </button>
@@ -224,11 +224,11 @@ export default function ConfirmPurchasePage() {
         </h1>
         <PageBackButton
           onClick={() => navigate(-1)}
-          className="ml-4 flex-shrink-0"
+          className="ml-4 shrink-0"
         />
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-6 space-y-6">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 space-y-6">
         {error && (
           <div className="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 p-4 text-sm text-red-700 dark:text-red-300">
             {error}
@@ -239,13 +239,13 @@ export default function ConfirmPurchasePage() {
           <>
             <section className="bg-indigo-50 dark:bg-indigo-900/30 border-2 border-indigo-200 dark:border-indigo-700 rounded-lg p-5 mb-6 overflow-hidden">
               <div className="flex items-start gap-3 min-w-0">
-                <InfoIcon className="w-6 h-6 text-indigo-600 dark:text-indigo-400 flex-shrink-0 mt-0.5" />
+                <InfoIcon className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1 overflow-hidden">
-                  <p className="text-base font-semibold text-indigo-900 dark:text-indigo-100 mb-2 break-words">
+                  <p className="text-base font-semibold text-indigo-900 dark:text-indigo-100 mb-2 wrap-break-word">
                     Fill this form out after you and the buyer have met in
                     person and completed the exchange
                   </p>
-                  <p className="text-sm text-indigo-800 dark:text-indigo-200 leading-relaxed break-words">
+                  <p className="text-sm text-indigo-800 dark:text-indigo-200 leading-relaxed wrap-break-word">
                     This form must be completed in order to mark this
                     transaction as complete. Once submitted, the buyer will have
                     24 hours to accept or deny.
@@ -257,7 +257,7 @@ export default function ConfirmPurchasePage() {
             <section className="grid gap-4 rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-hidden">
               <div className="min-w-0">
                 <p className="text-sm text-gray-500 dark:text-gray-400">Item</p>
-                <p className="text-base font-semibold text-gray-900 dark:text-gray-100 break-words overflow-hidden">
+                <p className="text-base font-semibold text-gray-900 dark:text-gray-100 wrap-break-word overflow-hidden">
                   {prefill?.item_title || "N/A"}
                 </p>
               </div>
@@ -266,7 +266,7 @@ export default function ConfirmPurchasePage() {
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Buyer
                   </p>
-                  <p className="font-medium text-gray-900 dark:text-gray-100 break-words overflow-hidden">
+                  <p className="font-medium text-gray-900 dark:text-gray-100 wrap-break-word overflow-hidden">
                     {prefill?.buyer_name || "N/A"}
                   </p>
                 </div>
@@ -274,7 +274,7 @@ export default function ConfirmPurchasePage() {
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Meeting
                   </p>
-                  <p className="font-medium text-gray-900 dark:text-gray-100 break-words overflow-hidden">
+                  <p className="font-medium text-gray-900 dark:text-gray-100 wrap-break-word overflow-hidden">
                     {formatMeetingTime(prefill?.meeting_at)}
                   </p>
                 </div>
@@ -283,7 +283,7 @@ export default function ConfirmPurchasePage() {
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   Pickup Location
                 </p>
-                <p className="font-medium text-gray-900 dark:text-gray-100 break-words overflow-hidden">
+                <p className="font-medium text-gray-900 dark:text-gray-100 wrap-break-word overflow-hidden">
                   {prefill?.meet_location || "N/A"}
                 </p>
               </div>
@@ -292,7 +292,7 @@ export default function ConfirmPurchasePage() {
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Notes from scheduling
                   </p>
-                  <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap break-words overflow-hidden">
+                  <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap wrap-break-word overflow-hidden">
                     {prefill.description}
                   </p>
                 </div>
@@ -441,7 +441,7 @@ export default function ConfirmPurchasePage() {
                 <button
                   type="submit"
                   disabled={disableForm || isSubmitting}
-                  className="inline-flex items-center h-11 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+                  className="inline-flex items-center h-11 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
                 >
                   {isSubmitting ? "Sending..." : "Send to Buyer"}
                 </button>

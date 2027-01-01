@@ -64,13 +64,13 @@ export default function SearchBar({ onSearch, userId }) {
     <div className="relative flex-1 min-w-0 mx-0.5 sm:mx-2 md:mx-3 lg:mx-5" onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     }}>
-      <form role="search" onSubmit={(event) => { event.preventDefault(); submit(text); }} className="flex h-10 sm:h-11 md:h-15 min-w-0 items-center overflow-hidden rounded-full bg-white shadow-inner focus-within:ring-2 focus-within:ring-blue-300">
+      <form role="search" onSubmit={(event) => { event.preventDefault(); submit(text); }} className="flex h-10 sm:h-11 min-w-0 items-center overflow-hidden rounded-full bg-white shadow-inner focus-within:ring-2 focus-within:ring-blue-300">
         <input type="search" aria-label="Search listings" placeholder="Search" value={text} ref={inputRef} maxLength={50} autoComplete="off"
           onFocus={() => setOpen(true)} onChange={(event) => { setText(event.target.value); setOpen(true); }}
           onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setOpen(false); } }}
-          className="h-full w-full pl-4 pr-2 sm:pl-5 sm:pr-3 text-sm md:text-base text-slate-900 placeholder-slate-400 focus:outline-none min-w-0" />
+          className="h-full w-full pl-4 pr-2 sm:pl-5 sm:pr-3 text-sm md:text-base text-slate-900 placeholder-slate-400 focus:outline-hidden min-w-0" />
         {text && <button type="button" aria-label="Clear search" onClick={() => { setText(""); inputRef.current?.focus(); }} className="px-3 h-full text-slate-500 hover:text-slate-700">×</button>}
-        <button type="submit" aria-label="Search" className="flex h-full w-9 shrink-0 items-center justify-center border-l border-slate-200 focus:outline-none focus-visible:bg-slate-100 sm:w-12 md:w-16 lg:w-20">
+        <button type="submit" aria-label="Search" className="flex h-full w-9 shrink-0 items-center justify-center border-l border-slate-200 focus:outline-hidden focus-visible:bg-slate-100 sm:w-12 md:w-16 lg:w-20">
           <img src={searchIcon} alt="" className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 lg:h-8 lg:w-8" />
         </button>
       </form>
@@ -80,9 +80,9 @@ export default function SearchBar({ onSearch, userId }) {
           {recent.length > 0 && <>
             <div className="flex items-center justify-between gap-2 px-2 py-1">
               <h2 className="text-sm font-semibold">Recent searches</h2>
-              <button type="button" onClick={() => { updateHistory({ action: "clear" }, recent); setRecent([]); }} className="rounded px-2 py-2 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-gray-700">Clear history</button>
+              <button type="button" onClick={() => { updateHistory({ action: "clear" }, recent); setRecent([]); }} className="rounded-sm px-2 py-2 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-gray-700">Clear history</button>
             </div>
-            <ul>{recent.map((term) => <li key={term}><button type="button" onClick={() => submit(term)} className="w-full break-words rounded px-3 py-2.5 text-left text-sm hover:bg-gray-100 focus-visible:bg-gray-100 dark:hover:bg-gray-700 dark:focus-visible:bg-gray-700">{term}</button></li>)}</ul>
+            <ul>{recent.map((term) => <li key={term}><button type="button" onClick={() => submit(term)} className="w-full wrap-break-word rounded-sm px-3 py-2.5 text-left text-sm hover:bg-gray-100 focus-visible:bg-gray-100 dark:hover:bg-gray-700 dark:focus-visible:bg-gray-700">{term}</button></li>)}</ul>
           </>}
         </section>
       )}

@@ -27,7 +27,7 @@ export default function ChatHeader({
       className={`relative border-4 ${headerBgColor} px-5 py-4 overflow-hidden`}
     >
       <div className="flex items-center justify-between min-w-0 gap-2">
-        <div className="flex flex-col min-w-0 flex-shrink overflow-hidden max-w-[120px] md:max-w-[200px] -ml-1">
+        <div className="flex flex-col min-w-0 shrink overflow-hidden max-w-[120px] md:max-w-[200px] -ml-1">
           {activeReceiverId ? (
             <button
               type="button"
@@ -41,12 +41,12 @@ export default function ChatHeader({
                 {activeLabelFirstName}
               </span>
               <span
-                className="hidden md:block w-full break-words min-w-0 leading-tight"
+                className="hidden md:block w-full wrap-break-word min-w-0 leading-tight"
                 title={activeLabel}
               >
-                <span className="block break-words">{activeFirstName}</span>
+                <span className="block wrap-break-word">{activeFirstName}</span>
                 {activeLastName && (
-                  <span className="block break-words">{activeLastName}</span>
+                  <span className="block wrap-break-word">{activeLastName}</span>
                 )}
               </span>
             </button>
@@ -59,12 +59,12 @@ export default function ChatHeader({
                 {activeLabelFirstName}
               </span>
               <span
-                className="hidden md:block w-full break-words min-w-0 leading-tight"
+                className="hidden md:block w-full wrap-break-word min-w-0 leading-tight"
                 title={activeLabel}
               >
-                <span className="block break-words">{activeFirstName}</span>
+                <span className="block wrap-break-word">{activeFirstName}</span>
                 {activeLastName && (
-                  <span className="block break-words">{activeLastName}</span>
+                  <span className="block wrap-break-word">{activeLastName}</span>
                 )}
               </span>
             </h2>
@@ -84,7 +84,7 @@ export default function ChatHeader({
           </div>
         )}
 
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {activeConversation?.productImageUrl && (
             <div className="hidden md:inline-flex items-center justify-center h-[44px] w-[44px] rounded-xl border-2 border-gray-300 dark:border-gray-600 overflow-hidden shrink-0 bg-gray-200 dark:bg-gray-700">
               <img

@@ -40,7 +40,7 @@ export default function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-lg bg-white shadow-xl outline-none dark:bg-gray-800 ${className}`}
+        className={`max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-lg bg-white shadow-xl outline-hidden dark:bg-gray-800 ${className}`}
       >
         <div className="p-6">
           <h2
@@ -75,9 +75,9 @@ export function MessageDialog({ title, message, buttonLabel = "OK", onClose }) {
   return (
     <Dialog
       title={title}
-      description={<p className="break-words">{message}</p>}
+      description={<p className="wrap-break-word">{message}</p>}
       onClose={onClose}
-      layerClassName="z-[70]"
+      layerClassName="z-70"
       initialFocusRef={buttonRef}
     >
       <div className="flex justify-end">
@@ -85,7 +85,7 @@ export function MessageDialog({ title, message, buttonLabel = "OK", onClose }) {
           ref={buttonRef}
           type="button"
           onClick={onClose}
-          className="w-full rounded-lg bg-blue-600 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800 sm:w-auto"
+          className="w-full rounded-lg bg-blue-600 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-white hover:bg-blue-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800 sm:w-auto"
         >
           {buttonLabel}
         </button>
@@ -139,7 +139,7 @@ export function ConfirmDialog({
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+          className="rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
         >
           {cancelLabel}
         </button>
@@ -147,7 +147,7 @@ export function ConfirmDialog({
           type="button"
           onClick={onConfirm}
           disabled={busy}
-          className={`rounded-lg px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 dark:focus-visible:ring-offset-gray-800 ${confirmClass}`}
+          className={`rounded-lg px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 dark:focus-visible:ring-offset-gray-800 ${confirmClass}`}
         >
           {busy ? busyLabel : confirmLabel}
         </button>

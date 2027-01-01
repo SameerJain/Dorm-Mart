@@ -38,7 +38,7 @@ export default function BrowserPushSettings() {
       </button>}
       {!state && !error && <p className="mt-2 text-sm text-gray-500">Loading notification settings…</p>}
       {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {!state && error && <button type="button" onClick={() => { setError(""); setLoadAttempt((value) => value + 1); }} className="mt-2 rounded border px-3 py-1 text-sm">Retry</button>}
+      {!state && error && <button type="button" onClick={() => { setError(""); setLoadAttempt((value) => value + 1); }} className="mt-2 rounded-sm border px-3 py-1 text-sm">Retry</button>}
       {state?.enabled && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Enabled for this sign-in. Signing out stops alerts; enable them again after your next sign-in.</p>}
     </div>
   );

@@ -25,7 +25,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY public ./public
 COPY src ./src
-COPY index.html vite.config.mjs tailwind.config.js postcss.config.js ./
+COPY index.html vite.config.mjs postcss.config.js ./
 # Source maps are off in vite.config.mjs. Fail the image if any map slips in.
 RUN npm run build \
  && if find build -name '*.map' | grep -q .; then echo 'source maps found in build' >&2; exit 1; fi

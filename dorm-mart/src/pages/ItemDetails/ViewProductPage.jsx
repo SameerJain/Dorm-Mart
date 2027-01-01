@@ -102,7 +102,7 @@ export default function ViewProduct() {
             <button
               type="button"
               onClick={retry}
-              className="mt-3 rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+              className="mt-3 rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
             >
               Try again
             </button>
@@ -121,7 +121,7 @@ export default function ViewProduct() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr,1.15fr] gap-3 lg:gap-4 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1.15fr] gap-3 lg:gap-4 items-start">
               <ProductImageGallery
                 photoUrls={normalized.photoUrls}
                 title={normalized.title}
@@ -129,7 +129,7 @@ export default function ViewProduct() {
 
               <section className="flex flex-col gap-4 min-w-0">
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="min-w-0 text-2xl font-semibold text-gray-900 dark:text-gray-100 leading-snug break-words overflow-hidden">
+                  <h2 className="min-w-0 text-2xl font-semibold text-gray-900 dark:text-gray-100 leading-snug wrap-break-word overflow-hidden">
                     {normalized.title}
                   </h2>
                   {canReportListing ? (
@@ -160,7 +160,7 @@ export default function ViewProduct() {
                     <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">
                       About this item
                     </h3>
-                    <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words min-w-0">
+                    <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-300 whitespace-pre-wrap wrap-break-word min-w-0">
                       {normalized.description}
                     </p>
                   </div>

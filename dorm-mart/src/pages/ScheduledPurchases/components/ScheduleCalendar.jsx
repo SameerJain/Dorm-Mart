@@ -110,7 +110,7 @@ export default function ScheduleCalendar({
   };
 
   const navButtonClass =
-    "flex h-9 w-9 coarse:h-11 coarse:w-11 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-30 dark:text-gray-300 dark:hover:bg-gray-700";
+    "flex h-9 w-9 coarse:h-11 coarse:w-11 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-30 dark:text-gray-300 dark:hover:bg-gray-700";
 
   return (
     <div className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-2 sm:p-3 dark:border-gray-700 dark:bg-gray-900">
@@ -181,7 +181,7 @@ export default function ScheduleCalendar({
                       onClick={() => onSelectDate(date)}
                       onKeyDown={(event) => onDayKeyDown(event, date)}
                       onFocus={() => setActive(date)}
-                      className={`flex h-10 w-full coarse:h-11 items-center justify-center rounded-lg text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${tone} ${isToday && !isSelected ? "font-bold ring-1 ring-blue-400" : ""}`}
+                      className={`flex h-10 w-full coarse:h-11 items-center justify-center rounded-lg text-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${tone} ${isToday && !isSelected ? "font-bold ring-1 ring-blue-400" : ""}`}
                     >
                       {cell.day}
                     </button>

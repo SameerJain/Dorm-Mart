@@ -98,7 +98,7 @@ function RootLayout() {
         <main
           id={MAIN_CONTENT_ID}
           tabIndex={-1}
-          className="pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] outline-none"
+          className="pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] outline-hidden"
         >
           <Outlet />
         </main>
@@ -121,7 +121,7 @@ function RootLayout() {
               bg-blue-600 text-white
               hover:bg-blue-700
               dark:bg-blue-500 dark:hover:bg-blue-900
-              focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500
+              focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500
               qna-bounce-z
               transition-transform
             `}

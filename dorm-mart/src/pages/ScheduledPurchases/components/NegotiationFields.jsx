@@ -51,7 +51,7 @@ export default function NegotiationFields({
                   }
                 }}
                 disabled={isTrade}
-                className={`w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${isTrade ? "opacity-50 cursor-not-allowed" : ""}`}
+                className={`w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg pl-8 pr-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 ${isTrade ? "opacity-50 cursor-not-allowed" : ""}`}
               />
             </div>
             {selectedListing?.acceptTrades && (
@@ -94,7 +94,7 @@ export default function NegotiationFields({
             rows={3}
             maxLength={100}
             placeholder="Describe the item you are trading..."
-            className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+            className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 resize-y"
             required={isTrade}
           />
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -126,7 +126,7 @@ function TradeToggle({
             setTradeItemDescription("");
           }
         }}
-        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
       />
       <span
         className={`text-sm text-gray-700 dark:text-gray-300 ${strongLabel ? "font-semibold" : ""}`}
@@ -150,7 +150,7 @@ function PriceComparison({ listedPrice, negotiatedPrice }) {
   return (
     <div className="mt-2 flex items-start gap-2">
       <svg
-        className={`w-4 h-4 flex-shrink-0 mt-0.5 ${isHigher ? "text-orange-600 dark:text-orange-400" : "text-blue-600 dark:text-blue-400"}`}
+        className={`w-4 h-4 shrink-0 mt-0.5 ${isHigher ? "text-orange-600 dark:text-orange-400" : "text-blue-600 dark:text-blue-400"}`}
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"

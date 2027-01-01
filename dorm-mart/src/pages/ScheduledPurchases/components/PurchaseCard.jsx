@@ -116,7 +116,7 @@ function CostTradeInfo({ req, tone }) {
           </span>
         </div>
         <p
-          className={`text-sm font-semibold min-w-0 break-words ${colors.text}`}
+          className={`text-sm font-semibold min-w-0 wrap-break-word ${colors.text}`}
         >
           {req.trade_item_description}
         </p>
@@ -210,7 +210,7 @@ function NextStepsInfo({ req }) {
   return (
     <div className="bg-orange-50 dark:bg-orange-900/30 border-2 border-orange-400 dark:border-orange-600 rounded-lg p-2 mb-1.5">
       <div className="flex items-start gap-1.5">
-        <InfoIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5" />
+        <InfoIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-semibold text-orange-800 dark:text-orange-200 mb-0.5">
             Next Steps
@@ -258,7 +258,7 @@ export default function PurchaseCard({
 
   return (
     <div
-      className={`${tone.cardBg} border-2 ${tone.cardBorder} rounded-lg p-2 shadow-sm min-w-0 overflow-hidden`}
+      className={`${tone.cardBg} border-2 ${tone.cardBorder} rounded-lg p-2 shadow-xs min-w-0 overflow-hidden`}
     >
       <div className="flex flex-col gap-1.5 min-w-0">
         <div className="flex items-center justify-between flex-wrap gap-1.5">
@@ -302,7 +302,7 @@ export default function PurchaseCard({
                 Location
               </span>
             </div>
-            <p className="text-base font-bold break-words text-white">
+            <p className="text-base font-bold wrap-break-word text-white">
               {req.meet_location || "Not provided"}
             </p>
           </div>
@@ -320,7 +320,7 @@ export default function PurchaseCard({
         </div>
 
         {req.description && (
-          <div className={`text-sm break-words ${tone.bodyText}`}>
+          <div className={`text-sm wrap-break-word ${tone.bodyText}`}>
             <span className="font-semibold">Description:</span> {req.description}
           </div>
         )}

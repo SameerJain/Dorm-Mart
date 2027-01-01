@@ -14,7 +14,7 @@ export default function ListingActions({
   submitting,
 }) {
   return (
-    <div className={`bg-white dark:bg-gray-950/50 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 p-4 sm:p-6 ${className}`}>
+    <div className={`bg-white dark:bg-gray-950/50 rounded-2xl shadow-xs border border-gray-200 dark:border-gray-800 p-4 sm:p-6 ${className}`}>
       <h2 className="text-xl font-bold text-gray-900 dark:text-gray-50 mb-4">
         Publish Your Listing
       </h2>

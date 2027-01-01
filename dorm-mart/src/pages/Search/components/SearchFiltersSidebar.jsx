@@ -178,7 +178,7 @@ export default function SearchFiltersSidebar({
                 updatePrice("minPrice", event.target.value)
               }
               placeholder="Min"
-              className="w-20 px-2 py-1 coarse:py-2 text-sm border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+              className="w-20 px-2 py-1 coarse:py-2 text-sm border rounded-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -195,7 +195,7 @@ export default function SearchFiltersSidebar({
                 updatePrice("maxPrice", event.target.value)
               }
               placeholder="Max"
-              className="w-20 px-2 py-1 coarse:py-2 text-sm border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+              className="w-20 px-2 py-1 coarse:py-2 text-sm border rounded-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
             />
           </div>
         </div>
@@ -216,7 +216,7 @@ export default function SearchFiltersSidebar({
           onChange={(event) =>
             updateFilter("itemLocation", event.target.value)
           }
-          className="w-full px-2 py-1.5 text-sm border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+          className="w-full px-2 py-1.5 text-sm border rounded-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
         >
           <option value="">Any</option>
           <option value="North Campus">North Campus</option>
@@ -236,7 +236,7 @@ export default function SearchFiltersSidebar({
           onChange={(event) =>
             updateFilter("itemCondition", event.target.value)
           }
-          className="w-full px-2 py-1.5 text-sm border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+          className="w-full px-2 py-1.5 text-sm border rounded-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
         >
           <option value="">Any</option>
           <option value="Like New">Like New</option>
@@ -274,10 +274,10 @@ export default function SearchFiltersSidebar({
       </div>
 
       <div className="flex gap-2 text-sm font-medium">
-        <button type="button" onClick={clearFilters} className="flex-1 rounded border py-2 coarse:min-h-[44px] text-gray-700 dark:text-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">
+        <button type="button" onClick={clearFilters} className="flex-1 rounded-sm border py-2 coarse:min-h-[44px] text-gray-700 dark:text-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">
           Clear filters
         </button>
-        <button type="submit" className="flex-1 rounded py-2 bg-blue-600 dark:bg-blue-800 text-white hover:bg-blue-700 dark:hover:bg-blue-900">
+        <button type="submit" className="flex-1 rounded-sm py-2 bg-blue-600 dark:bg-blue-800 text-white hover:bg-blue-700 dark:hover:bg-blue-900">
           Apply
         </button>
       </div>

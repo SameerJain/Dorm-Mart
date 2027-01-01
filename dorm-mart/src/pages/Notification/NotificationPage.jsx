@@ -235,7 +235,7 @@ export default function NotificationPage() {
               return (
                 <li
                   key={notification.notification_id}
-                  className={`flex gap-4 rounded-2xl border p-4 shadow-sm ${tones[notification.severity] || tones.info}`}
+                  className={`flex gap-4 rounded-2xl border p-4 shadow-xs ${tones[notification.severity] || tones.info}`}
                 >
                   {image && (
                     <img
@@ -260,10 +260,10 @@ export default function NotificationPage() {
                           aria-hidden="true"
                         />
                       )}
-                      <span className="min-w-0 break-words">{notification.title}</span>
+                      <span className="min-w-0 wrap-break-word">{notification.title}</span>
                       {unread && <span className="sr-only">(unread)</span>}
                     </h2>
-                    <p className="mt-1 text-sm text-gray-700 dark:text-gray-200 break-words">
+                    <p className="mt-1 text-sm text-gray-700 dark:text-gray-200 wrap-break-word">
                       {notification.message}
                     </p>
                     {notification.listing_unavailable && (

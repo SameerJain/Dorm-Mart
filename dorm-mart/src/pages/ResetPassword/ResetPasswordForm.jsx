@@ -30,7 +30,7 @@ const REQUIREMENTS = [
 const RESET_REQUIREMENT_ROW_PROPS = {
   className: "flex items-center gap-3 text-sm sm:text-base",
   dotClassName:
-    "inline-flex h-3 w-3 sm:h-3.5 sm:w-3.5 rounded-full flex-shrink-0",
+    "inline-flex h-3 w-3 sm:h-3.5 sm:w-3.5 rounded-full shrink-0",
   okTextClassName: "text-green-200",
   missingTextClassName: "text-red-200",
 };
@@ -70,7 +70,7 @@ function PasswordField({ id, label, value, onChange, placeholder, disabled, erro
         maxLength={MAX_PASSWORD_LEN}
         aria-invalid={errorId ? true : undefined}
         aria-describedby={errorId}
-        className={`min-h-[44px] w-full rounded-lg border-2 px-4 sm:px-5 py-3 sm:py-3.5 text-base sm:text-lg outline-none focus:ring-4 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg ${
+        className={`min-h-[44px] w-full rounded-lg border-2 px-4 sm:px-5 py-3 sm:py-3.5 text-base sm:text-lg outline-hidden focus:ring-4 transition-all duration-200 shadow-xs hover:shadow-md focus:shadow-lg ${
           disabled
             ? "border-gray-400 bg-gray-200 text-gray-500 cursor-not-allowed"
             : "border-gray-300 bg-white focus:ring-blue-400/30 focus:border-blue-400"
@@ -205,7 +205,7 @@ function ResetPasswordForm() {
     <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
       <PreLoginBranding />
 
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center [justify-content:safe_center] p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 lg:p-8 pb-[max(1rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain">
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center justify-center-safe p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 lg:p-8 pb-[max(1rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain">
         <div className="lg:hidden mb-6 sm:mb-8 text-center relative z-10">
           <h1 className="text-5xl sm:text-6xl font-serif text-gray-800 mb-3 leading-tight">
             Dorm Mart
@@ -232,7 +232,7 @@ function ResetPasswordForm() {
                   {isVerifyingToken && (
                     <div className="mb-6 p-4 sm:p-5 bg-white/10 border border-white/20 rounded-lg">
                       <div className="flex items-center">
-                        <div className="flex-shrink-0">
+                        <div className="shrink-0">
                           <div className="animate-spin rounded-full h-5 w-5 sm:h-6 sm:w-6 border-b-2 border-white"></div>
                         </div>
                         <div className="ml-3">
@@ -247,7 +247,7 @@ function ResetPasswordForm() {
                   {!isTokenValid && !isVerifyingToken && (
                     <div role="alert" className="mb-6 p-4 sm:p-5 bg-red-100 border-2 border-red-400 rounded-lg">
                       <div className="flex items-start">
-                        <div className="flex-shrink-0">
+                        <div className="shrink-0">
                           <ErrorIcon />
                         </div>
                         <div className="ml-3 flex-1">
@@ -275,7 +275,7 @@ function ResetPasswordForm() {
                   {submitError && (
                     <div id="reset-submit-error" role="alert" className="mb-6 p-4 sm:p-5 bg-red-100 border-2 border-red-400 rounded-lg">
                       <div className="flex items-start">
-                        <div className="flex-shrink-0">
+                        <div className="shrink-0">
                           <ErrorIcon />
                         </div>
                         <div className="ml-3 flex-1">
@@ -290,7 +290,7 @@ function ResetPasswordForm() {
                   {passwordMismatchError && (
                     <div id="reset-mismatch-error" role="alert" className="mb-6 p-4 sm:p-5 bg-yellow-100/20 border border-yellow-300/30 rounded-lg">
                       <div className="flex items-start">
-                        <div className="flex-shrink-0">
+                        <div className="shrink-0">
                           <svg
                             className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-300"
                             viewBox="0 0 20 20"

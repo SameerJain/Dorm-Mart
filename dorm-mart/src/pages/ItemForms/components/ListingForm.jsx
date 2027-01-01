@@ -37,7 +37,7 @@ function FieldError({ id, error, className = "" }) {
 function Section({ title, description, required, error, children }) {
   return (
     <section
-      className={`rounded-2xl border bg-white p-4 shadow-sm sm:p-6 dark:bg-gray-950/50 ${
+      className={`rounded-2xl border bg-white p-4 shadow-xs sm:p-6 dark:bg-gray-950/50 ${
         error
           ? "border-red-500 dark:border-red-600"
           : "border-gray-200 dark:border-gray-800"
@@ -71,7 +71,7 @@ function ToggleOption({ checked, description, label, onChange }) {
         type="checkbox"
         checked={checked}
         onChange={onChange}
-        className="h-5 w-5 shrink-0 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+        className="h-5 w-5 shrink-0 rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500"
       />
     </label>
   );
@@ -144,7 +144,7 @@ export default function ListingForm({
             <div role="alert" className="mb-6 rounded-lg border-2 border-red-500 dark:border-red-600 bg-red-50 dark:bg-red-950/20 p-4">
               <div className="flex items-start gap-3">
                 <svg
-                  className="w-6 h-6 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
+                  className="w-6 h-6 text-red-600 dark:text-red-400 shrink-0 mt-0.5"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"

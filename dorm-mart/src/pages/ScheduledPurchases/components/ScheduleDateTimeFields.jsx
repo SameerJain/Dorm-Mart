@@ -132,7 +132,7 @@ export default function ScheduleDateTimeFields({
             type="button"
             aria-pressed={picker === value}
             onClick={() => setPicker(value)}
-            className={`rounded-md px-3 py-1.5 coarse:min-h-[44px] text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            className={`rounded-md px-3 py-1.5 coarse:min-h-[44px] text-sm font-medium focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
               picker === value
                 ? "bg-blue-600 text-white"
                 : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
@@ -254,7 +254,7 @@ function SelectField({ children, label, onChange, value }) {
         onChange={(e) => {
           onChange(e.target.value);
         }}
-        className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
       >
         {children}
       </select>
