@@ -1,7 +1,7 @@
 export const legalDocuments = {
   privacy: {
     title: "Privacy Policy",
-    updated: "November 28, 2026",
+    updated: "January 1, 2027",
     intro:
       "Dorm Mart is a student-to-student marketplace built and run by students as a UB CSE 442 Software Engineering course project. It is not affiliated with, sponsored by, or endorsed by the University at Buffalo. This policy explains what we collect, why we collect it, who can see it, and what you can do about it. The short version: we take what we need to run the marketplace and keep it safe, we don't sell your data to anyone, and you can delete your account whenever you want.",
     sections: [
