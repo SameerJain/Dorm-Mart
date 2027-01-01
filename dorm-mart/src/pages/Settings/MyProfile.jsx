@@ -414,8 +414,7 @@ function MyProfilePage() {
     if (!value) return true;
     try {
       const url = new URL(value.trim());
-      const hostname = url.hostname.replace(/^www\./i, "").toLowerCase();
-      if (!hostname.endsWith("instagram.com")) {
+      if (!/^(www\.)?instagram\.com$/i.test(url.hostname)) {
         return false;
       }
       return url.pathname.length > 1;
