@@ -152,14 +152,14 @@ export default function ViewReceipt() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr,1.15fr] gap-4 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1.15fr] gap-4 items-start">
               <ProductImageGallery
                 photoUrls={normalized.photoUrls}
                 title={normalized.title}
               />
 
               <section className="flex flex-col gap-3 min-w-0">
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-gray-100 leading-snug break-words overflow-hidden">
+                <h2 className="text-2xl font-semibold text-gray-900 dark:text-gray-100 leading-snug wrap-break-word overflow-hidden">
                   {normalized.title}
                 </h2>
 
@@ -177,7 +177,7 @@ export default function ViewReceipt() {
                         <p className="font-semibold text-emerald-950 dark:text-emerald-100">{isMock ? "Demo transaction. No real money was moved." : `Stripe payment · ${purchaseDetails.paymentMode === "test" ? "Test Mode" : "Live Mode"}`}</p>
                         <p className="mt-1 text-emerald-800 dark:text-emerald-200">Status: {String(purchaseDetails.paymentStatus || "succeeded").replaceAll("_", " ")}</p>
                       </div>
-                      {canRefund && <button type="button" onClick={() => setRefundOpen(true)} className="rounded-lg border border-emerald-700 px-3 py-2 font-semibold text-emerald-800 hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:text-emerald-200 dark:hover:bg-emerald-900/40">Issue Full Refund</button>}
+                      {canRefund && <button type="button" onClick={() => setRefundOpen(true)} className="rounded-lg border border-emerald-700 px-3 py-2 font-semibold text-emerald-800 hover:bg-emerald-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 dark:text-emerald-200 dark:hover:bg-emerald-900/40">Issue Full Refund</button>}
                     </div>
                   </div>
                 )}
@@ -198,7 +198,7 @@ export default function ViewReceipt() {
                     <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">
                       About this item
                     </h3>
-                    <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line break-words overflow-hidden min-w-0">
+                    <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line wrap-break-word overflow-hidden min-w-0">
                       {normalized.description}
                     </p>
                   </div>
@@ -211,7 +211,7 @@ export default function ViewReceipt() {
         )}
       </div>
       {refundOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" ref={refundPanelRef} role="dialog" aria-modal="true" aria-labelledby="refund-title">
+        <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/60 p-4" ref={refundPanelRef} role="dialog" aria-modal="true" aria-labelledby="refund-title">
           <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-800">
             <h2 id="refund-title" className="text-xl font-bold text-gray-900 dark:text-gray-100">Issue a Full Refund</h2>
             <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">{isMock ? "This records a demo refund. No real money will move." : "Stripe will return the full buyer payment. Stripe’s original processing fee may not be returned and remains your responsibility."}</p>

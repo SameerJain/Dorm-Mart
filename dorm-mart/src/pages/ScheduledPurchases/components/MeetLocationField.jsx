@@ -27,7 +27,7 @@ export default function MeetLocationField({
           setMeetLocationChoice(value);
           if (value !== MEET_LOCATION_OTHER_VALUE) setCustomMeetLocation("");
         }}
-        className={`w-full bg-white dark:bg-gray-900 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+        className={`w-full bg-white dark:bg-gray-900 border rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 ${
           selectedListing?.meet_location &&
           meetLocationChoice === selectedListing.meet_location
             ? "border-blue-500 dark:border-blue-400"
@@ -68,7 +68,7 @@ export default function MeetLocationField({
           onChange={(e) => setCustomMeetLocation(e.target.value.slice(0, 30))}
           maxLength={30}
           placeholder="Enter meet location"
-          className="mt-2 w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="mt-2 w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
         />
       )}
       {selectedListing?.meet_location &&
@@ -85,7 +85,7 @@ export default function MeetLocationField({
               className="mt-1 flex min-w-0 items-center gap-1 text-xs font-medium text-orange-600 dark:text-orange-400"
               title={`Different from the location on your listing (${selectedListing.meet_location})`}
             >
-              <WarningIcon className="w-4 h-4 flex-shrink-0" />
+              <WarningIcon className="w-4 h-4 shrink-0" />
               <span className="ml-0.5 shrink-0 whitespace-nowrap">Differs from listing:</span>
               <span className="min-w-0 truncate">{selectedListing.meet_location}</span>
             </div>

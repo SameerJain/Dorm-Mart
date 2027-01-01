@@ -26,7 +26,7 @@ function SchedulePurchasePage() {
           </p>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xs border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <form onSubmit={form.handleSubmit} className="space-y-5">
             <MeetLocationField
               customMeetLocation={form.customMeetLocation}
@@ -88,7 +88,7 @@ function SchedulePurchasePage() {
                 rows={4}
                 maxLength={1000}
                 placeholder="Add any additional details about the meeting..."
-                className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 resize-y"
               />
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 {form.description.length}/1000 characters
@@ -98,12 +98,12 @@ function SchedulePurchasePage() {
             {(form.formError || form.dateTimeError) && (
               <div className="mt-4 space-y-2">
                 {form.formError && (
-                  <div className="text-sm text-red-600 dark:text-red-400 break-words px-1">
+                  <div className="text-sm text-red-600 dark:text-red-400 wrap-break-word px-1">
                     {form.formError}
                   </div>
                 )}
                 {form.dateTimeError && (
-                  <div className="text-sm text-red-600 dark:text-red-400 break-words px-1">
+                  <div className="text-sm text-red-600 dark:text-red-400 wrap-break-word px-1">
                     {form.dateTimeError}
                   </div>
                 )}
@@ -114,14 +114,14 @@ function SchedulePurchasePage() {
               <button
                 type="button"
                 onClick={() => form.setCloseConfirmOpen(true)}
-                className="inline-flex items-center px-4 py-2 border-2 border-red-500 text-red-600 dark:text-red-400 text-sm font-semibold rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="inline-flex items-center px-4 py-2 border-2 border-red-500 text-red-600 dark:text-red-400 text-sm font-semibold rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 focus:outline-hidden focus:ring-2 focus:ring-red-500"
               >
                 Close
               </button>
               <button
                 type="submit"
                 disabled={form.isSubmitting}
-                className="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg shadow hover:bg-blue-700 dark:hover:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+                className="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg shadow-sm hover:bg-blue-700 dark:hover:bg-blue-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
               >
                 {form.isSubmitting ? "Scheduling..." : "Schedule Purchase"}
               </button>

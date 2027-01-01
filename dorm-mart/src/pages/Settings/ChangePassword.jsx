@@ -30,7 +30,7 @@ function Field({ id, label, type = "password", value, onChange, placeholder, max
         onChange={onChange}
         maxLength={maxLength}
         aria-invalid={invalid || undefined}
-        className="h-11 w-full rounded-xl border border-slate-300 bg-slate-100 px-4 text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:bg-gray-800"
+        className="h-11 w-full rounded-xl border border-slate-300 bg-slate-100 px-4 text-slate-900 outline-hidden focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:bg-gray-800"
       />
     </div>
   );
@@ -174,7 +174,7 @@ function ChangePasswordPage() {
           <button
             type="button"
             onClick={() => runExclusive(handleSubmit)}
-            className="mt-2 h-11 w-44 rounded-xl bg-blue-600 text-white shadow hover:bg-blue-700 dark:hover:bg-blue-900"
+            className="mt-2 h-11 w-44 rounded-xl bg-blue-600 text-white shadow-sm hover:bg-blue-700 dark:hover:bg-blue-900"
           >
             Confirm
           </button>

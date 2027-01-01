@@ -114,7 +114,7 @@ function TextMessage({ message, canEdit, onEdit, canDelete, onDelete }) {
 
   return (
     <MessageActions actions={actions} align={mine ? "end" : "start"} preview={message.content}>
-      <div className={"rounded-2xl px-4 py-2 text-sm shadow " + (mine ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-900 dark:bg-gray-700 dark:text-gray-100")}>
+      <div className={"rounded-2xl px-4 py-2 text-sm shadow-sm " + (mine ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-900 dark:bg-gray-700 dark:text-gray-100")}>
         {editing ? (
           <div className="w-72 max-w-full animate-[fade-in_0.12s_ease-out] space-y-2">
             <div className="rounded-xl border border-white/40 bg-white/95 p-2.5 shadow-inner focus-within:border-white focus-within:ring-2 focus-within:ring-white/50">
@@ -128,7 +128,7 @@ function TextMessage({ message, canEdit, onEdit, canDelete, onDelete }) {
                   if (e.key === "Escape") { setDraft(editableText); setEditing(false); setError(""); }
                   else if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); }
                 }}
-                className="min-h-16 w-full resize-none rounded-md border-0 bg-transparent p-0 text-sm text-gray-900 outline-none placeholder:text-gray-400"
+                className="min-h-16 w-full resize-none rounded-md border-0 bg-transparent p-0 text-sm text-gray-900 outline-hidden placeholder:text-gray-400"
                 placeholder="Edit your message..."
               />
               <div className="mt-1 flex items-center justify-between text-[10px] text-gray-400">
@@ -154,7 +154,7 @@ function TextMessage({ message, canEdit, onEdit, canDelete, onDelete }) {
                 type="button"
                 disabled={saving || !draft.trim() || draft.trim() === editableText}
                 onClick={save}
-                className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-50 disabled:opacity-50 disabled:hover:bg-white"
+                className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-xs transition-colors hover:bg-indigo-50 disabled:opacity-50 disabled:hover:bg-white"
               >
                 {saving && (
                   <svg className="h-3 w-3 animate-spin text-indigo-700" viewBox="0 0 24 24" fill="none">
@@ -168,7 +168,7 @@ function TextMessage({ message, canEdit, onEdit, canDelete, onDelete }) {
           </div>
         ) : (
           <>
-            <p className="whitespace-pre-wrap break-words">{message.content}</p>
+            <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>
             <div className={"mt-1 text-[10px] " + (mine ? "text-indigo-100" : "text-gray-500 dark:text-gray-400")}>
               {fmtTime(message.ts)}
               {message.editedAt ? (
@@ -192,17 +192,17 @@ function ImageViewer({ src, onClose }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-2"
+      className="fixed inset-0 z-80 flex items-center justify-center bg-black/90 p-2"
       role="presentation"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Chat photo" className="contents">
-        <img src={src} alt="Chat attachment, full size" className="max-h-[100dvh] max-w-full object-contain" />
+        <img src={src} alt="Chat attachment, full size" className="max-h-dvh max-w-full object-contain" />
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white focus:outline-none focus:ring-2 focus:ring-white"
+          className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white focus:outline-hidden focus:ring-2 focus:ring-white"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M18 6L6 18M6 6l12 12" />
@@ -234,7 +234,7 @@ function MediaMessage({ message, canDelete, onDelete }) {
     <MessageActions actions={actions} align={mine ? "end" : "start"} preview={message.content || (isVideo ? "Video" : "Photo")}>
       <div
         className={
-          "rounded-2xl px-3 py-2 text-sm shadow " +
+          "rounded-2xl px-3 py-2 text-sm shadow-sm " +
           (mine ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-900 dark:bg-gray-700 dark:text-gray-100")
         }
       >
@@ -259,7 +259,7 @@ function MediaMessage({ message, canDelete, onDelete }) {
           </button>
         )}
         {message.content && (
-          <p className="mt-2 whitespace-pre-wrap break-words">{message.content}</p>
+          <p className="mt-2 whitespace-pre-wrap wrap-break-word">{message.content}</p>
         )}
         <div className={"mt-1 text-[10px] " + (mine ? "text-indigo-100" : "text-gray-500 dark:text-gray-400")}>
           {fmtTime(message.ts)}
@@ -340,7 +340,7 @@ export default function MessageList({
           <button
             type="button"
             onClick={() => fetchConversation(activeConvId)}
-            className="mt-3 rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+            className="mt-3 rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
           >
             Try again
           </button>
@@ -428,7 +428,7 @@ export default function MessageList({
                   <div className="max-w-[85%] rounded-2xl border-2 border-red-400 dark:border-red-600 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 overflow-hidden">
                     <div className="p-4">
                       <div className="flex items-start gap-2">
-                        <WarningIcon className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+                        <WarningIcon className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-red-800 dark:text-red-200 mb-1">
                             {messageType === "account_deleted" ? "Account Deleted" : "Item Removed"}

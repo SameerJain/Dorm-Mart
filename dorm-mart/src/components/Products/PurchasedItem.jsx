@@ -89,23 +89,23 @@ function PurchasedItem({
 
   return (
     <>
-      <li className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 w-full p-4 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 shadow">
+      <li className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 w-full p-4 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 shadow-sm">
         <Link to={detailPath} state={detailState} className="block">
           <img
             src={displayImage}
             alt="Item"
             onError={onProductImageError}
-            className="w-full h-48 sm:w-40 sm:h-40 object-cover rounded select-none"
+            className="w-full h-48 sm:w-40 sm:h-40 object-cover rounded-sm select-none"
           />
         </Link>
 
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
           <div className="mt-2 sm:mt-0 overflow-hidden">
-            <h3 className="text-base sm:text-lg font-semibold line-clamp-2 break-words overflow-hidden text-gray-900 dark:text-gray-100">
+            <h3 className="text-base sm:text-lg font-semibold line-clamp-2 wrap-break-word overflow-hidden text-gray-900 dark:text-gray-100">
               <Link
                 to={detailPath}
                 state={detailState}
-                className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm break-words"
+                className="hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xs wrap-break-word"
               >
                 {title}
               </Link>
@@ -129,7 +129,7 @@ function PurchasedItem({
           <Link
             to={detailPath}
             state={detailState}
-            className="text-center px-4 py-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-800 dark:hover:bg-blue-900 text-white rounded active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-blue-700"
+            className="text-center px-4 py-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-800 dark:hover:bg-blue-900 text-white rounded-sm active:scale-[0.99] focus:outline-hidden focus:ring-2 focus:ring-blue-700"
           >
             See Receipt
           </Link>
@@ -138,7 +138,7 @@ function PurchasedItem({
             <button
               onClick={handleReviewButtonClick}
               disabled={isLoadingReview}
-              className={`text-center px-4 py-2 text-white rounded active:scale-[0.99] focus:outline-none focus:ring-2 ${
+              className={`text-center px-4 py-2 text-white rounded active:scale-[0.99] focus:outline-hidden focus:ring-2 ${
                 hasReview
                   ? "bg-gray-500 hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-500 focus:ring-gray-700 cursor-pointer"
                   : "bg-purple-600 hover:bg-purple-700 dark:bg-purple-700 dark:hover:bg-purple-600 focus:ring-purple-700"

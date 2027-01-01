@@ -37,9 +37,9 @@ function ItemGroup({ itemGroup, bucketKey, purchaseCardProps }) {
         src={withFallbackImage(thumbUrl)}
         alt={receiptPath ? "" : itemTitle}
         onError={onProductImageError}
-        className="w-8 h-8 rounded object-cover flex-shrink-0 border border-gray-200 dark:border-gray-600"
+        className="w-8 h-8 rounded-sm object-cover shrink-0 border border-gray-200 dark:border-gray-600"
       />
-      <h3 className="min-w-0 text-lg font-semibold text-gray-900 dark:text-gray-100 break-words group-hover:underline">
+      <h3 className="min-w-0 text-lg font-semibold text-gray-900 dark:text-gray-100 wrap-break-word group-hover:underline">
         {itemTitle}
       </h3>
     </>
@@ -51,7 +51,7 @@ function ItemGroup({ itemGroup, bucketKey, purchaseCardProps }) {
         <Link
           to={receiptPath}
           state={{ returnTo: "/app/seller-dashboard/ongoing-purchases" }}
-          className="group flex items-center gap-3 mb-3 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="group flex items-center gap-3 mb-3 rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600"
         >
           {itemHeader}
         </Link>

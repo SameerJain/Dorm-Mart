@@ -6,7 +6,7 @@ export default function SafetyTips({ className = "" }) {
       </h2>
       <ul className="text-sm text-blue-800 dark:text-blue-100 space-y-3">
         <li className="flex items-start gap-2">
-          <span className="text-blue-600 dark:text-blue-200 flex-shrink-0">
+          <span className="text-blue-600 dark:text-blue-200 shrink-0">
             &bull;
           </span>
           <span>
@@ -14,25 +14,25 @@ export default function SafetyTips({ className = "" }) {
           </span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-blue-600 dark:text-blue-200 flex-shrink-0">
+          <span className="text-blue-600 dark:text-blue-200 shrink-0">
             &bull;
           </span>
           <span>Report suspicious messages or behavior.</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-blue-600 dark:text-blue-200 flex-shrink-0">
+          <span className="text-blue-600 dark:text-blue-200 shrink-0">
             &bull;
           </span>
           <span>Trust your gut. Don't proceed if something feels off.</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-blue-600 dark:text-blue-200 flex-shrink-0">
+          <span className="text-blue-600 dark:text-blue-200 shrink-0">
             &bull;
           </span>
           <span>Keep receipts or transaction records.</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-blue-600 dark:text-blue-200 flex-shrink-0">
+          <span className="text-blue-600 dark:text-blue-200 shrink-0">
             &bull;
           </span>
           <span>

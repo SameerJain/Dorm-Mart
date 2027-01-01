@@ -22,7 +22,7 @@ export default function PasswordConfirmationPage({
     <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
       <PreLoginBranding />
       <div
-        className={`w-full lg:w-1/2 flex flex-col items-center justify-center [justify-content:safe_center] ${columnPadding} pb-[max(1rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain`}
+        className={`w-full lg:w-1/2 flex flex-col items-center justify-center justify-center-safe ${columnPadding} pb-[max(1rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain`}
       >
         <div className="lg:hidden mb-6 sm:mb-8 text-center relative z-10">
           <h1 className="text-5xl sm:text-6xl font-serif text-gray-800 mb-3 leading-tight">

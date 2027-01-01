@@ -6,21 +6,21 @@ import logger from "../../../utils/logger";
 const DONE_STYLES = {
   container:
     "max-w-[85%] rounded-2xl border-2 border-gray-400 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-300 overflow-hidden",
-  icon: "w-5 h-5 text-gray-600 dark:text-gray-400 flex-shrink-0 mt-0.5",
+  icon: "w-5 h-5 text-gray-600 dark:text-gray-400 shrink-0 mt-0.5",
   title: "text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1",
   text: "text-sm text-gray-600 dark:text-gray-400 mb-3",
   button:
-    "px-4 py-2 bg-gray-500 hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-500 text-white text-sm font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400",
+    "px-4 py-2 bg-gray-500 hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-500 text-white text-sm font-semibold rounded-lg transition-colors focus:outline-hidden focus:ring-2 focus:ring-gray-400",
 };
 
 const PENDING_STYLES = {
   container:
     "max-w-[85%] rounded-2xl border-2 border-orange-400 dark:border-orange-600 bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-300 overflow-hidden",
-  icon: "w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5",
+  icon: "w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5",
   title: "text-sm font-semibold text-orange-800 dark:text-orange-200 mb-1",
   text: "text-sm text-orange-700 dark:text-orange-300 mb-3",
   button:
-    "px-4 py-2 bg-orange-600 hover:bg-orange-700 dark:bg-orange-700 dark:hover:bg-orange-600 text-white text-sm font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-orange-400",
+    "px-4 py-2 bg-orange-600 hover:bg-orange-700 dark:bg-orange-700 dark:hover:bg-orange-600 text-white text-sm font-semibold rounded-lg transition-colors focus:outline-hidden focus:ring-2 focus:ring-orange-400",
 };
 
 const ICON_PATHS = {
@@ -100,7 +100,7 @@ export default function StatusPromptMessageCard({
             </svg>
             <div className="flex-1 min-w-0 max-w-full overflow-hidden">
               <p className={styles.title}>{isDone ? doneTitle : pendingTitle}</p>
-              <p className={`${styles.text} break-words`}>
+              <p className={`${styles.text} wrap-break-word`}>
                 {isDone ? doneText : pendingText}
               </p>
               <button onClick={onAction} className={styles.button}>

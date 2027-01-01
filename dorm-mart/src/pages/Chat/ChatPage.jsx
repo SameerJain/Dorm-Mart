@@ -376,7 +376,7 @@ export default function ChatPage() {
 
   return (
     <div
-      className={`${isMobileList ? "h-[calc(100dvh-var(--nav-h,64px))]" : "h-[100dvh] max-md:pt-[env(safe-area-inset-top,0px)]"} md:h-[calc(100dvh-var(--nav-h,64px))] w-full bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100`}
+      className={`${isMobileList ? "h-[calc(100dvh-var(--nav-h,64px))]" : "h-dvh max-md:pt-[env(safe-area-inset-top,0px)]"} md:h-[calc(100dvh-var(--nav-h,64px))] w-full bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100`}
     >
       <div className={`mx-auto h-full max-w-[1200px] ${isMobileList ? "px-4 py-6" : "px-2 py-2 md:px-4 md:py-6"} short:!py-2`}>
         <div className="grid h-full grid-cols-12 gap-4">
@@ -396,7 +396,7 @@ export default function ChatPage() {
 
           <section
             className={
-              `col-span-12 md:col-span-8 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm ` +
+              `col-span-12 md:col-span-8 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xs ` +
               (isMobileList ? "hidden" : "flex") +
               " md:flex"
             }

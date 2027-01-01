@@ -50,10 +50,10 @@ export default function WishlistPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="w-full px-1 sm:px-2 md:px-3 py-5 pb-10">
-        <div className="grid grid-cols-1 lg:grid-cols-[0.22fr,1fr] gap-3 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[0.22fr_1fr] gap-3 items-start">
           {allItems.length > 0 ? (
             <aside className="hidden lg:flex flex-col gap-3 sticky top-20 lg:-ml-3">
-              <div className="bg-white dark:bg-gray-800 rounded-md border border-gray-200/70 dark:border-gray-700/70 shadow-sm p-4">
+              <div className="bg-white dark:bg-gray-800 rounded-md border border-gray-200/70 dark:border-gray-700/70 shadow-xs p-4">
                 <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
                   Quick filters
                 </p>

@@ -25,7 +25,7 @@ export default function PaymentOption({
           checked={selected}
           disabled={!available || loading}
           onChange={(event) => onToggle(event.target.checked)}
-          className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50"
+          className="mt-1 h-4 w-4 rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50"
         />
         <span>
           <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">
@@ -67,7 +67,7 @@ export default function PaymentOption({
                 if (value === "" || /^\d{0,4}(?:\.\d{0,2})?$/.test(value)) onAmountChange(value);
               }}
               required
-              className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-7 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900"
+              className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-7 pr-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900"
             />
           </div>
           <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">

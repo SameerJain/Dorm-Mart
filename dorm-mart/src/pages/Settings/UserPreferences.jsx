@@ -173,7 +173,7 @@ function UserPreferences() {
         )}
         <p
           aria-live="polite"
-          className="-mt-4 min-h-[1.25rem] text-right text-xs text-slate-500 dark:text-gray-400"
+          className="-mt-4 min-h-5 text-right text-xs text-slate-500 dark:text-gray-400"
         >
           {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "All changes saved" : ""}
         </p>
@@ -384,7 +384,7 @@ function UserPreferences() {
                 onClick={() => updateTheme("light")}
                 className={`flex items-center space-x-2 rounded-md px-3 py-2 transition-colors ${
                   theme === "light"
-                    ? "bg-white text-gray-900 shadow-sm dark:bg-gray-600 dark:text-gray-100 dark:shadow-md dark:ring-1 dark:ring-gray-500"
+                    ? "bg-white text-gray-900 shadow-xs dark:bg-gray-600 dark:text-gray-100 dark:shadow-md dark:ring-1 dark:ring-gray-500"
                     : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
                 }`}
               >
@@ -407,7 +407,7 @@ function UserPreferences() {
                 onClick={() => updateTheme("dark")}
                 className={`flex items-center space-x-2 rounded-md px-3 py-2 transition-colors ${
                   theme === "dark"
-                    ? "bg-white text-gray-900 shadow-sm dark:bg-gray-600 dark:text-gray-100 dark:shadow-md dark:ring-1 dark:ring-gray-500"
+                    ? "bg-white text-gray-900 shadow-xs dark:bg-gray-600 dark:text-gray-100 dark:shadow-md dark:ring-1 dark:ring-gray-500"
                     : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
                 }`}
               >

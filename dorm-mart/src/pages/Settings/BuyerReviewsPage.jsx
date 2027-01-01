@@ -103,7 +103,7 @@ function BuyerReviewsPage() {
                       {review.product_title}
                     </p>
                   </div>
-                  <div className="flex-shrink-0">
+                  <div className="shrink-0">
                     <StarRating
                       rating={review.rating}
                       readOnly={true}
@@ -124,7 +124,7 @@ function BuyerReviewsPage() {
                       }}
                     >
                       <p
-                        className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words"
+                        className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap wrap-break-word"
                       >
                         {review.review_text}
                       </p>

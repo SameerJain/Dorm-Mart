@@ -67,7 +67,7 @@ export default function GalleryVideoPlayer({ src, label }) {
   return (
     <div
       ref={wrapperRef}
-      className="group relative h-full w-full bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900"
+      className="group relative h-full w-full bg-linear-to-b from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900"
     >
       <video
         ref={videoRef}
@@ -92,7 +92,7 @@ export default function GalleryVideoPlayer({ src, label }) {
           type="button"
           onClick={togglePlay}
           aria-label="Play video"
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-16 w-16 rounded-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white shadow-lg ring-4 ring-white/70 dark:ring-gray-900/60 transition duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-blue-300/70"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-16 w-16 rounded-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white shadow-lg ring-4 ring-white/70 dark:ring-gray-900/60 transition duration-150 hover:scale-105 active:scale-95 focus-visible:outline-hidden focus-visible:ring-blue-300/70"
         >
           <svg className="h-7 w-7 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5Z" />
@@ -101,7 +101,7 @@ export default function GalleryVideoPlayer({ src, label }) {
       ) : null}
 
       <div
-        className={`absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-lg border border-gray-200/80 dark:border-gray-700/80 bg-white/90 dark:bg-gray-800/90 px-2 py-1.5 shadow-sm backdrop-blur-sm transition-opacity duration-200 ${
+        className={`absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-lg border border-gray-200/80 dark:border-gray-700/80 bg-white/90 dark:bg-gray-800/90 px-2 py-1.5 shadow-xs backdrop-blur-xs transition-opacity duration-200 ${
           playing ? "mouse:opacity-0 group-hover:opacity-100 focus-within:opacity-100" : "opacity-100"
         }`}
       >
@@ -125,7 +125,7 @@ export default function GalleryVideoPlayer({ src, label }) {
           value={Math.min(currentTime, duration || 0)}
           onChange={seek}
           aria-label="Seek video"
-          className="flex-1 h-1.5 min-w-0 cursor-pointer appearance-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:shadow [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-blue-600 [&::-moz-range-track]:bg-transparent"
+          className="flex-1 h-1.5 min-w-0 cursor-pointer appearance-none rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:shadow-sm [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-blue-600 [&::-moz-range-track]:bg-transparent"
           style={{
             background: `linear-gradient(to right, rgb(37 99 235) ${progress}%, rgb(209 213 219 / 0.9) ${progress}%)`,
           }}
@@ -158,7 +158,7 @@ function ControlButton({ label, onClick, children }) {
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-gray-700 dark:hover:text-blue-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-gray-700 dark:hover:text-blue-400 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <svg
         className="h-5 w-5"

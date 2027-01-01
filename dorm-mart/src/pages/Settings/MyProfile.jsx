@@ -17,7 +17,7 @@ import {
 
 /** Primary actions: match home / landing square-ish CTAs (rounded-lg, not pill). */
 const primaryActionButtonClass =
-  "inline-flex items-center justify-center rounded-lg bg-blue-600 dark:bg-blue-800 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 dark:hover:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900 touch-manipulation";
+  "inline-flex items-center justify-center rounded-lg bg-blue-600 dark:bg-blue-800 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-blue-700 dark:hover:bg-blue-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900 touch-manipulation";
 
 // File type restrictions shared with product listings (single source of truth).
 const ALLOWED_MIME = ALLOWED_IMAGE_MIME_TYPES;
@@ -132,14 +132,14 @@ function ReviewRow({ review }) {
     Boolean,
   );
   const imageClass =
-    "h-20 w-24 sm:h-28 sm:w-32 rounded-xl object-cover shadow flex-shrink-0";
+    "h-20 w-24 sm:h-28 sm:w-32 rounded-xl object-cover shadow-sm shrink-0";
 
   return (
-    <article className="flex flex-col gap-3 sm:gap-4 rounded-none sm:rounded-lg border-0 sm:border border-slate-200 dark:border-gray-700 bg-transparent sm:bg-white/80 dark:sm:bg-gray-800 p-3 sm:p-4 shadow-none sm:shadow-sm transition sm:hover:border-blue-200 dark:sm:hover:border-blue-600 sm:hover:shadow">
+    <article className="flex flex-col gap-3 sm:gap-4 rounded-none sm:rounded-lg border-0 sm:border border-slate-200 dark:border-gray-700 bg-transparent sm:bg-white/80 dark:sm:bg-gray-800 p-3 sm:p-4 shadow-none sm:shadow-xs transition sm:hover:border-blue-200 dark:sm:hover:border-blue-600 sm:hover:shadow-sm">
       <div className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-0.5 min-w-0 flex-1">
-            <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-gray-100 break-words">
+            <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-gray-100 wrap-break-word">
               {review.reviewer_name || "Anonymous"}
             </p>
             {review.reviewer_email ? (
@@ -155,7 +155,7 @@ function ReviewRow({ review }) {
               </p>
             )}
           </div>
-          <div className="flex-shrink-0">
+          <div className="shrink-0">
             <ProfileStars
               rating={review.rating}
               size={16}
@@ -163,10 +163,10 @@ function ReviewRow({ review }) {
             />
           </div>
         </div>
-        <p className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400 break-words">
+        <p className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400 wrap-break-word">
           {review.product_title}
         </p>
-        <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-gray-300 break-words whitespace-pre-wrap">
+        <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-gray-300 wrap-break-word whitespace-pre-wrap">
           {review.review}
         </p>
       </div>
@@ -201,7 +201,7 @@ function EditableLinkRow({
   saveLabel,
 }) {
   return (
-    <div className="space-y-2 rounded-none sm:rounded-lg border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/60 dark:sm:bg-gray-800 p-3 sm:p-4 shadow-none sm:shadow-sm">
+    <div className="space-y-2 rounded-none sm:rounded-lg border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/60 dark:sm:bg-gray-800 p-3 sm:p-4 shadow-none sm:shadow-xs">
       <div className="flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-700 dark:text-gray-200">
         <span>{label}</span>
         <button
@@ -414,8 +414,7 @@ function MyProfilePage() {
     if (!value) return true;
     try {
       const url = new URL(value.trim());
-      const hostname = url.hostname.replace(/^www\./i, "").toLowerCase();
-      if (!hostname.endsWith("instagram.com")) {
+      if (!/^(www\.)?instagram\.com$/i.test(url.hostname)) {
         return false;
       }
       return url.pathname.length > 1;
@@ -489,7 +488,7 @@ function MyProfilePage() {
           }
         }
       `}</style>
-      <div className="flex h-full w-full flex-col items-center overflow-y-auto overflow-x-hidden bg-gradient-to-b from-white via-slate-50 to-blue-50/30 px-3 pt-6 pb-12 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 sm:px-4 sm:pt-8 sm:pb-16 lg:px-10 lg:pt-10 lg:pb-20 mobile-scrollbar-hide">
+      <div className="flex h-full w-full flex-col items-center overflow-y-auto overflow-x-hidden bg-linear-to-b from-white via-slate-50 to-blue-50/30 px-3 pt-6 pb-12 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 sm:px-4 sm:pt-8 sm:pb-16 lg:px-10 lg:pt-10 lg:pb-20 mobile-scrollbar-hide">
         {isLoading ? (
           <div className="flex h-full w-full items-center justify-center text-lg font-semibold text-slate-500 dark:text-gray-400">
             Loading profile...
@@ -501,7 +500,7 @@ function MyProfilePage() {
         ) : (
           <div className="flex w-full max-w-[1500px] flex-1 flex-col gap-8 sm:gap-10 xl:flex-row xl:gap-12">
             <section className="flex w-full flex-col gap-6 sm:gap-8 xl:max-w-[520px]">
-              <div className="rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/80 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow">
+              <div className="rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/80 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow-sm">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -514,7 +513,7 @@ function MyProfilePage() {
                     type="button"
                     onClick={handleAvatarClick}
                     disabled={avatarUploading}
-                    className={`relative flex h-24 w-24 sm:h-32 sm:w-32 items-center justify-center rounded-full border-4 border-white dark:border-gray-800 bg-slate-100 dark:bg-gray-700 shadow-lg ring-2 sm:ring-4 ring-blue-100 dark:ring-blue-900 transition hover:brightness-105 flex-shrink-0 ${avatarUploading ? "cursor-not-allowed opacity-70" : ""}`}
+                    className={`relative flex h-24 w-24 sm:h-32 sm:w-32 items-center justify-center rounded-full border-4 border-white dark:border-gray-800 bg-slate-100 dark:bg-gray-700 shadow-lg ring-2 sm:ring-4 ring-blue-100 dark:ring-blue-900 transition hover:brightness-105 shrink-0 ${avatarUploading ? "cursor-not-allowed opacity-70" : ""}`}
                   >
                     <img
                       src={
@@ -528,7 +527,7 @@ function MyProfilePage() {
                       className="h-full w-full rounded-full object-cover"
                       onError={onProductImageError}
                     />
-                    <span className="absolute bottom-1.5 rounded-md bg-blue-600 px-3 py-0.5 text-xs font-medium text-white shadow-sm dark:bg-blue-800">
+                    <span className="absolute bottom-1.5 rounded-md bg-blue-600 px-3 py-0.5 text-xs font-medium text-white shadow-xs dark:bg-blue-800">
                       {avatarUploading ? "Uploading..." : "Edit"}
                     </span>
                   </button>
@@ -536,7 +535,7 @@ function MyProfilePage() {
                     <p className="text-xl sm:text-2xl font-serif font-semibold truncate block">
                       {profile?.name}
                     </p>
-                    <p className="text-xs sm:text-sm break-words dark:text-gray-300">
+                    <p className="text-xs sm:text-sm wrap-break-word dark:text-gray-300">
                       @{profile?.username}
                     </p>
                     <p
@@ -561,7 +560,7 @@ function MyProfilePage() {
                   <div className="mt-4 rounded-lg bg-rose-50 dark:bg-rose-900/30 border-2 border-rose-200 dark:border-rose-700 p-3">
                     <div className="flex items-start gap-2">
                       <svg
-                        className="w-5 h-5 text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5"
+                        className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -592,7 +591,7 @@ function MyProfilePage() {
                 )}
               </div>
 
-              <div className="flex flex-1 flex-col rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/80 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow mb-6 sm:mb-8">
+              <div className="flex flex-1 flex-col rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/80 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow-sm mb-6 sm:mb-8">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                   <h2 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-gray-100">
                     Public Details
@@ -619,7 +618,7 @@ function MyProfilePage() {
                   )}
                 </div>
                 <div className="mt-4 space-y-4 sm:space-y-5">
-                  <div className="rounded-none sm:rounded-lg border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/70 dark:sm:bg-gray-800/70 p-3 sm:p-4 shadow-none sm:shadow-sm">
+                  <div className="rounded-none sm:rounded-lg border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/70 dark:sm:bg-gray-800/70 p-3 sm:p-4 shadow-none sm:shadow-xs">
                     <div className="flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-700 dark:text-gray-200">
                       <span>Bio</span>
                       <button
@@ -713,7 +712,7 @@ function MyProfilePage() {
               </div>
             </section>
 
-            <section className="flex flex-1 flex-col rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/90 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow">
+            <section className="flex flex-1 flex-col rounded-none sm:rounded-xl border-0 sm:border border-slate-100 dark:border-gray-700 bg-transparent sm:bg-white/90 dark:sm:bg-gray-800 p-4 sm:p-6 shadow-none sm:shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-gray-100">

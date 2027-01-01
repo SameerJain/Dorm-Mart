@@ -29,13 +29,13 @@ export default function SellerListingRow({
   const canEdit = canModify && status !== "pending";
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border dark:border-gray-700 p-4 sm:p-6 overflow-hidden">
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xs border dark:border-gray-700 p-4 sm:p-6 overflow-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 min-w-0">
         <div className="flex items-center space-x-3 sm:space-x-4 min-w-0 flex-1">
           <button
             type="button"
             onClick={() => onOpenProduct(listing.id)}
-            className="w-12 h-12 sm:w-16 sm:h-16 bg-gray-200 dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden hover:ring-2 hover:ring-blue-300 transition"
+            className="w-12 h-12 sm:w-16 sm:h-16 bg-gray-200 dark:bg-gray-700 rounded-lg flex items-center justify-center shrink-0 overflow-hidden hover:ring-2 hover:ring-blue-300 transition"
             aria-label={`Open ${truncateProductTitle(listing.title)}`}
           >
             <img

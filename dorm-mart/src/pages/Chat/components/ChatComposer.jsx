@@ -83,7 +83,7 @@ export default function ChatComposer({
           )}
 
           {!isSellerPerspective && paymentStatus?.can_pay && (
-            <button type="button" onClick={onElectronicPayment} className="ml-auto rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <button type="button" onClick={onElectronicPayment} className="ml-auto rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
               {paymentStatus.is_mock ? "Make a demo payment" : "Make an Electronic Payment"}
             </button>
           )}
@@ -183,7 +183,7 @@ export default function ChatComposer({
           aria-label="Attach a file"
           aria-haspopup="dialog"
           aria-expanded={attachOpen}
-          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-gray-300 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:h-11 md:w-11 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 ${activeConversation?.item_deleted ? "cursor-not-allowed bg-gray-100 opacity-50 dark:bg-gray-700" : "hover:bg-gray-50 dark:hover:bg-gray-600"}`}
+          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-gray-300 bg-white text-gray-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 md:h-11 md:w-11 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 ${activeConversation?.item_deleted ? "cursor-not-allowed bg-gray-100 opacity-50 dark:bg-gray-700" : "hover:bg-gray-50 dark:hover:bg-gray-600"}`}
           title={
             activeConversation?.item_deleted
               ? "Item has been deleted"
@@ -226,7 +226,7 @@ export default function ChatComposer({
                 maxLength={CHAT_MAX_LENGTH}
                 aria-describedby="message-char-remaining"
                 wrap="soft"
-                className="m-0 box-border block min-h-[44px] max-h-[28vh] w-full resize-none overflow-y-hidden whitespace-pre-wrap break-words rounded-xl border-2 border-gray-300 bg-white px-3 py-2.5 pr-11 text-base leading-5 text-gray-900 focus:ring-2 focus:ring-indigo-500 md:text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                className="m-0 box-border block min-h-[44px] max-h-[28vh] w-full resize-none overflow-y-hidden whitespace-pre-wrap wrap-break-word rounded-xl border-2 border-gray-300 bg-white px-3 py-2.5 pr-11 text-base leading-5 text-gray-900 focus:ring-2 focus:ring-indigo-500 md:text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
                 aria-label="Message input"
               />
               <span
@@ -263,7 +263,7 @@ export default function ChatComposer({
           onClick={submitComposer}
           disabled={!canSendMessage || isSending}
           aria-label="Send message"
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 md:h-11 md:w-11 dark:bg-blue-800 dark:hover:bg-blue-900 dark:focus:ring-blue-600 dark:focus:ring-offset-gray-800"
+          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 md:h-11 md:w-11 dark:bg-blue-800 dark:hover:bg-blue-900 dark:focus:ring-blue-600 dark:focus:ring-offset-gray-800"
           title="Send"
         >
           <ArrowRightIcon className="h-5 w-5" aria-hidden="true" />

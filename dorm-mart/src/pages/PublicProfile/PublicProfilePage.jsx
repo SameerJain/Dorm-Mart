@@ -17,7 +17,7 @@ function isInstagramUrl(value) {
     const url = new URL(value.trim());
     return (
       url.protocol === "https:" &&
-      url.hostname.replace(/^www\./i, "").toLowerCase().endsWith("instagram.com") &&
+      /^(www\.)?instagram\.com$/i.test(url.hostname) &&
       url.pathname.length > 1
     );
   } catch {
@@ -43,7 +43,7 @@ function ProfileStars({ rating = 0 }) {
 function ProductCard({ product, onView }) {
   const hasProductLink = Boolean(product.product_id);
   return (
-    <div className="flex flex-col rounded-lg border border-slate-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md min-w-0 overflow-hidden">
+    <div className="flex flex-col rounded-lg border border-slate-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md min-w-0 overflow-hidden">
       <img
         src={withFallbackImage(
           resolveStoredImageUrl(product.image_url, API_BASE),
@@ -81,7 +81,7 @@ function ReviewCard({ review }) {
   );
 
   return (
-    <article className="flex flex-col gap-3 rounded-lg border border-slate-100 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 shadow-sm transition hover:shadow-md">
+    <article className="flex flex-col gap-3 rounded-lg border border-slate-100 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 shadow-xs transition hover:shadow-md">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col min-w-0 flex-1">
           <p
@@ -99,7 +99,7 @@ function ReviewCard({ review }) {
         </div>
         <ProfileStars rating={review.rating} />
       </div>
-      <p className="text-sm leading-relaxed text-slate-700 dark:text-gray-300 break-words overflow-hidden">
+      <p className="text-sm leading-relaxed text-slate-700 dark:text-gray-300 wrap-break-word overflow-hidden">
         {review.review}
       </p>
       {attachments.length > 0 && (
@@ -110,7 +110,7 @@ function ReviewCard({ review }) {
               src={resolveStoredImageUrl(url, API_BASE)}
               alt={`Review attachment ${index + 1}`}
               onError={onProductImageError}
-              className="h-28 w-32 rounded-xl object-cover shadow"
+              className="h-28 w-32 rounded-xl object-cover shadow-sm"
             />
           ))}
         </div>
@@ -174,7 +174,7 @@ function PublicProfilePage() {
   if (!usernameParam) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-gray-900 px-4 text-center">
-        <div className="max-w-md rounded-lg border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-8 shadow">
+        <div className="max-w-md rounded-lg border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-8 shadow-sm">
           <h1 className="text-lg font-semibold text-slate-900 dark:text-gray-100">
             Profile Lookup
           </h1>
@@ -200,7 +200,7 @@ function PublicProfilePage() {
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-gray-900 px-4 text-center">
-        <div className="max-w-md rounded-lg border border-rose-200 dark:border-rose-700 bg-white dark:bg-gray-800 p-8 shadow">
+        <div className="max-w-md rounded-lg border border-rose-200 dark:border-rose-700 bg-white dark:bg-gray-800 p-8 shadow-sm">
           <h1 className="text-lg font-semibold text-rose-600 dark:text-rose-400">
             Unable to load profile
           </h1>
@@ -218,7 +218,7 @@ function PublicProfilePage() {
   if (!profileData) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-gray-900 px-4 text-center">
-        <div className="max-w-md rounded-lg border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-8 shadow">
+        <div className="max-w-md rounded-lg border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-8 shadow-sm">
           <h1 className="text-lg font-semibold text-slate-900 dark:text-gray-100">
             Profile not found
           </h1>
@@ -248,7 +248,7 @@ function PublicProfilePage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-white via-slate-50 to-blue-50/30 px-3 py-6 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 sm:px-6">
+    <div className="min-h-screen w-full bg-linear-to-b from-white via-slate-50 to-blue-50/30 px-3 py-6 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 sm:px-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <div className="flex items-center justify-between">
           <PageBackButton
@@ -257,7 +257,7 @@ function PublicProfilePage() {
         {isPreview && (
           <div className="mb-3 p-4 bg-yellow-50 dark:bg-yellow-900/30 border-2 border-yellow-200 dark:border-yellow-700 rounded-lg">
             <div className="flex items-start gap-3">
-              <EyeIcon className="w-5 h-5 text-yellow-600 dark:text-yellow-400 flex-shrink-0 mt-0.5" />
+              <EyeIcon className="w-5 h-5 text-yellow-600 dark:text-yellow-400 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <p className="text-lg font-semibold text-yellow-900 dark:text-yellow-100 mb-1">
                   Public Profile Preview
@@ -277,10 +277,10 @@ function PublicProfilePage() {
             </div>
           </div>
         )}
-        <header className="rounded-xl border border-slate-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800 p-6 shadow-sm overflow-hidden">
+        <header className="rounded-xl border border-slate-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800 p-6 shadow-xs overflow-hidden">
           <div className="flex flex-col gap-6 md:flex-row md:items-center min-w-0">
             <div className="flex flex-col items-center gap-4 md:flex-row min-w-0 flex-1">
-              <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white dark:border-gray-800 shadow-lg flex-shrink-0">
+              <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white dark:border-gray-800 shadow-lg shrink-0">
                 <img
                   src={profile.imageUrl}
                   alt=""
@@ -310,7 +310,7 @@ function PublicProfilePage() {
                 )}
               </div>
             </div>
-            <div className="flex flex-col items-center justify-center rounded-lg border border-slate-100 dark:border-gray-700 bg-slate-50 dark:bg-gray-700 px-6 py-4 md:ml-auto flex-shrink-0">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-slate-100 dark:border-gray-700 bg-slate-50 dark:bg-gray-700 px-6 py-4 md:ml-auto shrink-0">
               {profile.reviewCount === 0 ? (
                 <p className="text-sm text-slate-500 dark:text-gray-300">
                   No reviews yet
@@ -326,13 +326,13 @@ function PublicProfilePage() {
             </div>
           </div>
           {profile.bio && (
-            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-gray-300 break-words">
+            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-gray-300 wrap-break-word">
               {profile.bio}
             </p>
           )}
         </header>
 
-        <section className="rounded-xl border border-slate-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800 p-6 shadow-sm">
+        <section className="rounded-xl border border-slate-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800 p-6 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold text-slate-900 dark:text-gray-100">
@@ -363,7 +363,7 @@ function PublicProfilePage() {
           )}
         </section>
 
-        <section className="rounded-xl border border-slate-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800 p-6 shadow-sm">
+        <section className="rounded-xl border border-slate-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800 p-6 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold text-slate-900 dark:text-gray-100">

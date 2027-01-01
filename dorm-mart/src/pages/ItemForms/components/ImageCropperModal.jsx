@@ -22,7 +22,7 @@ export default function ImageCropperModal({
   if (!showCropper) return null;
 
   return (
-    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 p-4">
+    <div className="fixed inset-0 z-999 flex items-center justify-center bg-black/60 p-4">
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="crop-image-title" className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-3 shadow-2xl dark:bg-gray-950 md:p-5">
         <h2 id="crop-image-title" className="text-lg font-semibold text-gray-900 dark:text-gray-50 mb-2">
           Crop Image

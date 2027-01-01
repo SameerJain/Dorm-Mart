@@ -187,7 +187,7 @@ export default function MessageActions({ actions, align = "start", preview, chil
   }
 
   const itemClass = (a) =>
-    "flex w-full items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none " +
+    "flex w-full items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50 focus:outline-hidden " +
     (a.danger
       ? "text-red-600 hover:bg-red-600 hover:text-white focus-visible:bg-red-600 focus-visible:text-white dark:text-red-400"
       : "text-gray-700 hover:bg-indigo-50 focus-visible:bg-indigo-50 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:bg-gray-700");
@@ -227,7 +227,7 @@ export default function MessageActions({ actions, align = "start", preview, chil
             aria-label={a.label}
             disabled={a.disabled}
             onClick={() => run(a)}
-            className="rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
+            className="rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
           >
             <ActionIcon name={a.icon} />
           </button>
@@ -241,7 +241,7 @@ export default function MessageActions({ actions, align = "start", preview, chil
           aria-expanded={menuOpen}
           onClick={() => (menuOpen ? setMenuPos(null) : openMenu())}
           className={
-            "rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white " +
+            "rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white " +
             (menuOpen ? "bg-gray-100 dark:bg-gray-700" : "")
           }
         >
@@ -257,7 +257,7 @@ export default function MessageActions({ actions, align = "start", preview, chil
           tabIndex={-1}
           onKeyDown={onMenuKeyDown}
           style={{ ...menuPos, width: MENU_WIDTH }}
-          className="fixed z-[60] overflow-hidden rounded-lg border border-gray-200 bg-white py-1 text-sm shadow-xl dark:border-gray-600 dark:bg-gray-800"
+          className="fixed z-60 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 text-sm shadow-xl dark:border-gray-600 dark:bg-gray-800"
         >
           {regular.map((a) => (
             <button key={a.key} type="button" role="menuitem" disabled={a.disabled} onClick={() => run(a)} className={itemClass(a) + " px-3 py-2"}>
@@ -278,7 +278,7 @@ export default function MessageActions({ actions, align = "start", preview, chil
 
       {sheetOpen && createPortal(
         <div
-          className="fixed inset-0 z-[60] flex items-end bg-black/40"
+          className="fixed inset-0 z-60 flex items-end bg-black/40"
           role="presentation"
           onPointerDownCapture={() => { sheetArmedRef.current = true; }}
           onClickCapture={(e) => {
@@ -296,7 +296,7 @@ export default function MessageActions({ actions, align = "start", preview, chil
           >
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden="true" />
             {preview && (
-              <p className="mx-4 mb-2 line-clamp-2 break-words rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+              <p className="mx-4 mb-2 line-clamp-2 wrap-break-word rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                 {preview}
               </p>
             )}
@@ -317,7 +317,7 @@ export default function MessageActions({ actions, align = "start", preview, chil
               <button
                 type="button"
                 onClick={() => setSheetOpen(false)}
-                className="min-h-[48px] w-full rounded-xl bg-gray-100 text-base font-semibold text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-gray-700 dark:text-gray-100"
+                className="min-h-[48px] w-full rounded-xl bg-gray-100 text-base font-semibold text-gray-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-gray-700 dark:text-gray-100"
               >
                 Cancel
               </button>

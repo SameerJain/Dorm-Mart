@@ -16,7 +16,7 @@ export default function PaymentSystemMessageCard({ message }) {
   }
 
   return (
-    <div className="mx-auto my-2 max-w-md rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center shadow-sm dark:border-emerald-800 dark:bg-emerald-950/30">
+    <div className="mx-auto my-2 max-w-md rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center shadow-xs dark:border-emerald-800 dark:bg-emerald-950/30">
       <p className="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">{content[0]}</p>
       <p className="mt-1 text-sm text-emerald-950 dark:text-emerald-100">{content[1]}</p>
       {metadata.confirm_request_id && (

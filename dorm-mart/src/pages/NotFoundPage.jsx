@@ -57,7 +57,7 @@ export default function NotFoundPage() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               to={homePath}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-95 dark:bg-blue-700 dark:hover:bg-blue-800"
+              className="inline-flex h-11 items-center justify-center rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 active:scale-95 dark:bg-blue-700 dark:hover:bg-blue-800"
             >
               Go home
             </Link>

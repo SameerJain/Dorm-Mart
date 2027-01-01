@@ -1,7 +1,7 @@
 export const legalDocuments = {
   privacy: {
     title: "Privacy Policy",
-    updated: "November 28, 2026",
+    updated: "January 1, 2027",
     intro:
       "Dorm Mart is a student-to-student marketplace built and run by students as a UB CSE 442 Software Engineering course project. It is not affiliated with, sponsored by, or endorsed by the University at Buffalo. This policy explains what we collect, why we collect it, who can see it, and what you can do about it. The short version: we take what we need to run the marketplace and keep it safe, we don't sell your data to anyone, and you can delete your account whenever you want.",
     sections: [
@@ -22,7 +22,8 @@ export const legalDocuments = {
               "Your UB email address (@buffalo.edu).",
               "Your password, stored as a one-way hash. We can't read it or recover it, which is why a reset replaces it instead of retrieving it.",
               "Your graduation month and year.",
-              "A profile photo, if you upload one.",
+              "A profile photo, a short bio, and an Instagram link, if you add them.",
+              "Up to three categories you're interested in, if you pick them in Settings.",
             ],
           },
           {
@@ -32,6 +33,7 @@ export const legalDocuments = {
               "Messages you send other users.",
               "Reviews and ratings you write, and the ones you receive.",
               "Wishlist items, and the alerts they trigger.",
+              "Your last 10 searches, saved to your account so the search bar can show them again.",
               "Scheduled purchases and completed transaction records.",
             ],
           },
@@ -40,6 +42,7 @@ export const legalDocuments = {
             items: [
               "Device type, browser, and operating system.",
               "IP address, and the approximate city it maps to.",
+              "If you turn on browser notifications, the address your browser gives us for sending them to that device.",
               "Sign-in times and active sessions, so you can see your own logged-in devices in Settings and sign out the ones you don't recognize.",
             ],
           },
@@ -68,6 +71,7 @@ export const legalDocuments = {
         items: [
           "To create your account and confirm you're a current UB student.",
           "To run the marketplace: listings, search, chat, wishlist alerts, scheduled purchases, and reviews.",
+          "To pick which listings to show you first, using the categories you chose.",
           "To notify you about your own activity, like a new message, an accepted schedule, or a wishlisted item that came back in stock.",
           "To keep the place safe: rate limiting, fraud detection, investigating reports, and enforcing bans.",
           "To fix what's broken, using error logs and performance data.",
@@ -100,6 +104,7 @@ export const legalDocuments = {
         items: [
           "Your display name and profile photo.",
           "Your graduation year.",
+          "Your bio and Instagram link, if you added them.",
           "Listings you post, including photos and descriptions.",
           "Reviews you've written, and the average rating you've earned.",
         ],
@@ -111,10 +116,11 @@ export const legalDocuments = {
       {
         title: "6. Who else we share with",
         paragraphs: [
-          "We don't sell your personal information, and we don't share it for advertising. Beyond what other students see, your data leaves Dorm Mart in four situations:",
+          "We don't sell your personal information, and we don't share it for advertising. Beyond what other students see, your data leaves Dorm Mart in these situations:",
         ],
         items: [
           "Service providers we need to operate: hosting, the database, email delivery, and error monitoring. They're contractually limited to the job we hired them for. When you sign in, your IP address is also sent to an IP location service (ipwho.is) to show an approximate city in your sign-in history.",
+          "Your browser's notification service, run by companies like Google, Apple, Mozilla, or Microsoft, if you turn on browser notifications. It delivers them to your device.",
           "Stripe, if optional card payments are switched on and you use them, so sellers can be paid and disputes can be handled.",
           "Safety and law enforcement, when there's a valid court order or subpoena, or when someone is in immediate danger. We'll tell you when this happens unless we're legally barred from telling you.",
           "A future owner, if Dorm Mart is ever transferred to one. You'd get notice before that happened.",
@@ -167,7 +173,9 @@ export const legalDocuments = {
       {
         title: "10. What you can control",
         items: [
-          "Edit your profile photo, bio, and preferences in Settings.",
+          "Edit your profile photo, bio, Instagram link, interests, and preferences in Settings.",
+          "Clear your recent searches from the search bar.",
+          "Turn browser notifications on or off in Settings.",
           "Turn promotional email on or off, and change how often it arrives.",
           "Review your sign-in history, and sign out every other session by changing your password.",
           "Change your password, and turn two-factor authentication on or off.",

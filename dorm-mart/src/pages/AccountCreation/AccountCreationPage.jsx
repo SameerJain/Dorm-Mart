@@ -31,9 +31,9 @@ const MONTH_NAMES = [
   "December",
 ];
 
-const FIELD_CLASS = "min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base";
+const FIELD_CLASS = "min-h-[44px] px-4 sm:px-5 md:px-4 py-3 sm:py-3.5 md:py-5 lg:py-3 bg-white rounded-lg border-2 border-gray-300 focus:outline-hidden focus:ring-4 focus:ring-blue-400/30 focus:border-blue-400 transition-all duration-200 shadow-xs hover:shadow-md focus:shadow-lg text-base sm:text-lg md:text-xl lg:text-base";
 const LABEL_CLASS = "block text-sm sm:text-base md:text-lg lg:text-base font-semibold text-white mb-2 sm:mb-2.5 md:mb-2";
-const CHECKBOX_CLASS = "mt-1 mr-3 h-5 w-5 sm:h-6 sm:w-6 md:h-6 md:w-6 lg:h-5 lg:w-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 flex-shrink-0";
+const CHECKBOX_CLASS = "mt-1 mr-3 h-5 w-5 sm:h-6 sm:w-6 md:h-6 md:w-6 lg:h-5 lg:w-5 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500 shrink-0";
 const CHECKBOX_TEXT_CLASS = "select-none text-sm sm:text-base md:text-lg lg:text-base leading-relaxed pt-0.5";
 
 function nameError(label, name) {
@@ -56,7 +56,7 @@ function FieldError({ id, children, className = "" }) {
     <p
       id={id}
       role="alert"
-      className={`mt-1 inline-block rounded bg-red-100 px-2 py-0.5 text-[11px] font-medium leading-tight text-red-700 sm:text-xs ${className}`.trim()}
+      className={`mt-1 inline-block rounded-sm bg-red-100 px-2 py-0.5 text-[11px] font-medium leading-tight text-red-700 sm:text-xs ${className}`.trim()}
     >
       {children}
     </p>
@@ -239,7 +239,7 @@ function CreateAccountPage() {
     <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
       <PreLoginBranding />
 
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-start md:justify-center md:[justify-content:safe_center] p-4 sm:p-6 md:p-6 lg:px-8 xl:px-8 pt-[max(1.5rem,env(safe-area-inset-top))] sm:pt-8 md:pt-16 md:pb-8 lg:py-6 xl:py-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh lg:overflow-y-auto lg:overscroll-contain pre-login-bg relative">
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-start md:justify-center md:justify-center-safe p-4 sm:p-6 md:p-6 lg:px-8 xl:px-8 pt-[max(1.5rem,env(safe-area-inset-top))] sm:pt-8 md:pt-16 md:pb-8 lg:py-6 xl:py-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh lg:overflow-y-auto lg:overscroll-contain pre-login-bg relative">
         <div className="lg:hidden mb-4 sm:mb-6 md:mb-8 text-center w-full relative z-10">
           <h1 className="text-5xl sm:text-6xl md:text-8xl font-serif text-gray-800 mb-3 leading-tight">
             Dorm Mart
@@ -446,7 +446,7 @@ function CreateAccountPage() {
       {showNotice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
           <div
-            className="absolute inset-0 bg-black bg-opacity-50"
+            className="absolute inset-0 bg-black/50"
             role="presentation"
             onClick={() => setShowNotice(false)}
           />
@@ -456,7 +456,7 @@ function CreateAccountPage() {
             aria-modal="true"
             aria-labelledby="account-notice-title"
             tabIndex={-1}
-            className="relative z-10 w-full max-w-lg rounded-xl shadow-2xl border border-white/10 bg-blue-600 outline-none"
+            className="relative z-10 w-full max-w-lg rounded-xl shadow-2xl border border-white/10 bg-blue-600 outline-hidden"
           >
             <div className="p-6 sm:p-8">
               <h3 id="account-notice-title" className="text-2xl sm:text-3xl font-serif text-white mb-4 sm:mb-5 text-center leading-tight">
