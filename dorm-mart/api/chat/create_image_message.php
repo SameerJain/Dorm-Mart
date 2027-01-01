@@ -13,7 +13,6 @@ require_once __DIR__ . '/../database/db_connect.php';
 init_json_endpoint();
 
 $conn = db();
-$conn->set_charset('utf8mb4');
 
 auth_boot_session();
 
@@ -134,7 +133,8 @@ $fname = sprintf(
 );
 $destPath = $destDir . '/' . $fname;
 
-if (!@move_uploaded_file($imageInfo['tmp_name'], $destPath)) {
+if (!save_photo_without_metadata($imageInfo['tmp_name'], $imageInfo['mime'], $destPath)
+    && !@move_uploaded_file($imageInfo['tmp_name'], $destPath)) {
     json_response(['success' => false, 'error' => 'media_save_failed'], 500);
 }
 

@@ -3,6 +3,16 @@ import { API_BASE } from "../../../utils/apiConfig";
 import { csrfFetch } from "../../../utils/csrfFetch";
 import logger from "../../../utils/logger";
 import { formatCurrency, formatDateTime } from "../../../utils/formatters";
+import { CloseIcon, WarningIcon } from "../../../components/Icons";
+
+const REQUEST_STYLE = {
+  bgColor: "bg-blue-50 dark:bg-blue-900/30",
+  borderColor: "border-blue-400 dark:border-blue-700",
+  textColor: "text-blue-600 dark:text-blue-300",
+  iconColor: "text-blue-600 dark:text-blue-300",
+  innerBgColor: "bg-blue-100/50 dark:bg-blue-800/30",
+  showActions: false,
+};
 
 function ScheduleMessageCard({ message, isMine, onRespond }) {
   const metadata = message.metadata || {};
@@ -85,14 +95,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
         scheduledStatus === "expired" ||
         hasBuyerResponse;
 
-      return {
-        bgColor: "bg-blue-50 dark:bg-blue-900/30",
-        borderColor: "border-blue-400 dark:border-blue-700",
-        textColor: "text-blue-600 dark:text-blue-300",
-        iconColor: "text-blue-600 dark:text-blue-300",
-        innerBgColor: "bg-blue-100/50 dark:bg-blue-800/30",
-        showActions: !hasResponded && !isMine,
-      };
+      return { ...REQUEST_STYLE, showActions: !hasResponded && !isMine };
     }
 
     switch (messageType) {
@@ -100,25 +103,17 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
         return {
           bgColor: "bg-green-50 dark:bg-green-900/30",
           borderColor: "border-green-400 dark:border-green-700",
-          textColor: "text-green-600 dark:text-green-300",
+          textColor: "text-green-700 dark:text-green-300",
           iconColor: "text-green-600 dark:text-green-300",
           innerBgColor: "bg-green-100/50 dark:bg-green-800/30",
           showActions: false,
         };
       case "schedule_denied":
-        return {
-          bgColor: "bg-red-50 dark:bg-red-900/30",
-          borderColor: "border-red-400 dark:border-red-700",
-          textColor: "text-red-600 dark:text-red-300",
-          iconColor: "text-red-600 dark:text-red-300",
-          innerBgColor: "bg-red-100/50 dark:bg-red-800/30",
-          showActions: false,
-        };
       case "schedule_cancelled":
         return {
           bgColor: "bg-red-50 dark:bg-red-900/30",
           borderColor: "border-red-400 dark:border-red-700",
-          textColor: "text-red-600 dark:text-red-300",
+          textColor: "text-red-700 dark:text-red-300",
           iconColor: "text-red-600 dark:text-red-300",
           innerBgColor: "bg-red-100/50 dark:bg-red-800/30",
           showActions: false,
@@ -133,14 +128,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
           showActions: false,
         };
       default:
-        return {
-          bgColor: "bg-blue-50 dark:bg-blue-900/30",
-          borderColor: "border-blue-400 dark:border-blue-700",
-          textColor: "text-blue-600 dark:text-blue-300",
-          iconColor: "text-blue-600 dark:text-blue-300",
-          innerBgColor: "bg-blue-100/50 dark:bg-blue-800/30",
-          showActions: false,
-        };
+        return REQUEST_STYLE;
     }
   };
 
@@ -225,19 +213,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
             </svg>
           ) : messageType === "schedule_cancelled" ||
             localResponseStatus === "declined" ? (
-            <svg
-              className={`w-5 h-5 ${config.iconColor} flex-shrink-0`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <CloseIcon className={`w-5 h-5 ${config.iconColor} flex-shrink-0`} />
           ) : (
             <svg
               className={`w-5 h-5 ${config.iconColor} flex-shrink-0`}
@@ -275,19 +251,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
               >
                 <div className="flex items-center gap-2">
                   {isPriceHigher && (
-                    <svg
-                      className="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                      />
-                    </svg>
+                    <WarningIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0" />
                   )}
                   {isPriceLower && (
                     <svg
@@ -305,7 +269,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
                     </svg>
                   )}
                   <p
-                    className={`text-sm font-semibold ${isPriceHigher ? "text-orange-600 dark:text-orange-300" : isPriceLower ? "text-green-600 dark:text-green-300" : config.textColor}`}
+                    className={`text-sm font-semibold ${isPriceHigher ? "text-orange-600 dark:text-orange-300" : isPriceLower ? "text-green-700 dark:text-green-300" : config.textColor}`}
                   >
                     <span className="font-bold">Cost:</span>{" "}
                     {formatCurrency(displayPrice)}
@@ -343,7 +307,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
             <p className="font-bold">Built-in payment · {formatCurrency(paymentAmount)} USD</p>
             <p className="mt-1 text-xs leading-5">Accepting locks this amount. Payment opens at the scheduled time for 30 minutes and a successful Stripe payment completes the purchase automatically.</p>
             {metadata.payment_mode === "test" && <p className="mt-1 text-xs font-bold uppercase tracking-wide">Test Mode: no real money</p>}
-            {metadata.payment_mode === "mock" && <p className="mt-1 text-xs font-bold uppercase tracking-wide">Mock transaction: no real money</p>}
+            {metadata.payment_mode === "mock" && <p className="mt-1 text-xs font-bold uppercase tracking-wide">Demo transaction: no real money</p>}
           </div>
         )}
 
@@ -362,19 +326,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {hasLocationChange && (
-                    <svg
-                      className="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                      />
-                    </svg>
+                    <WarningIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0" />
                   )}
                   <p
                     className={`text-sm ${hasLocationChange ? "text-orange-600 dark:text-orange-300" : config.textColor} min-w-0 flex-1 break-words`}
@@ -415,15 +367,15 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
           <div className="flex gap-2 pt-2">
             <button
               onClick={handleAccept}
-              disabled={isResponding || localResponseStatus !== null}
-              className="flex-1 px-4 py-2 bg-green-50 dark:bg-green-900/30 border-2 border-green-400 dark:border-green-700 text-green-600 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-900/40 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium text-sm transition"
+              disabled={isResponding}
+              className="flex-1 px-4 py-2 bg-green-50 dark:bg-green-900/30 border-2 border-green-400 dark:border-green-700 text-green-700 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-900/40 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium text-sm transition"
             >
               {isResponding ? "Processing..." : "Accept"}
             </button>
             <button
               onClick={handleDeny}
-              disabled={isResponding || localResponseStatus !== null}
-              className="flex-1 px-4 py-2 bg-red-50 dark:bg-red-900/30 border-2 border-red-400 dark:border-red-700 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium text-sm transition"
+              disabled={isResponding}
+              className="flex-1 px-4 py-2 bg-red-50 dark:bg-red-900/30 border-2 border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium text-sm transition"
             >
               {isResponding ? "Processing..." : "Deny"}
             </button>

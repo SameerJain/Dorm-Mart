@@ -3,37 +3,50 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../chat/helpers.php';
 require_once __DIR__ . '/../helpers/notifications.php';
+require_once __DIR__ . '/../helpers/inventory.php';
+require_once __DIR__ . '/../confirm_purchases/helpers.php';
+
+/**
+ * True once a meetup is over (30 minutes after its time, when Ongoing Purchases
+ * files it under Past). The seller then closes it with the Confirm Purchase form.
+ * If the buyer declined that form twice, cancelling is the only way left to free
+ * the listing, so it stays open.
+ */
+const SCHEDULE_CANCEL_CLOSED_SQL = "(spr.meeting_at <= NOW() - INTERVAL 30 MINUTE
+    AND (SELECT COUNT(*) FROM confirm_purchase_requests declined
+          WHERE declined.scheduled_request_id = spr.request_id AND declined.status = 'buyer_declined') < 2)";
+
+/**
+ * True while an accepted schedule still holds its listing: its newest Confirm
+ * Purchase form has not closed it as unsuccessful.
+ */
+const SCHEDULE_STILL_HOLDS_SQL = "COALESCE((
+    SELECT CASE
+      WHEN cpr.status IN ('buyer_accepted', 'auto_accepted') AND cpr.is_successful = 0 THEN 0
+      ELSE 1
+    END
+    FROM confirm_purchase_requests cpr
+    WHERE cpr.scheduled_request_id = spr.request_id
+    ORDER BY cpr.confirm_request_id DESC
+    LIMIT 1
+  ), 1) = 1";
 
 function scheduled_purchase_has_active_accepted(mysqli $conn, int $productId, int $excludeRequestId): bool
 {
-    $stmt = $conn->prepare('
+    $stmt = $conn->prepare("
         SELECT COUNT(*) as cnt
         FROM scheduled_purchase_requests spr
         WHERE spr.inventory_product_id = ?
-          AND spr.status = \'accepted\'
+          AND spr.status = 'accepted'
           AND spr.request_id != ?
-          AND COALESCE((
-            SELECT CASE
-              WHEN cpr.status IN (\'buyer_accepted\', \'auto_accepted\') AND cpr.is_successful = 0 THEN 0
-              ELSE 1
-            END
-            FROM confirm_purchase_requests cpr
-            WHERE cpr.scheduled_request_id = spr.request_id
-            ORDER BY cpr.confirm_request_id DESC
-            LIMIT 1
-          ), 1) = 1
-    ');
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare active accepted check');
-    }
+          AND " . SCHEDULE_STILL_HOLDS_SQL);
 
     $stmt->bind_param('ii', $productId, $excludeRequestId);
     $stmt->execute();
-    $res = $stmt->get_result();
-    $row = $res ? $res->fetch_assoc() : null;
+    $count = (int)$stmt->get_result()->fetch_assoc()['cnt'];
     $stmt->close();
 
-    return $row && (int)$row['cnt'] > 0;
+    return $count > 0;
 }
 
 /**
@@ -60,9 +73,6 @@ function scheduled_purchase_reserve_listing(mysqli $conn, array $request): void
 
     $assignments = implode(', ', array_map(static fn(string $column): string => "$column = ?", array_keys($set)));
     $stmt = $conn->prepare("UPDATE INVENTORY SET $assignments WHERE product_id = ? AND item_status <> 'Sold'");
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare listing reservation');
-    }
     $values = array_column($set, 1);
     $values[] = (int)$request['inventory_product_id'];
     $stmt->bind_param(implode('', array_column($set, 0)) . 'i', ...$values);
@@ -83,9 +93,6 @@ function scheduled_purchase_release_listing(mysqli $conn, int $productId, int $e
     }
 
     $stmt = $conn->prepare("UPDATE INVENTORY SET item_status = 'Active' WHERE product_id = ? AND item_status = 'Pending'");
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare listing release');
-    }
     $stmt->bind_param('i', $productId);
     $stmt->execute();
     $released = $stmt->affected_rows > 0;
@@ -95,9 +102,6 @@ function scheduled_purchase_release_listing(mysqli $conn, int $productId, int $e
     }
 
     $itemStmt = $conn->prepare('SELECT title, photos FROM INVENTORY WHERE product_id = ? LIMIT 1');
-    if (!$itemStmt) {
-        throw new RuntimeException('Failed to prepare released listing lookup');
-    }
     $itemStmt->bind_param('i', $productId);
     $itemStmt->execute();
     $item = $itemStmt->get_result()->fetch_assoc() ?: [];
@@ -106,7 +110,7 @@ function scheduled_purchase_release_listing(mysqli $conn, int $productId, int $e
     $title = (string)($item['title'] ?? 'Item');
     notification_for_wishlist($conn, $productId, [
         'type' => 'item_back_on_sale', 'title' => $title, 'message' => $title . ' is back on sale.',
-        'image_url' => notification_first_image($item['photos'] ?? null),
+        'image_url' => inventory_first_photo($item['photos'] ?? null),
         'severity' => 'success', 'destination' => '/app/viewProduct/' . $productId,
         'idempotency_key' => 'back-on-sale-' . $reason . '-' . $endedRequestId,
     ], $skipUserId);
@@ -123,57 +127,129 @@ function scheduled_purchase_has_open_request(mysqli $conn, int $productId): bool
         SELECT COUNT(*) as cnt
         FROM scheduled_purchase_requests spr
         WHERE spr.inventory_product_id = ?
-          AND (
-            spr.status = 'pending'
-            OR (
-              spr.status = 'accepted'
-              AND COALESCE((
-                SELECT CASE
-                  WHEN cpr.status IN ('buyer_accepted', 'auto_accepted') AND cpr.is_successful = 0 THEN 0
-                  ELSE 1
-                END
-                FROM confirm_purchase_requests cpr
-                WHERE cpr.scheduled_request_id = spr.request_id
-                ORDER BY cpr.confirm_request_id DESC
-                LIMIT 1
-              ), 1) = 1
-            )
-          )
-    ");
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare open request check');
-    }
+          AND (spr.status = 'pending' OR (spr.status = 'accepted' AND " . SCHEDULE_STILL_HOLDS_SQL . '))');
     $stmt->bind_param('i', $productId);
     $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
+    $count = (int)$stmt->get_result()->fetch_assoc()['cnt'];
     $stmt->close();
 
-    return $row && (int)$row['cnt'] > 0;
+    return $count > 0;
 }
 
-/** Status of the newest Confirm Purchase form sent for a schedule, or null if none. */
-function scheduled_purchase_latest_confirm_status(mysqli $conn, int $requestId): ?string
+/**
+ * Status of the newest Confirm Purchase form. One past its 24 hours is
+ * auto-accepted first, so cancelling cannot undo a sale that already stands.
+ * Runs inside the caller's transaction, which must commit to keep that.
+ */
+function scheduled_purchase_settle_confirm_status(mysqli $conn, int $requestId): ?string
 {
     $stmt = $conn->prepare(
-        'SELECT status FROM confirm_purchase_requests
+        'SELECT confirm_request_id, scheduled_request_id, status, expires_at
+           FROM confirm_purchase_requests
           WHERE scheduled_request_id = ?
           ORDER BY confirm_request_id DESC
-          LIMIT 1'
+          LIMIT 1
+          FOR UPDATE'
     );
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare confirm status lookup');
-    }
     $stmt->bind_param('i', $requestId);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
-    return $row ? (string)$row['status'] : null;
+    return $row ? (string)auto_finalize_confirm_request($conn, $row)['status'] : null;
 }
 
 function scheduled_purchase_now_utc_atom(): string
 {
     return (new DateTime('now', new DateTimeZone('UTC')))->format(DateTime::ATOM);
+}
+
+/**
+ * Every scheduled purchase the user takes part in as $role ('buyer' or
+ * 'seller'), newest first. The other party's name comes back under their role
+ * name; only the buyer's list says whether the item was reviewed.
+ */
+function scheduled_purchase_list(mysqli $conn, int $userId, string $role): array
+{
+    $other = $role === 'buyer' ? 'seller' : 'buyer';
+    $role = $other === 'seller' ? 'buyer' : 'seller';
+    $confirmExists = 'EXISTS (SELECT 1 FROM confirm_purchase_requests cpr WHERE cpr.scheduled_request_id = spr.request_id AND ';
+    $reviewColumn = $role === 'buyer'
+        ? ', EXISTS (SELECT 1 FROM product_reviews pr WHERE pr.product_id = spr.inventory_product_id
+                AND pr.buyer_user_id = spr.buyer_user_id) AS has_review'
+        : '';
+
+    $cancelClosed = SCHEDULE_CANCEL_CLOSED_SQL;
+    $stmt = $conn->prepare(
+        "SELECT spr.request_id, spr.inventory_product_id, spr.seller_user_id, spr.buyer_user_id,
+                {$cancelClosed} AS cancel_closed, spr.conversation_id, spr.meet_location, spr.meeting_at, spr.verification_code,
+                spr.description, spr.status, spr.buyer_response_at, spr.created_at, spr.updated_at,
+                spr.negotiated_price, spr.is_trade, spr.trade_item_description, spr.canceled_by_user_id,
+                inv.title AS item_title, inv.photos AS item_photos, inv.listing_price AS item_listing_price,
+                other.first_name AS other_first_name, other.last_name AS other_last_name,
+                canceler.first_name AS canceled_by_first_name, canceler.last_name AS canceled_by_last_name,
+                {$confirmExists} cpr.status IN ('buyer_accepted', 'auto_accepted', 'payment_completed')
+                    AND cpr.is_successful = 1) AS has_completed_confirm,
+                {$confirmExists} cpr.status IN ('buyer_accepted', 'auto_accepted')
+                    AND cpr.is_successful = 0) AS has_unsuccessful_confirm
+                {$reviewColumn}
+           FROM scheduled_purchase_requests spr
+           LEFT JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
+           LEFT JOIN user_accounts other ON other.user_id = spr.{$other}_user_id
+           LEFT JOIN user_accounts canceler ON canceler.user_id = spr.canceled_by_user_id
+          WHERE spr.{$role}_user_id = ?
+          ORDER BY spr.created_at DESC"
+    );
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $res = $stmt->get_result();
+
+    $nullableInt = static fn($value): ?int => $value !== null ? (int)$value : null;
+    $records = [];
+    while ($row = $res->fetch_assoc()) {
+        $record = [
+            'request_id' => (int)$row['request_id'],
+            'inventory_product_id' => $nullableInt($row['inventory_product_id']),
+            'seller_user_id' => $nullableInt($row['seller_user_id']),
+            'buyer_user_id' => $nullableInt($row['buyer_user_id']),
+            'conversation_id' => $nullableInt($row['conversation_id']),
+            'meet_location' => $row['meet_location'] ?? '',
+            'meeting_at' => dm_utc_atom($row['meeting_at']),
+            'verification_code' => (string)$row['verification_code'],
+            'description' => isset($row['description']) ? (string)$row['description'] : null,
+            'status' => (string)$row['status'],
+            'can_cancel' => in_array($row['status'], ['pending', 'accepted'], true) && (int)$row['cancel_closed'] === 0,
+            'buyer_response_at' => dm_utc_atom($row['buyer_response_at']),
+            'created_at' => dm_utc_atom($row['created_at']) ?? $row['created_at'],
+            'updated_at' => $row['updated_at'],
+            'negotiated_price' => isset($row['negotiated_price']) ? (float)$row['negotiated_price'] : null,
+            'is_trade' => (int)$row['is_trade'] === 1,
+            'trade_item_description' => isset($row['trade_item_description']) ? (string)$row['trade_item_description'] : null,
+            'canceled_by' => $row['canceled_by_user_id'] === null ? null : [
+                'user_id' => (int)$row['canceled_by_user_id'],
+                'first_name' => (string)($row['canceled_by_first_name'] ?? ''),
+                'last_name' => (string)($row['canceled_by_last_name'] ?? ''),
+            ],
+            'has_completed_confirm' => (int)$row['has_completed_confirm'] === 1,
+            'has_unsuccessful_confirm' => (int)$row['has_unsuccessful_confirm'] === 1,
+        ];
+        if ($role === 'buyer') {
+            $record['has_review'] = (int)$row['has_review'] === 1;
+        }
+        $record['item'] = [
+            'title' => $row['item_title'] ?? 'Deleted listing',
+            'photos' => inventory_json_array($row['item_photos'] ?? null),
+            'listing_price' => isset($row['item_listing_price']) ? (float)$row['item_listing_price'] : null,
+        ];
+        $record[$other] = [
+            'first_name' => $row['other_first_name'] ?? 'Deleted User',
+            'last_name' => $row['other_last_name'] ?? '',
+        ];
+        $records[] = $record;
+    }
+    $stmt->close();
+
+    return $records;
 }
 
 function scheduled_purchase_user_display_name(mysqli $conn, int $userId): string
@@ -185,14 +261,10 @@ function scheduled_purchase_user_display_name(mysqli $conn, int $userId): string
 function scheduled_purchase_conversation_participants(mysqli $conn, int $conversationId): ?array
 {
     $stmt = $conn->prepare('SELECT user1_id, user2_id FROM conversations WHERE conv_id = ? LIMIT 1');
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare conversation lookup');
-    }
 
     $stmt->bind_param('i', $conversationId);
     $stmt->execute();
-    $res = $stmt->get_result();
-    $row = $res ? $res->fetch_assoc() : null;
+    $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
     return $row ?: null;
@@ -220,7 +292,6 @@ function scheduled_purchase_cancel_all_for_user(mysqli $conn, int $userId, strin
             AND spr.status IN ('pending', 'accepted')
           FOR UPDATE"
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare open schedule lookup');
     $stmt->bind_param('ii', $userId, $userId);
     $stmt->execute();
     $schedules = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -234,13 +305,12 @@ function scheduled_purchase_cancel_all_for_user(mysqli $conn, int $userId, strin
         "UPDATE confirm_purchase_requests SET status = 'seller_cancelled'
           WHERE scheduled_request_id = ? AND status = 'pending'"
     );
-    if (!$cancel || !$void) throw new RuntimeException('Failed to prepare schedule cancellation');
 
     $cancelled = 0;
     foreach ($schedules as $schedule) {
         $requestId = (int)$schedule['request_id'];
         // A completed sale stays completed; only unfinished schedules are cancelled.
-        if (in_array(scheduled_purchase_latest_confirm_status($conn, $requestId),
+        if (in_array(scheduled_purchase_settle_confirm_status($conn, $requestId),
                 ['buyer_accepted', 'auto_accepted', 'payment_completed'], true)) {
             continue;
         }
@@ -257,7 +327,7 @@ function scheduled_purchase_cancel_all_for_user(mysqli $conn, int $userId, strin
 
         $productId = (int)($schedule['inventory_product_id'] ?? 0);
         $title = (string)($schedule['title'] ?? 'Scheduled purchase');
-        $image = notification_first_image($schedule['photos'] ?? null);
+        $image = inventory_first_photo($schedule['photos'] ?? null);
         $counterpartId = (int)$schedule['seller_user_id'] === $userId
             ? (int)$schedule['buyer_user_id']
             : (int)$schedule['seller_user_id'];

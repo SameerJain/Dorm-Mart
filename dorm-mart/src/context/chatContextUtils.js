@@ -1,6 +1,7 @@
 import { API_BASE } from "../utils/apiConfig";
 import { csrfFetch } from "../utils/csrfFetch";
 import logger from "../utils/logger";
+import { parseChatMetadata } from "../pages/Chat/utils/chatPageUtils";
 
 // Shared with RootLayout so the two startup auth checks become one request.
 export { fetchMe } from "../utils/handleAuth";
@@ -92,16 +93,6 @@ export async function tickFetchNewMessages(
 
   const messages = raw.map((m) => {
     const senderIdNum = Number(m.sender_id);
-    const metadata = (() => {
-      if (!m.metadata) return null;
-      if (typeof m.metadata === "object") return m.metadata;
-      try {
-        return JSON.parse(m.metadata);
-      } catch {
-        return null;
-      }
-    })();
-
     const imageUrl = m.image_url ?? m.imagePath ?? m.image_path ?? null;
 
     const base = {
@@ -117,7 +108,7 @@ export async function tickFetchNewMessages(
       editedAt: m.edited_at ? Date.parse(m.edited_at) : null,
       deletedAt: m.deleted_at ? Date.parse(m.deleted_at) : null,
       activityTs: Date.parse(m.activity_at || m.edited_at || m.created_at),
-      metadata,
+      metadata: parseChatMetadata(m.metadata),
     };
 
     if (imageUrl) base.image_url = imageUrl;
@@ -169,6 +160,7 @@ const SEND_ERROR_MESSAGES = {
   content_too_long: "Messages can be at most 500 characters.",
   file_too_large: "That file is too large to send. Videos can be up to 25 MB.",
   image_too_large: "Photos can be up to 2 MB.",
+  unreadable_video: "This video could not be read. Please try another one.",
   unsupported_type: "That file type isn't supported. Send a JPG, PNG, WebP, MP4, WebM, or MOV file.",
 };
 

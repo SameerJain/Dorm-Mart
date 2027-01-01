@@ -91,6 +91,7 @@ if (!in_array($mime, $allowedMimes, true)) {
 // Set headers for inline view or download. The stored filename embeds the
 // uploader's id, so both views use a neutral name.
 $extension = strtolower((string)pathinfo($absPath, PATHINFO_EXTENSION));
+$extension = preg_match('/^[a-z0-9]{1,10}$/', $extension) ? $extension : 'bin';
 $mediaType = strpos($mime, 'video/') === 0 ? 'video' : 'image';
 $downloadName = sprintf('dorm-mart-chat-%s-%d.%s', $mediaType, $messageId, $extension);
 header('Cache-Control: private, max-age=604800');    // cache 7 days for the same user/session

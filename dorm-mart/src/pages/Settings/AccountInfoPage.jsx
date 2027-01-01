@@ -5,9 +5,9 @@ import PageBackButton from "../../components/PageBackButton";
 import { API_BASE } from "../../utils/apiConfig";
 import { formatAccountDate, formatGraduationDate } from "./accountInfoUtils";
 
-function InfoRow({ label, value }) {
+function InfoRow({ label, value, className = "" }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900/50">
+    <div className={`rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900/50 ${className}`}>
       <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400">{label}</dt>
       <dd className="mt-1 break-words text-base font-medium text-slate-900 dark:text-gray-100">{value || "Not available"}</dd>
     </div>
@@ -57,7 +57,7 @@ export default function AccountInfoPage() {
           <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <InfoRow label="First name" value={account.first_name} />
             <InfoRow label="Last name" value={account.last_name} />
-            <div className="sm:col-span-2"><InfoRow label="UB email" value={account.email} /></div>
+            <InfoRow className="sm:col-span-2" label="UB email" value={account.email} />
             <InfoRow label="Graduation date" value={formatGraduationDate(account.grad_month, account.grad_year)} />
             <InfoRow label="Account created" value={formatAccountDate(account.join_date)} />
           </dl>

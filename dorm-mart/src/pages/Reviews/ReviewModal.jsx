@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import EditableStarRating from "./EditableStarRating";
 import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../hooks/useModalFocus";
 import { useSubmitLock } from "../../hooks/useSubmitLock";
 import ReviewImageGallery from "./components/ReviewImageGallery";
 import ReviewVideo from "./components/ReviewVideo";
@@ -13,9 +14,10 @@ import {
 } from "../../utils/apiClient";
 import { csrfFetch } from "../../utils/csrfFetch";
 import { formatDate } from "../../utils/formatters";
-import SubmitConfirmationDialog from "../../components/SubmitConfirmationDialog";
+import { ConfirmDialog } from "../../components/Dialog";
 import ReviewTextArea from "../../components/forms/ReviewTextArea";
 import ViewRatingBlock from "./components/ViewRatingBlock";
+import { CloseIcon } from "../../components/Icons";
 
 /**
  * ReviewModal Component
@@ -53,12 +55,14 @@ function ReviewModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const runExclusive = useSubmitLock();
   const [error, setError] = useState(null);
-  const [charCount, setCharCount] = useState(0);
   const [uploadedImages, setUploadedImages] = useState([]); // Array of {file, url, uploadedUrl}
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [videoUrl, setVideoUrl] = useState(null);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const panelRef = useRef(null);
+  // The confirmation dialog traps focus itself while it is open.
+  useModalFocus(panelRef, { active: isOpen && !showConfirmModal, onClose: () => handleClose() });
   const [confirmMessage, setConfirmMessage] = useState("");
   const [confirmCallback, setConfirmCallback] = useState(null);
   const [pendingSubmit, setPendingSubmit] = useState(false);
@@ -79,16 +83,12 @@ function ReviewModal({
       setRating(0);
       setProductRating(0);
       setReviewText("");
-      setCharCount(0);
       setError(null);
       setUploadedImages([]);
       setVideoUrl(null);
       // Don't reset confirmation modal state here - let handleSubmit control it
     } else if (!isOpen) {
-      setShowConfirmModal(false);
-      setConfirmMessage("");
-      setConfirmCallback(null);
-      setPendingSubmit(false);
+      resetConfirmation();
     }
   }, [isOpen, mode]);
 
@@ -97,20 +97,6 @@ function ReviewModal({
       setRating(existingReview.rating || 0);
       setProductRating(existingReview.product_rating || 0);
       setReviewText(existingReview.review_text || "");
-      if (
-        existingReview.image1_url ||
-        existingReview.image2_url ||
-        existingReview.image3_url
-      ) {
-        const images = [];
-        if (existingReview.image1_url)
-          images.push({ uploadedUrl: existingReview.image1_url });
-        if (existingReview.image2_url)
-          images.push({ uploadedUrl: existingReview.image2_url });
-        if (existingReview.image3_url)
-          images.push({ uploadedUrl: existingReview.image3_url });
-        setUploadedImages(images);
-      }
     }
   }, [isOpen, mode, existingReview]);
 
@@ -120,7 +106,6 @@ function ReviewModal({
     const text = e.target.value;
     if (text.length <= maxChars) {
       setReviewText(text);
-      setCharCount(text.length);
     }
   };
 
@@ -140,7 +125,7 @@ function ReviewModal({
       setConfirmMessage(
         "You have unsaved changes. Are you sure you want to close?",
       );
-      setConfirmCallback(() => {
+      setConfirmCallback(() => () => {
         setShowConfirmModal(false);
         onClose();
       });
@@ -294,7 +279,6 @@ function ReviewModal({
     setConfirmCallback(() => callback);
 
     setShowConfirmModal(true);
-    return;
   };
 
   const proceedWithSubmit = async () => {
@@ -343,6 +327,7 @@ function ReviewModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+      role="presentation"
       onClick={(e) => {
         if (!showConfirmModal && e.target === e.currentTarget) {
           handleClose();
@@ -350,14 +335,18 @@ function ReviewModal({
       }}
     >
       <div
-        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="review-modal-title"
+        tabIndex={-1}
+        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full flex flex-col overflow-hidden outline-none"
         style={{
           maxHeight: "90dvh",
         }}
       >
         <div className="flex-shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+          <h2 id="review-modal-title" className="text-xl font-semibold text-gray-900 dark:text-gray-100">
             {mode === "create" ? "Leave a Review" : "Review"}
           </h2>
           <button
@@ -365,19 +354,7 @@ function ReviewModal({
             className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
             aria-label="Close"
           >
-            <svg
-              className="w-8 h-8"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <CloseIcon className="w-8 h-8" />
           </button>
         </div>
 
@@ -434,15 +411,15 @@ function ReviewModal({
                   onChange={handleReviewTextChange}
                   placeholder="Share your experience with this product..."
                   maxChars={maxChars}
-                  charCount={charCount}
+                  charCount={reviewText.length}
                   required
                 />
               </div>
 
               <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Add up to 3 photos (optional)
-                </label>
+                </p>
 
                 {uploadedImages.length < maxImages && (
                   <div className="mb-3">
@@ -487,19 +464,7 @@ function ReviewModal({
                           className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white rounded-full p-1 coarse:p-1.5 mouse:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                           aria-label="Remove image"
                         >
-                          <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M6 18L18 6M6 6l12 12"
-                            />
-                          </svg>
+                          <CloseIcon className="w-4 h-4" />
                         </button>
                       </div>
                     ))}
@@ -561,9 +526,9 @@ function ReviewModal({
               <ViewRatingBlock label="Product Rating" rating={productRating} />
 
               <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Review
-                </label>
+                </p>
                 <div
                   className="rounded-lg p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 overflow-hidden"
                 >
@@ -595,12 +560,23 @@ function ReviewModal({
         </div>
       </div>
 
-      <SubmitConfirmationDialog
-        isOpen={showConfirmModal}
-        message={confirmMessage}
-        onCancel={resetConfirmation}
-        onConfirm={confirmCallback}
-      />
+      {showConfirmModal && (
+        <ConfirmDialog
+          title={pendingSubmit ? "Ready to Submit?" : "Discard Review?"}
+          description={<p className="break-words">{confirmMessage}</p>}
+          tone="primary"
+          onConfirm={async () => {
+            if (!confirmCallback) return resetConfirmation();
+            try {
+              await confirmCallback();
+            } catch (_) {
+              resetConfirmation();
+            }
+          }}
+          onCancel={resetConfirmation}
+          layerClassName="z-[70]"
+        />
+      )}
     </div>
   );
 }

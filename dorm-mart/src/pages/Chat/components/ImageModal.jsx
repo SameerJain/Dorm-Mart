@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useBodyScrollLock } from "../../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../../hooks/useModalFocus";
 import { withFirstFrame } from "../../../utils/videoSrc";
 import {
   MAX_IMAGE_BYTES,
@@ -24,24 +25,30 @@ export default function ImageModal({
   open,
   onClose,
   onSelect,
-  title = "Add photo or video",
 }) {
   const closeBtnRef = useRef(null);
+  const panelRef = useRef(null);
+  // Escape is handled below; this keeps Tab inside the dialog.
+  useModalFocus(panelRef, { active: open, initialFocusRef: closeBtnRef });
   const fileInputRef = useRef(null);
 
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
+  const replacePreview = useCallback((url) => {
+    setPreviewUrl((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return url;
+    });
+  }, []);
+
   const resetPicker = useCallback(() => {
     setFile(null);
     setErrorMsg(null);
-    setPreviewUrl((old) => {
-      if (old) URL.revokeObjectURL(old);
-      return null;
-    });
+    replacePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
-  }, []);
+  }, [replacePreview]);
 
   const handleClose = useCallback(() => {
     resetPicker();
@@ -52,8 +59,6 @@ export default function ImageModal({
 
   useEffect(() => {
     if (!open) return;
-    closeBtnRef.current?.focus();
-
     const onKeyDown = (e) => {
       if (e.key === "Escape") handleClose();
     };
@@ -73,10 +78,7 @@ export default function ImageModal({
     if (f.type) return ALLOWED_MIME.has(f.type);
 
     const name = (f.name || "").toLowerCase();
-    const ext = ALLOWED_EXTS.has(
-      name.slice(name.lastIndexOf(".")),
-    );
-    return ext;
+    return ALLOWED_EXTS.has(name.slice(name.lastIndexOf(".")));
   }
 
   function isVideoFile(f) {
@@ -98,10 +100,7 @@ export default function ImageModal({
           : "Image is too large. Max size is 2 MB.",
       );
       setFile(null);
-      setPreviewUrl((old) => {
-        if (old) URL.revokeObjectURL(old);
-        return null;
-      });
+      replacePreview(null);
       return;
     }
 
@@ -110,19 +109,13 @@ export default function ImageModal({
         "Only JPG/JPEG, PNG, WEBP, MP4, WEBM, and MOV files are allowed.",
       );
       setFile(null);
-      setPreviewUrl((old) => {
-        if (old) URL.revokeObjectURL(old);
-        return null;
-      });
+      replacePreview(null);
       return;
     }
 
     setErrorMsg(null);
     setFile(f);
-    setPreviewUrl((old) => {
-      if (old) URL.revokeObjectURL(old);
-      return URL.createObjectURL(f);
-    });
+    replacePreview(URL.createObjectURL(f));
   }
 
   function confirm() {
@@ -136,21 +129,23 @@ export default function ImageModal({
   return (
     <div
       className="fixed inset-0 z-50 bg-black/40 dark:bg-black/60 p-4 flex items-center justify-center"
-      onClick={handleClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={labelledBy}
+      role="presentation"
+      onClick={(e) => e.target === e.currentTarget && handleClose()}
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        tabIndex={-1}
         className="w-full max-w-sm max-h-[90dvh] flex flex-col rounded-lg border-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
           <h3
             id={labelledBy}
             className="text-sm font-semibold text-gray-900 dark:text-gray-100"
           >
-            {title}
+            Add photo or video
           </h3>
           <button
             ref={closeBtnRef}

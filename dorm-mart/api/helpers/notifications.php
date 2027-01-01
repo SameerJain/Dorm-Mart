@@ -2,11 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/inventory.php';
-
-function notification_first_image(?string $photos): ?string
-{
-    return inventory_first_photo($photos);
-}
+require_once __DIR__ . '/browser_push.php';
 
 function notification_insert(mysqli $conn, array $n): void
 {
@@ -15,7 +11,6 @@ function notification_insert(mysqli $conn, array $n): void
        image_url, severity, destination, metadata, idempotency_key, available_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
     $stmt = $conn->prepare($sql);
-    if (!$stmt) throw new RuntimeException('Failed to prepare notification');
     $recipient = (int)$n['recipient_user_id'];
     $product = isset($n['product_id']) ? (int)$n['product_id'] : null;
     $request = isset($n['scheduled_request_id']) ? (int)$n['scheduled_request_id'] : null;
@@ -34,14 +29,17 @@ function notification_insert(mysqli $conn, array $n): void
     $available = $n['available_at'] ?? gmdate('Y-m-d H:i:s');
     $stmt->bind_param('isiissssssss', $recipient, $type, $product, $request, $title, $message, $image, $severity, $destination, $metadata, $key, $available);
     $stmt->execute();
+    $insertedId = $stmt->affected_rows === 1 ? (int)$stmt->insert_id : 0;
     $stmt->close();
+    if ($insertedId > 0 && preg_match('/^(schedule_|scheduled_purchase_|confirm_|payment_|purchase_|refund_)/', $type)) {
+        browser_push_enqueue($conn, $recipient, 'purchase', $destination ?? '/app/notification', null, $insertedId, $available);
+    }
 }
 
 function notification_wishlist_users(mysqli $conn, int $productId, ?int $excludeUserId = null): array
 {
     $sql = 'SELECT user_id FROM wishlist WHERE product_id = ?' . ($excludeUserId ? ' AND user_id != ?' : '');
     $stmt = $conn->prepare($sql);
-    if (!$stmt) throw new RuntimeException('Failed to fetch wishlist recipients');
     if ($excludeUserId) $stmt->bind_param('ii', $productId, $excludeUserId);
     else $stmt->bind_param('i', $productId);
     $stmt->execute();
@@ -71,7 +69,6 @@ function notification_for_wishlist(mysqli $conn, int $productId, array $base, ?i
 function notification_clear_prompt(mysqli $conn, int $requestId, string $type): void
 {
     $stmt = $conn->prepare('DELETE FROM notifications WHERE scheduled_request_id = ? AND type = ?');
-    if (!$stmt) throw new RuntimeException('Failed to clear notification prompt');
     $stmt->bind_param('is', $requestId, $type);
     $stmt->execute();
     $stmt->close();
@@ -100,7 +97,6 @@ function notification_review_received(
                LEFT JOIN user_accounts u ON u.user_id = ?
               WHERE i.product_id = ? LIMIT 1'
         );
-        if (!$stmt) throw new RuntimeException('Failed to prepare review notification lookup');
         $stmt->bind_param('ii', $reviewerId, $productId);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc() ?: [];
@@ -119,7 +115,7 @@ function notification_review_received(
             'message' => $isProduct
                 ? "{$reviewer} left a {$stars}-star review of your item."
                 : "{$reviewer} rated you {$stars} stars as a buyer.",
-            'image_url' => notification_first_image($row['photos'] ?? null),
+            'image_url' => inventory_first_photo($row['photos'] ?? null),
             'severity' => 'success',
             'destination' => $isProduct ? '/app/seller-dashboard' : '/app/setting/buyer-reviews',
             'metadata' => ['rating' => $rating, 'reviewer_user_id' => $reviewerId],
@@ -156,7 +152,6 @@ function notification_stale_listings(mysqli $conn, int $sellerId): void
                      WHERE s.inventory_product_id = i.product_id
                 )"
         );
-        if (!$stmt) throw new RuntimeException('Failed to prepare stale listing lookup');
         $stmt->bind_param('i', $sellerId);
         $stmt->execute();
         $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -177,7 +172,7 @@ function notification_stale_listings(mysqli $conn, int $sellerId): void
                     $views,
                     $views === 1 ? 'view' : 'views'
                 ),
-                'image_url' => notification_first_image($row['photos'] ?? null),
+                'image_url' => inventory_first_photo($row['photos'] ?? null),
                 'severity' => 'info',
                 'destination' => '/app/product-listing/edit/' . $productId,
                 'metadata' => ['views' => $views],
@@ -192,7 +187,6 @@ function notification_stale_listings(mysqli $conn, int $sellerId): void
 function notification_cancel_schedule(mysqli $conn, int $requestId): void
 {
     $stmt = $conn->prepare("DELETE FROM notifications WHERE scheduled_request_id = ? AND available_at > NOW()");
-    if (!$stmt) throw new RuntimeException('Failed to cancel reminders');
     $stmt->bind_param('i', $requestId);
     $stmt->execute();
     $stmt->close();
@@ -210,7 +204,6 @@ function notification_supersede_unread(mysqli $conn, int $productId, array $type
     $stmt = $conn->prepare(
         "DELETE FROM notifications WHERE product_id = ? AND is_read = 0 AND type IN ($placeholders)"
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare notification supersede');
     $stmt->bind_param('i' . str_repeat('s', count($types)), $productId, ...$types);
     $stmt->execute();
     $stmt->close();

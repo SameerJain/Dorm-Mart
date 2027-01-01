@@ -15,10 +15,11 @@ try {
     $userId = require_login();
     $payload = json_request_body_or_error();
     require_csrf_token($payload['csrf_token'] ?? null);
+    payment_enforce_rate_limit($userId);
     $conn = db();
     $user = payment_user($conn, $userId);
     if (!$user) json_response(['success' => false, 'error' => 'User not found'], 404);
-    $mode = payment_mode_for_protected((int)$user['is_protected'] === 1);
+    $mode = payment_user_mode($user);
     if ($mode === 'mock') {
         json_response(['success' => true, 'data' => ['is_mock' => true]]);
     }
@@ -40,25 +41,12 @@ try {
         $stmt->close();
     }
 
-    $scheduleStmt = $conn->prepare(
-        "SELECT * FROM scheduled_purchase_requests
-          WHERE seller_user_id = ?
-            AND payment_mode = ?
-            AND status = 'accepted'
-            AND payment_option = 'stripe'
-            AND payment_fallback_at IS NULL
-          FOR UPDATE"
-    );
-    $scheduleStmt->bind_param('is', $userId, $mode);
-    $scheduleStmt->execute();
-    $result = $scheduleStmt->get_result();
-    while ($schedule = $result->fetch_assoc()) {
+    foreach (payment_fallback_schedules($conn, $userId, $mode) as $schedule) {
         $intentStmt = $conn->prepare(
             "SELECT stripe_payment_intent_id FROM electronic_payments
               WHERE scheduled_request_id = ?
                 AND status NOT IN ('succeeded','refund_pending','refund_failed','refunded','disputed','canceled')"
         );
-        if (!$intentStmt) throw new RuntimeException('Failed to prepare intent cancellation lookup');
         $scheduleId = (int)$schedule['request_id'];
         $intentStmt->bind_param('i', $scheduleId);
         $intentStmt->execute();
@@ -67,7 +55,6 @@ try {
         if ($intent) $intentIds[] = (string)$intent['stripe_payment_intent_id'];
         payment_apply_fallback($conn, $schedule, 'seller_disconnected');
     }
-    $scheduleStmt->close();
     $conn->commit();
 
     if ($account && $intentIds !== []) {

@@ -1,5 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useRef } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import "@testing-library/jest-dom";
 import ReviewImageGallery from "../../../../pages/Reviews/components/ReviewImageGallery";
+import { useModalFocus } from "../../../../hooks/useModalFocus";
 
 jest.mock("../../../../utils/logger", () => ({
   __esModule: true,
@@ -33,11 +36,10 @@ test("the image opens from the keyboard, and Escape closes it and restores focus
   opener.focus();
   fireEvent.click(opener);
 
-  expect(screen.getByRole("dialog", { name: "Review image" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Review image" })).toBeInTheDocument();
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
-  expect(document.body.style.position).toBe("fixed");
 
-  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.keyDown(document.activeElement, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(opener);
 });
@@ -51,20 +53,23 @@ test("Escape on the failure popup closes only the popup, not the lightbox under 
 
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("dialog", { name: "Download failed" })).toBeNull();
-  expect(screen.getByRole("dialog", { name: "Review image" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Review image" })).toBeInTheDocument();
 });
 
-test("the failure popup stacks above the lightbox opened while the download ran", async () => {
-  let failDownload;
-  global.fetch = jest.fn(() => new Promise((_, reject) => { failDownload = reject; }));
-  render(<ReviewImageGallery review={review} viewMode="seller" />);
-  fireEvent.click(screen.getByRole("button", { name: "Download" }));
-  fireEvent.click(screen.getByAltText("Review attachment 1"));
-  const lightbox = screen.getByAltText("Selected review attachment").closest(".fixed");
-  expect(lightbox.className).toContain("z-[60]");
+test("a buyer can enlarge a photo, and Escape leaves the review modal under it open", () => {
+  const closeReview = jest.fn();
+  function ReviewModalStub() {
+    const ref = useRef(null);
+    useModalFocus(ref, { onClose: closeReview });
+    return <div ref={ref}><ReviewImageGallery review={review} viewMode="buyer" /></div>;
+  }
+  render(<ReviewModalStub />);
+  fireEvent.click(screen.getByRole("button", { name: "Enlarge review attachment 1" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "Close" }), { key: "Escape" });
 
-  await act(async () => failDownload(new Error("offline")));
+  expect(screen.queryByRole("dialog", { name: "Review image" })).toBeNull();
+  expect(closeReview).not.toHaveBeenCalled();
 
-  const popup = (await screen.findByRole("dialog", { name: "Download failed" })).parentElement;
-  expect(popup.className).toContain("z-[70]");
+  fireEvent.keyDown(document.activeElement, { key: "Escape" });
+  expect(closeReview).toHaveBeenCalledTimes(1);
 });

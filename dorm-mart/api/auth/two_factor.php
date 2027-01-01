@@ -106,7 +106,8 @@ try {
         }
 
         $conn->close();
-        clear_remember_cookie($userId);
+        revoke_all_remember_tokens($userId);
+        clear_remember_cookie();
         json_response([
             'ok' => true,
             'enabled' => true,

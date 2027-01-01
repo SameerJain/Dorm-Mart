@@ -4,7 +4,7 @@
 
 @layer base {
   button {
-    @apply appearance-none bg-transparent border-0 outline-none;
+    @apply appearance-none bg-transparent border-0;
   }
 }
 
@@ -60,30 +60,8 @@
     overflow: hidden;
   }
 
-  .review-text-rounded {
-    border-radius: 0.5rem !important;
-    -webkit-border-radius: 0.5rem !important;
-    -moz-border-radius: 0.5rem !important;
-    overflow: hidden !important;
-    isolation: isolate !important;
-  }
-
   #review-text {
     border-radius: 0.5rem !important;
-    -webkit-border-radius: 0.5rem !important;
-    -moz-border-radius: 0.5rem !important;
-    border-top-left-radius: 0.5rem !important;
-    border-top-right-radius: 0.5rem !important;
-    border-bottom-left-radius: 0.5rem !important;
-    border-bottom-right-radius: 0.5rem !important;
-    -webkit-border-top-left-radius: 0.5rem !important;
-    -webkit-border-top-right-radius: 0.5rem !important;
-    -webkit-border-bottom-left-radius: 0.5rem !important;
-    -webkit-border-bottom-right-radius: 0.5rem !important;
-    -moz-border-radius-topleft: 0.5rem !important;
-    -moz-border-radius-topright: 0.5rem !important;
-    -moz-border-radius-bottomleft: 0.5rem !important;
-    -moz-border-radius-bottomright: 0.5rem !important;
   }
 
   #review-text::-webkit-scrollbar {
@@ -123,7 +101,9 @@ body,
 html,
 body,
 #root {
-  min-height: 100vh;
+  /* dvh, not vh: on iPhones 100vh is taller than the visible screen, so every
+     page could slide up, cutting off its top and leaving a blank strip below. */
+  min-height: 100dvh;
   transition:
     background-color 0.3s ease,
     color 0.3s ease;
@@ -217,55 +197,6 @@ html.dark .focus\:ring-blue-600:focus {
   --tw-ring-color: rgb(96 165 250 / var(--tw-ring-opacity, 1)) !important; /* blue-400 */
 }
 
-:root {
-  --animate-spin: spin 1s linear infinite;
-}
-
-.animate-fade-in {
-  animation: fade-in 1s var(--animation-delay, 0s) ease forwards;
-}
-
-.animate-fade-up {
-  animation: fade-up 1s var(--animation-delay, 0s) ease forwards;
-}
-
-.animate-marquee {
-  animation: marquee var(--duration) infinite linear;
-}
-
-.animate-marquee-vertical {
-  animation: marquee-vertical var(--duration) linear infinite;
-}
-
-.animate-shimmer {
-  animation: shimmer 8s infinite;
-}
-
-.animate-spin {
-  animation: var(--animate-spin);
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-
-@keyframes image-glow {
-  0% {
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.74, 0.25, 0.76, 1);
-  }
-  10% {
-    opacity: 0.7;
-    animation-timing-function: cubic-bezier(0.12, 0.01, 0.08, 0.99);
-  }
-  to {
-    opacity: 0.4;
-  }
-}
-
 @keyframes fade-in {
   0% {
     opacity: 0;
@@ -296,48 +227,6 @@ html.dark .focus\:ring-blue-600:focus {
     animation: none;
   }
 }
-
-@keyframes fade-up {
-  0% {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes shimmer {
-  0%,
-  90%,
-  to {
-    background-position: calc(-100% - var(--shimmer-width)) 0;
-  }
-  30%,
-  60% {
-    background-position: calc(100% + var(--shimmer-width)) 0;
-  }
-}
-
-@keyframes marquee {
-  0% {
-    transform: translate(0);
-  }
-  to {
-    transform: translateX(calc(-100% - var(--gap)));
-  }
-}
-
-@keyframes marquee-vertical {
-  0% {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(calc(-100% - var(--gap)));
-  }
-}
-
 
 @keyframes qna-bounce-z {
   0% {

@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { preferenceChanges } from "../../../pages/Settings/userPreferencesUtils";
 
 describe("preferenceChanges", () => {
@@ -39,5 +40,48 @@ describe("preferenceChanges", () => {
 
   it("returns null before preferences have loaded", () => {
     expect(preferenceChanges(null, saved)).toBeNull();
+  });
+});
+
+// The page once wrote the theme along with its own fields, and the endpoint
+// saved whatever it received. These hold for every pair of preference records.
+describe("preferenceChanges properties", () => {
+  const preferences = fc.record({
+    promoFrequency: fc.constantFrom("off", "daily", "weekly"),
+    interests: fc.array(fc.string()),
+  });
+
+  it("never sends theme, whatever the saved and current themes are", () => {
+    fc.assert(
+      fc.property(
+        preferences,
+        preferences,
+        fc.string(),
+        fc.string(),
+        (saved, current, savedTheme, currentTheme) => {
+          const changes = preferenceChanges(
+            { ...saved, theme: savedTheme },
+            { ...current, theme: currentTheme },
+          );
+          if (changes !== null) {
+            expect(changes).not.toHaveProperty("theme");
+            expect(changes.promoEmails).toBe(changes.promoFrequency !== "off");
+            expect(changes.interests).toEqual(current.interests);
+          }
+        },
+      ),
+    );
+  });
+
+  it("is null exactly when neither owned field changed, including a reorder", () => {
+    fc.assert(
+      fc.property(preferences, preferences, (saved, current) => {
+        const unchanged =
+          saved.promoFrequency === current.promoFrequency &&
+          saved.interests.length === current.interests.length &&
+          saved.interests.every((item, index) => item === current.interests[index]);
+        expect(preferenceChanges(saved, current) === null).toBe(unchanged);
+      }),
+    );
   });
 });

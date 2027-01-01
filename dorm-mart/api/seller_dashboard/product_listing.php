@@ -20,9 +20,8 @@ try {
 
   require_csrf_token($_POST['csrf_token'] ?? null);
 
-  mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
   $conn = db();
-  $conn->set_charset('utf8mb4');
+  $today = campus_date();
 
   $mode = is_string($_POST['mode'] ?? null) ? trim($_POST['mode']) : 'create';
   $itemId = request_int($_POST, 'id');
@@ -122,10 +121,10 @@ try {
     json_response(['ok' => false, 'error' => 'Validation failed', 'errors' => $errors], 400);
   }
 
-  // Reject unauthorized updates and active-listing cap violations before saving uploads.
+  // Reject unauthorized updates and listing cap violations before saving uploads.
   $existing = null;
   $publishingDraft = 0;
-  $activatingListing = 0;
+  $enteringStatus = true;
   if ($mode === 'update') {
     if ($itemId <= 0) {
       json_response(['ok' => false, 'error' => 'Invalid product ID. A valid product ID is required for updates.'], 400);
@@ -154,13 +153,13 @@ try {
     }
 
     $publishingDraft = (int)($statusStr === 'Draft' && $status === 'Active');
-    $activatingListing = (int)($statusStr !== 'Active' && $status === 'Active');
+    $enteringStatus = $statusStr !== $status;
   }
 
-  $capAction = $mode === 'update' ? 'publishing this draft' : 'creating a new one';
-  if ($status === 'Active' && ($mode === 'create' || $activatingListing === 1)
-      && listing_cap_active_count($conn, $userId, $mode === 'update' ? $itemId : 0) >= MAX_ACTIVE_LISTINGS_PER_SELLER) {
-    json_response(['ok' => false, 'error' => listing_cap_error($capAction)], 403);
+  $capAction = $mode === 'create' ? 'creating a new one' : ($savingDraft ? 'saving this listing as a draft' : 'publishing this draft');
+  if ($enteringStatus
+      && listing_cap_count($conn, $userId, $status, $mode === 'update' ? $itemId : 0) >= MAX_LISTINGS_PER_STATUS) {
+    json_response(['ok' => false, 'error' => listing_cap_error($capAction, $status)], 403);
   }
 
   $imageDirFs   = rtrim(data_images_dir(), '/\\') . DIRECTORY_SEPARATOR;
@@ -237,8 +236,12 @@ try {
       if (!uploaded_image_dimensions_are_safe($tmpPath, $mime)) {
         json_response(['ok' => false, 'error' => 'Invalid or oversized image dimensions'], 400);
       }
+      if (str_starts_with($mime, 'video/') && !strip_media_metadata($tmpPath, $mime)) {
+        json_response(['ok' => false, 'error' => 'This video could not be read. Please try another one.'], 400);
+      }
       $validatedUploads[] = [
         'tmp_path' => $tmpPath,
+        'mime' => $mime,
         'extension' => $allowedMimeExts[$mime]['extension'],
         'is_photo' => str_starts_with($mime, 'image/'),
       ];
@@ -268,10 +271,12 @@ try {
     ], 400);
   }
 
+  if ($validatedUploads) require_upload_quota($userId, 'listing_media');
   foreach ($validatedUploads as $upload) {
     $fname = 'img_u' . $userId . '_' . bin2hex(random_bytes(12)) . '.' . $upload['extension'];
     $newImagePath = $imageDirFs . $fname;
-    if (!move_uploaded_file($upload['tmp_path'], $newImagePath)) {
+    if (!save_photo_without_metadata($upload['tmp_path'], $upload['mime'], $newImagePath)
+        && !move_uploaded_file($upload['tmp_path'], $newImagePath)) {
       throw new RuntimeException('Unable to save uploaded media');
     }
     $newImageUrls[] = $imageBaseUrl . '/' . $fname;
@@ -306,7 +311,7 @@ try {
   if ($mode === 'update') {
     $conn->begin_transaction();
     // Seller row first, then the listing row: the same lock order as set_item_status.php.
-    $activeCount = listing_cap_locked_active_count($conn, $userId, $itemId);
+    $statusCount = listing_cap_locked_count($conn, $userId, $status, $itemId);
     $lockStmt = $conn->prepare('SELECT item_status, sold FROM INVENTORY WHERE product_id = ? AND seller_id = ? FOR UPDATE');
     $lockStmt->bind_param('ii', $itemId, $userId);
     $lockStmt->execute();
@@ -321,8 +326,8 @@ try {
     if ((int)($lockedRow['sold'] ?? 0) === 1 || in_array($lockedStatus, ['Pending', 'Sold'], true)) {
       $rejectLocked(403, 'Pending or sold listings cannot be edited.');
     }
-    if ($status === 'Active' && $lockedStatus !== 'Active' && $activeCount >= MAX_ACTIVE_LISTINGS_PER_SELLER) {
-      $rejectLocked(403, listing_cap_error($capAction));
+    if ($lockedStatus !== $status && $statusCount >= MAX_LISTINGS_PER_STATUS) {
+      $rejectLocked(403, listing_cap_error($capAction, $status));
     }
     if ($status === 'Draft' && scheduled_purchase_has_active_accepted($conn, $itemId, 0)) {
       $rejectLocked(409, 'Cancel or complete the accepted scheduled purchase before saving this listing as a draft.');
@@ -339,13 +344,13 @@ try {
                    trades=?,
                    price_nego=?,
                    item_status=?,
-                   date_listed=IF(? = 1, CURRENT_DATE, date_listed)
+                   date_listed=IF(? = 1, ?, date_listed)
              WHERE product_id=? AND seller_id=?
                AND (sold IS NULL OR sold = 0)
                AND (item_status IS NULL OR item_status NOT IN ('Pending', 'Sold'))";
     $stmt = $conn->prepare($sql);
     $stmt->bind_param(
-      'ssssssdiisiii',
+      'ssssssdiisisii',
       $title,            // safely bound as string parameter
       $categoriesJson,   // safely bound as string parameter
       $itemLocation,     // safely bound as string parameter
@@ -357,13 +362,14 @@ try {
       $priceNego,        // safely bound as integer parameter
       $status,
       $publishingDraft,
+      $today,
       $itemId,           // safely bound as integer parameter
       $userId            // safely bound as integer parameter
     );
     $stmt->execute();
 
     $oldPrice = (float)$existing['listing_price'];
-    $firstImage = notification_first_image($photosJson);
+    $firstImage = inventory_first_photo($photosJson);
     if ($status === 'Active' && abs($oldPrice - (float)$price) >= 0.005) {
       $reduced = (float)$price < $oldPrice;
       notification_supersede_unread($conn, $itemId, ['price_reduced', 'price_increased']);
@@ -399,16 +405,16 @@ try {
   }
 
   $conn->begin_transaction();
-  if ($status === 'Active' && listing_cap_locked_active_count($conn, $userId) >= MAX_ACTIVE_LISTINGS_PER_SELLER) {
-    $rejectLocked(403, listing_cap_error($capAction));
+  if (listing_cap_locked_count($conn, $userId, $status) >= MAX_LISTINGS_PER_STATUS) {
+    $rejectLocked(403, listing_cap_error($capAction, $status));
   }
   $sql = "INSERT INTO INVENTORY
-            (title, categories, item_location, item_condition, description, photos, listing_price, item_status, trades, price_nego, seller_id)
+            (title, categories, item_location, item_condition, description, photos, listing_price, item_status, trades, price_nego, seller_id, date_listed)
           VALUES
-            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
   $stmt = $conn->prepare($sql);
   $stmt->bind_param(
-    'ssssssdsiii',
+    'ssssssdsiiis',
     $title,            // safely bound as string parameter
     $categoriesJson,   // safely bound as string parameter
     $itemLocation,     // safely bound as string parameter
@@ -419,7 +425,8 @@ try {
     $status,           // hardcoded value (safe)
     $trades,           // safely bound as integer parameter
     $priceNego,        // safely bound as integer parameter
-    $userId            // safely bound as integer parameter
+    $userId,           // safely bound as integer parameter
+    $today
   );
   $stmt->execute();
 

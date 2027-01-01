@@ -1,29 +1,18 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import StarRating from "../Reviews/StarRating";
 import EditableStarRating from "../Reviews/EditableStarRating";
 import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../hooks/useModalFocus";
 import { API_BASE } from "../../utils/apiConfig";
 import { apiGetJson, csrfPostJson } from "../../utils/apiClient";
 import { formatDate } from "../../utils/formatters";
 import logger from "../../utils/logger";
 import { readRatingValue } from "./utils/sellerDashboardUtils";
-import SubmitConfirmationDialog from "../../components/SubmitConfirmationDialog";
+import { ConfirmDialog } from "../../components/Dialog";
 import ReviewTextArea from "../../components/forms/ReviewTextArea";
+import { CloseIcon } from "../../components/Icons";
 
-/**
- * BuyerRatingModal Component
- *
- * Modal for sellers to rate buyers (star rating only)
- *
- * @param {boolean} isOpen - Controls modal visibility
- * @param {function} onClose - Callback when modal is closed
- * @param {number} productId - ID of the product
- * @param {string} productTitle - Title of the product (for display)
- * @param {number} buyerId - ID of the buyer being rated
- * @param {function} onRatingSubmitted - Callback after successful rating submission
- */
 function BuyerRatingModal({
-  isOpen,
   onClose,
   productId,
   productTitle = "Product",
@@ -32,11 +21,13 @@ function BuyerRatingModal({
 }) {
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
-  const [charCount, setCharCount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [existingRating, setExistingRating] = useState(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const panelRef = useRef(null);
+  // The confirmation dialog traps focus itself while it is open.
+  useModalFocus(panelRef, { active: !showConfirmModal, onClose });
   const [confirmMessage, setConfirmMessage] = useState("");
   const [confirmCallback, setConfirmCallback] = useState(null);
   const [pendingSubmit, setPendingSubmit] = useState(false);
@@ -50,68 +41,22 @@ function BuyerRatingModal({
     setPendingSubmit(false);
   };
 
-  const fetchExistingRating = useCallback(async () => {
-    try {
-      const result = await apiGetJson(
-        `${API_BASE}/reviews/get_buyer_rating.php?product_id=${productId}`,
-      );
-
-      if (result?.success && result.has_rating) {
-        const existing = result.rating || null;
-        const existingReviewText = existing?.review_text || "";
-        setExistingRating(existing);
-        setRating(readRatingValue(existing) || 0);
-        setReviewText(existingReviewText);
-        setCharCount(existingReviewText.length);
-      } else {
-        setExistingRating(null);
-        setRating(0);
-        setReviewText("");
-        setCharCount(0);
-      }
-    } catch (error) {
-      logger.error("Error fetching buyer rating:", error);
-      setExistingRating(null);
-      setRating(0);
-      setReviewText("");
-      setCharCount(0);
-    }
+  useEffect(() => {
+    let ignore = false;
+    apiGetJson(`${API_BASE}/reviews/get_buyer_rating.php?product_id=${productId}`)
+      .then((result) => {
+        if (!ignore && result?.success && result.has_rating) {
+          setExistingRating(result.rating);
+        }
+      })
+      .catch((error) => logger.error("Error fetching buyer rating:", error));
+    return () => {
+      ignore = true;
+    };
   }, [productId]);
 
-  useEffect(() => {
-    if (isOpen && productId && buyerId) {
-      fetchExistingRating();
-    } else if (!isOpen) {
-      setExistingRating(null);
-      setRating(0);
-      setReviewText("");
-      setCharCount(0);
-      setError(null);
-      setShowConfirmModal(false);
-      setConfirmMessage("");
-      setConfirmCallback(null);
-      setPendingSubmit(false);
-    }
-  }, [isOpen, productId, buyerId, fetchExistingRating]);
-
-  useEffect(() => {
-    if (isOpen && !existingRating) {
-      setRating(0);
-      setReviewText("");
-      setCharCount(0);
-      setError(null);
-    }
-  }, [isOpen, existingRating]);
-
-  const handleReviewTextChange = (e) => {
-    const text = e.target.value;
-    if (text.length <= maxChars) {
-      setReviewText(text);
-      setCharCount(text.length);
-    }
-  };
-
-  useBodyScrollLock(isOpen);
+  useBodyScrollLock(true);
+  const savedRating = readRatingValue(existingRating) || 0;
 
   const handleSubmit = async (e) => {
     if (e) {
@@ -178,11 +123,10 @@ function BuyerRatingModal({
 
   const isFormValid = rating > 0;
 
-  if (!isOpen) return null;
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+      role="presentation"
       onClick={(e) => {
         if (!showConfirmModal && e.target === e.currentTarget) {
           onClose();
@@ -190,11 +134,15 @@ function BuyerRatingModal({
       }}
     >
       <div
-        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow-xl dark:bg-gray-800"
-        onClick={(e) => e.stopPropagation()}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="buyer-rating-modal-title"
+        tabIndex={-1}
+        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow-xl outline-none dark:bg-gray-800"
       >
         <div className="flex-shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+          <h2 id="buyer-rating-modal-title" className="text-xl font-semibold text-gray-900 dark:text-gray-100">
             {existingRating ? "Buyer Rating" : "Rate Buyer"}
           </h2>
           <button
@@ -202,19 +150,7 @@ function BuyerRatingModal({
             className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
             aria-label="Close"
           >
-            <svg
-              className="w-8 h-8"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <CloseIcon className="w-8 h-8" />
           </button>
         </div>
 
@@ -234,21 +170,21 @@ function BuyerRatingModal({
           {existingRating ? (
             <div>
               <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
                   Your Rating
-                </label>
+                </p>
                 <div className="flex items-center gap-4">
-                  <StarRating rating={rating} readOnly={true} size={40} />
+                  <StarRating rating={savedRating} readOnly={true} size={40} />
                   <span className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                    {rating.toFixed(1)} / 5.0
+                    {savedRating.toFixed(1)} / 5.0
                   </span>
                 </div>
               </div>
               {existingRating.review_text && (
                 <div className="mb-6 min-w-0">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Review
-                  </label>
+                  </p>
                   <div
                     className="rounded-lg p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 min-w-0 overflow-hidden"
                   >
@@ -288,10 +224,10 @@ function BuyerRatingModal({
                   label="Review"
                   optional
                   value={reviewText}
-                  onChange={handleReviewTextChange}
+                  onChange={(event) => setReviewText(event.target.value)}
                   placeholder="Share your experience with this buyer..."
                   maxChars={maxChars}
-                  charCount={charCount}
+                  charCount={reviewText.length}
                 />
               </div>
 
@@ -325,12 +261,23 @@ function BuyerRatingModal({
         </div>
       </div>
 
-      <SubmitConfirmationDialog
-        isOpen={showConfirmModal}
-        message={confirmMessage}
-        onCancel={resetConfirmation}
-        onConfirm={confirmCallback}
-      />
+      {showConfirmModal && (
+        <ConfirmDialog
+          title="Ready to Submit?"
+          description={<p className="break-words">{confirmMessage}</p>}
+          tone="primary"
+          onConfirm={async () => {
+            if (!confirmCallback) return resetConfirmation();
+            try {
+              await confirmCallback();
+            } catch (_) {
+              resetConfirmation();
+            }
+          }}
+          onCancel={resetConfirmation}
+          layerClassName="z-[70]"
+        />
+      )}
     </div>
   );
 }

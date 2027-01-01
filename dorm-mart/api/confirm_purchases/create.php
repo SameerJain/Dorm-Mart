@@ -87,14 +87,15 @@ try {
     }
 
     $conn = db();
-    $conn->set_charset('utf8mb4');
     $conn->begin_transaction();
 
     $schedStmt = $conn->prepare('
         SELECT
-            spr.*,
+            spr.request_id, spr.conversation_id, spr.inventory_product_id, spr.status,
+            spr.seller_user_id, spr.buyer_user_id, spr.meeting_at, spr.meet_location,
+            spr.description, spr.negotiated_price, spr.is_trade, spr.trade_item_description,
+            spr.payment_option, spr.payment_mode, spr.payment_fallback_at, spr.payment_amount_cents,
             inv.title AS item_title,
-            inv.listing_price,
             inv.photos AS item_photos,
             buyer.first_name AS buyer_first,
             buyer.last_name AS buyer_last,
@@ -111,9 +112,6 @@ try {
         LIMIT 1
         FOR UPDATE
     ');
-    if (!$schedStmt) {
-        throw new RuntimeException('Failed to prepare scheduled lookup');
-    }
     $schedStmt->bind_param('iii', $scheduledRequestId, $productId, $conversationId);
     $schedStmt->execute();
     $schedRes = $schedStmt->get_result();
@@ -144,11 +142,8 @@ try {
         }
     }
 
-    // Note: buyer_declined status allows new confirm purchases to be created
-    $pendingStmt = $conn->prepare('SELECT * FROM confirm_purchase_requests WHERE scheduled_request_id = ? AND status = \'pending\' ORDER BY confirm_request_id DESC LIMIT 1');
-    if (!$pendingStmt) {
-        throw new RuntimeException('Failed to prepare pending confirm lookup');
-    }
+    $pendingStmt = $conn->prepare('SELECT confirm_request_id, scheduled_request_id, status, expires_at
+        FROM confirm_purchase_requests WHERE scheduled_request_id = ? AND status = \'pending\' ORDER BY confirm_request_id DESC LIMIT 1');
     $pendingStmt->bind_param('i', $scheduledRequestId);
     $pendingStmt->execute();
     $pendingRes = $pendingStmt->get_result();
@@ -157,15 +152,12 @@ try {
 
     if ($pendingRow) {
         $pendingRow = auto_finalize_confirm_request($conn, $pendingRow);
-        if ($pendingRow && ($pendingRow['status'] ?? '') === 'pending') {
+        if ($pendingRow['status'] === 'pending') {
             json_response(['success' => false, 'error' => 'There is already a pending confirmation for this scheduled purchase'], 409);
         }
     }
     
     $latestStmt = $conn->prepare('SELECT status, is_successful FROM confirm_purchase_requests WHERE scheduled_request_id = ? ORDER BY confirm_request_id DESC LIMIT 1');
-    if (!$latestStmt) {
-        throw new RuntimeException('Failed to prepare latest confirm lookup');
-    }
     $latestStmt->bind_param('i', $scheduledRequestId);
     $latestStmt->execute();
     $latestRes = $latestStmt->get_result();
@@ -184,6 +176,10 @@ try {
                 ? 'This transaction has already been confirmed'
                 : 'This exchange was already closed as unsuccessful. Schedule a new purchase to try again.',
         ], 409);
+    }
+
+    if (confirm_purchase_declined_twice($conn, $scheduledRequestId)) {
+        json_response(['success' => false, 'error' => CONFIRM_DECLINED_TWICE_MESSAGE], 409);
     }
 
     $buyerId = (int)$schedRow['buyer_user_id'];
@@ -216,9 +212,6 @@ try {
              final_price, seller_notes, failure_reason, failure_reason_notes, status, expires_at, payload_snapshot)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'pending\', ?, ?)
     ');
-    if (!$insertStmt) {
-        throw new RuntimeException('Failed to prepare confirm insert');
-    }
     $isSuccessfulInt = $isSuccessful ? 1 : 0;
     $insertStmt->bind_param(
         'iiiiiidsssss',
@@ -285,7 +278,7 @@ try {
         'product_id' => $productId, 'scheduled_request_id' => $scheduledRequestId,
         'title' => $itemTitle,
         'message' => $sellerDisplayName . ' sent the Confirm Purchase form. Review it within 24 hours or it will be accepted automatically.',
-        'image_url' => notification_first_image($schedRow['item_photos'] ?? null), 'severity' => 'urgent',
+        'image_url' => inventory_first_photo($schedRow['item_photos'] ?? null), 'severity' => 'urgent',
         'destination' => '/app/chat?conv=' . $conversationId,
         'idempotency_key' => 'confirm-request-' . $confirmRequestId,
     ]);

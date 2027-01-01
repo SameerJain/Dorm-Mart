@@ -26,7 +26,6 @@ try {
     }
 
     $conn = db();
-    $conn->set_charset('utf8mb4');
 
     $convRow = confirm_purchase_conversation($conn, $conversationId, $productId);
 
@@ -43,7 +42,6 @@ try {
                 'message' => 'Only the seller can send a Confirm Purchase form.',
             ],
         ]);
-        return;
     }
 
     $schedRow = confirm_purchase_latest_accepted_schedule($conn, $conversationId, $productId, $userId);
@@ -57,7 +55,6 @@ try {
                 'message' => 'First, send the Schedule Purchase form. Then once the exchange is complete, send the Confirm Purchase form.',
             ],
         ]);
-        return;
     }
 
     $meetingIso = dm_utc_atom($schedRow['meeting_at'] ?? null);
@@ -76,7 +73,7 @@ try {
     ];
 
     $confirmStmt = $conn->prepare('
-        SELECT *
+        SELECT confirm_request_id, scheduled_request_id, status, is_successful, expires_at, buyer_response_at
         FROM confirm_purchase_requests
         WHERE scheduled_request_id = ?
         ORDER BY confirm_request_id DESC
@@ -123,15 +120,15 @@ try {
         if (!$paymentActive) {
             $conn->begin_transaction();
             $lockedConfirm = $conn->prepare(
-                'SELECT * FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1 FOR UPDATE'
+                'SELECT confirm_request_id, scheduled_request_id, status, is_successful, expires_at, buyer_response_at
+                   FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1 FOR UPDATE'
             );
-            if (!$lockedConfirm) throw new RuntimeException('Failed to prepare confirmation lock');
             $confirmId = (int)$confirmRow['confirm_request_id'];
             $lockedConfirm->bind_param('i', $confirmId);
             $lockedConfirm->execute();
             $confirmRow = $lockedConfirm->get_result()->fetch_assoc() ?: $confirmRow;
             $lockedConfirm->close();
-            $confirmRow = auto_finalize_confirm_request($conn, $confirmRow) ?? $confirmRow;
+            $confirmRow = auto_finalize_confirm_request($conn, $confirmRow);
             $conn->commit();
         }
         $latestConfirm = [
@@ -159,9 +156,10 @@ try {
                 $reasonCode = 'closed_unsuccessful';
                 $message = 'This exchange was closed as unsuccessful. Schedule a new purchase to try again.';
             }
-        } else {
-            // buyer_declined or seller_cancelled: the seller may resend
-            $canConfirm = true;
+        } elseif (confirm_purchase_declined_twice($conn, (int)$schedRow['request_id'])) {
+            $canConfirm = false;
+            $reasonCode = 'declined_twice';
+            $message = CONFIRM_DECLINED_TWICE_MESSAGE;
         }
     }
 

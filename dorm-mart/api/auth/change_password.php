@@ -80,7 +80,7 @@ try {
   $upd = $conn->prepare(
     'UPDATE user_accounts
      SET hash_pass = ?, hash_auth = NULL, reset_token_hash = NULL,
-         reset_token_expires = NULL, last_reset_request = NULL,
+         reset_token_expires = NULL, last_reset_request = NULL, temp_password_expires_at = NULL,
          auth_version = auth_version + 1
      WHERE user_id = ?'
   );
@@ -89,6 +89,7 @@ try {
   $upd->close();
   $conn->close();
   $conn = null;
+  revoke_all_remember_tokens($userId);
   mark_all_login_devices_signed_out($userId);
 
   session_regenerate_id(true);

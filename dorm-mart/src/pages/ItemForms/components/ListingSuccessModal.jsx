@@ -1,4 +1,7 @@
+import PageBackButton from "../../../components/PageBackButton";
+import { useRef } from "react";
 import { useBodyScrollLock } from "../../../hooks/useBodyScrollLock";
+import { useModalFocus } from "../../../hooks/useModalFocus";
 
 export default function ListingSuccessModal({
   isEdit,
@@ -7,13 +10,16 @@ export default function ListingSuccessModal({
   setShowSuccess,
   showSuccess,
 }) {
+  const panelRef = useRef(null);
   useBodyScrollLock(showSuccess && !isEdit);
+  useModalFocus(panelRef, { active: showSuccess && !isEdit, onClose: () => setShowSuccess(false) });
 
   if (!showSuccess || isEdit) return null;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      ref={panelRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="success-title"
@@ -41,18 +47,16 @@ export default function ListingSuccessModal({
           >
             Post another product
           </button>
-          <button
-            type="button"
+          <PageBackButton
             onClick={() => {
               window.scrollTo(0, 0);
               navigate("/app/seller-dashboard");
             }}
-            className="px-4 py-2 coarse:min-h-[44px] rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700"
           >
             {location.state?.fromDashboard === true
               ? "Go back to Dashboard"
               : "View Dashboard"}
-          </button>
+          </PageBackButton>
         </div>
       </div>
     </div>

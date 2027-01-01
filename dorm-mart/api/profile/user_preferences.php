@@ -4,7 +4,7 @@ require_once __DIR__ . '/../helpers/request.php';
 
 require_once __DIR__ . '/../auth/auth_handle.php';
 require_once __DIR__ . '/../database/db_connect.php';
-require_once __DIR__ . '/../helpers/promo_email.php';
+require_once __DIR__ . '/../helpers/email.php';
 
 init_json_endpoint();
 
@@ -145,18 +145,10 @@ try {
     // SQL INJECTION PROTECTION: column names come from the fixed list above;
     // every value is bound as a parameter.
     $stmt = $conn->prepare('UPDATE user_accounts SET ' . implode(', ', $sets) . ' WHERE user_id = ?');
-    if (!$stmt) {
-      throw new RuntimeException('Failed to prepare preferences update');
-    }
     $types .= 'i';
     $values[] = $userId;
     $stmt->bind_param($types, ...$values);
-    if (!$stmt->execute()) {
-      error_log('user_preferences: update failed: ' . $stmt->error);
-      $stmt->close();
-      $conn->close();
-      json_response(['ok' => false, 'error' => 'Unable to save preferences.'], 500);
-    }
+    $stmt->execute();
     $stmt->close();
 
     if ($shouldSendEmail) {
@@ -167,11 +159,11 @@ try {
       $stmt->close();
 
       if ($userDetails) {
-        $emailResult = send_promo_welcome_email([
+        $emailResult = dm_send_email([
           'firstName' => $userDetails['first_name'],
           'lastName' => $userDetails['last_name'],
           'email' => $userDetails['email']
-        ]);
+        ], dm_transactional_promo_welcome_package((string)($userDetails['first_name'] ?? '')));
 
         if (!$emailResult['ok']) {
           error_log("user_preferences: promo welcome email failed for user_id {$userId}: " . $emailResult['error']);

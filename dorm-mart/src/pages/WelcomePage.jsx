@@ -11,10 +11,10 @@ function WelcomePage() {
   ];
 
   return (
-    <div className="h-dvh flex flex-col lg:flex-row pre-login-bg overflow-hidden">
+    <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
       <PreLoginBranding animate={true} animateText={true} />
 
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center [justify-content:safe_center] p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 md:p-8 md:pt-16 md:pb-8 lg:py-8 pb-[max(1rem,env(safe-area-inset-bottom))] h-dvh pre-login-bg relative overflow-y-auto overscroll-contain">
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center [justify-content:safe_center] p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 md:p-8 md:pt-16 md:pb-8 lg:py-8 pb-[max(1rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain">
         <div className="lg:hidden mb-6 sm:mb-8 md:mb-10 text-center relative z-10">
           <h1 className="text-5xl sm:text-6xl md:text-8xl font-serif text-gray-800 mb-3 leading-tight">
             Dorm Mart
@@ -24,16 +24,12 @@ function WelcomePage() {
           </h2>
         </div>
 
+        <p className="w-full max-w-md md:max-w-xl mb-4 text-center text-sm sm:text-base text-gray-700 relative z-10">
+          A student marketplace built as a UB CSE 442 Software Engineering course project. Independent student work, not affiliated with, sponsored by, or endorsed by the University at Buffalo.
+        </p>
+
         <div className="w-full max-w-md md:max-w-xl relative z-10">
           <div className="p-4 sm:p-6 md:p-10 rounded-lg relative bg-blue-600">
-            <div
-              className="absolute inset-0 rounded-lg bg-blue-600"
-              style={{
-                clipPath:
-                  "polygon(0 0, 100% 0, 100% 85%, 95% 90%, 100% 95%, 100% 100%, 0 100%)",
-              }}
-            ></div>
-
             <div className="relative z-10">
               <div className="text-center mb-6 sm:mb-8 md:mb-10">
                 <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 bg-black rounded-full mx-auto mb-4 sm:mb-5"></div>
@@ -54,7 +50,7 @@ function WelcomePage() {
                     <h3 className="text-xs sm:text-sm md:text-base font-semibold text-white mb-1 leading-tight">
                       {feature.title}
                     </h3>
-                    <p className="text-xs sm:text-sm md:text-base text-gray-300 leading-relaxed">
+                    <p className="text-xs sm:text-sm md:text-base text-white leading-relaxed">
                       {feature.description}
                     </p>
                   </div>
@@ -79,6 +75,14 @@ function WelcomePage() {
             </div>
           </div>
         </div>
+
+        <nav aria-label="About Dorm Mart" className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-gray-700 relative z-10">
+          <a href="about.html" className="underline hover:text-gray-900">About our CSE 442 Demo Day project</a>
+          <a href="#/safety" className="underline hover:text-gray-900">Safety</a>
+          <a href="#/privacy-policy" className="underline hover:text-gray-900">Privacy</a>
+          <a href="#/terms-of-service" className="underline hover:text-gray-900">Terms</a>
+          <a href="https://github.com/SameerJain/Dorm-Mart" className="underline hover:text-gray-900">UB CSE 442 project on GitHub</a>
+        </nav>
       </div>
     </div>
   );

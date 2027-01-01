@@ -45,6 +45,11 @@ test("submits a preset reason with optional details", async () => {
     expect.stringContaining("/moderation/report_listing.php"),
     { product_id: 12, reason: "scam", details: "Wants Venmo up front" },
   );
+
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  fireEvent.click(screen.getByRole("button", { name: "Report this listing" }));
+  expect(screen.getByRole("textbox")).toHaveValue("");
+  expect(screen.getByRole("button", { name: "Submit report" })).toBeDisabled();
 });
 
 test("'Something else' requires a description", () => {

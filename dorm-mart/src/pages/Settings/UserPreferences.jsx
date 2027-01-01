@@ -1,13 +1,16 @@
 import { useState, useEffect, useRef } from "react";
 import SettingsLayout from "./SettingsLayout";
+import BrowserPushSettings from "./BrowserPushSettings";
 import { useTheme } from "../../hooks/useTheme";
 import useCategories from "../../hooks/useCategories";
 import logger from "../../utils/logger";
 import { API_BASE } from "../../utils/apiConfig";
 import { csrfFetch } from "../../utils/csrfFetch";
 import { preferenceChanges } from "./userPreferencesUtils";
+import { CloseIcon } from "../../components/Icons";
 
 const SAVE_DEBOUNCE_MS = 600;
+const MAX_INTERESTS = 3;
 
 function UserPreferences() {
   const { theme, updateTheme, syncFromServerIfNoPending } = useTheme();
@@ -36,12 +39,8 @@ function UserPreferences() {
       if (prev.includes(interest)) {
         return prev.filter((item) => item !== interest);
       }
-      return prev.length >= 3 ? prev : [...prev, interest];
+      return prev.length >= MAX_INTERESTS ? prev : [...prev, interest];
     });
-  };
-
-  const handleInterestRemove = (interest) => {
-    setSelectedInterests((prev) => prev.filter((item) => item !== interest));
   };
 
   // Only predefined categories can be chosen, so Enter must not submit free text.
@@ -65,8 +64,8 @@ function UserPreferences() {
           credentials: "include",
         });
         const json = await res.json().catch(() => null);
-        if (!res.ok || !json || json.ok !== true || !json.data) {
-          throw new Error((json && json.error) || "Unable to load your preferences.");
+        if (!res.ok || json?.ok !== true || !json.data) {
+          throw new Error(json?.error || "Unable to load your preferences.");
         }
         if (cancelled) return;
         const {
@@ -196,6 +195,7 @@ function UserPreferences() {
             </select>
             <p className="text-xs text-slate-500 dark:text-gray-400">Receive active listings matched to your selected interests.</p>
           </div>
+          <BrowserPushSettings />
         </div>
 
         <div className="rounded-lg border border-slate-200 dark:border-gray-600 p-6 bg-white dark:bg-gray-800">
@@ -206,7 +206,7 @@ function UserPreferences() {
           <div className="relative mb-4">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <svg
-                className="h-4 w-4 text-gray-400 dark:text-gray-500"
+                className="h-4 w-4 text-gray-500 dark:text-gray-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -235,7 +235,7 @@ function UserPreferences() {
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Selected Interests ({selectedInterests.length}/3)
+                  Selected Interests ({selectedInterests.length}/{MAX_INTERESTS})
                 </p>
                 <button
                   type="button"
@@ -254,23 +254,11 @@ function UserPreferences() {
                     {interest}
                     <button
                       type="button"
-                      onClick={() => handleInterestRemove(interest)}
+                      onClick={() => handleInterestToggle(interest)}
                       aria-label={`Remove ${interest}`}
-                      className="ml-2 text-blue-600 transition-colors hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-100"
+                      className="-my-1 -mr-2 px-2 py-1 coarse:-my-2 coarse:-mr-3 coarse:p-3 text-blue-600 transition-colors hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-100"
                     >
-                      <svg
-                        className="h-3 w-3"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M6 18L18 6M6 6l12 12"
-                        />
-                      </svg>
+                      <CloseIcon className="h-3 w-3" />
                     </button>
                   </span>
                 ))}
@@ -324,7 +312,7 @@ function UserPreferences() {
                     <p className="text-sm text-gray-500 dark:text-gray-400">
                       No matching categories found
                     </p>
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                       Only predefined categories are available
                     </p>
                   </div>
@@ -363,14 +351,14 @@ function UserPreferences() {
                       key={category}
                       onClick={() => handleInterestToggle(category)}
                       disabled={
-                        selectedInterests.length >= 3 &&
+                        selectedInterests.length >= MAX_INTERESTS &&
                         !selectedInterests.includes(category)
                       }
                       className={`px-3 py-1 text-sm rounded-full border transition-all duration-200 ${
                         selectedInterests.includes(category)
                           ? "bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 cursor-not-allowed"
-                          : selectedInterests.length >= 3
-                            ? "bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 border-gray-200 dark:border-gray-600 cursor-not-allowed"
+                          : selectedInterests.length >= MAX_INTERESTS
+                            ? "bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-600 cursor-not-allowed"
                             : "bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
                       }`}
                     >

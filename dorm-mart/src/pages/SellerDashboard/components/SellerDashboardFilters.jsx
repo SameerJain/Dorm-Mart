@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { ChevronDownIcon } from "../../../components/Icons";
 
 export default function SellerDashboardFilters({
   categories,
@@ -16,7 +17,7 @@ export default function SellerDashboardFilters({
   return (
     <div className="bg-gray-50 dark:bg-gray-800 border-b dark:border-gray-700">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="py-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
+        <div className="py-4 flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-4 sm:gap-6">
           <div className="flex items-center w-full sm:w-auto">
             <label htmlFor={statusId} className="text-sm font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
               Status
@@ -98,9 +99,7 @@ export default function SellerDashboardFilters({
 function SelectChevron() {
   return (
     <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-      </svg>
+      <ChevronDownIcon className="w-4 h-4" />
     </div>
   );
 }

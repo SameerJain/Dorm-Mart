@@ -77,6 +77,7 @@ try {
 
     if ($shouldBan) {
         mark_all_login_devices_signed_out($targetId);
+        revoke_all_remember_tokens($targetId);
     }
 
     json_response([

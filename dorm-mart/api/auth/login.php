@@ -87,7 +87,8 @@ try {
     $conn = db();
     
     $stmt = $conn->prepare(
-        'SELECT user_id, first_name, last_name, email, hash_pass, theme, two_factor_enabled, role, is_banned, auth_version
+        'SELECT user_id, first_name, last_name, email, hash_pass, theme, two_factor_enabled, role, is_banned, auth_version,
+                (temp_password_expires_at IS NOT NULL AND temp_password_expires_at < NOW()) AS temp_password_expired
          FROM user_accounts WHERE email = ? LIMIT 1'
     );
     $stmt->bind_param('s', $email);  // 's' = string type, $email is safely bound as parameter
@@ -99,7 +100,7 @@ try {
         $conn->close();
         // Spend the same bcrypt time as a real check, so response timing does
         // not reveal which emails have accounts (forgot_password hides it too).
-        password_verify($password, '$2y$12$' . str_repeat('a', 53));
+        $timingOnly = password_verify($password, '$2y$12$' . str_repeat('a', 53));
 
         $logLoginOutcome('failed_unknown_account');
         json_response(['ok' => false, 'error' => 'Invalid credentials'], 401);
@@ -111,6 +112,13 @@ try {
         $conn->close();
         $logLoginOutcome('failed_password', ['user_id' => (int)$row['user_id']]);
         json_response(['ok' => false, 'error' => 'Invalid credentials'], 401);
+    }
+
+    // The emailed sign-up password is short-lived, so an old welcome email is not a key.
+    if (!empty($row['temp_password_expired'])) {
+        $conn->close();
+        $logLoginOutcome('failed_temp_password_expired', ['user_id' => (int)$row['user_id']]);
+        json_response(['ok' => false, 'error' => 'Your temporary password has expired. Use Forgot Password to set a new one.'], 401);
     }
 
     $userId = (int)$row['user_id'];

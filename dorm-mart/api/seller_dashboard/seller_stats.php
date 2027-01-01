@@ -16,9 +16,6 @@ init_json_endpoint('GET');
 function seller_stats_row(mysqli $conn, string $sql, string $types, ...$params): array
 {
     $stmt = $conn->prepare($sql);
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare seller stats query');
-    }
     $stmt->bind_param($types, ...$params);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc() ?: [];
@@ -30,7 +27,6 @@ try {
     $userId = require_login();
 
     $conn = db();
-    $conn->set_charset('utf8mb4');
 
     // Items sold, however they were marked sold, and how long they took.
     $sales = seller_stats_row(
@@ -110,7 +106,7 @@ try {
                 : null,
             // Requests the seller sent that the buyer has not answered yet.
             'awaiting_buyer' => (int)($meetups['awaiting_buyer'] ?? 0),
-            'active_limit' => MAX_ACTIVE_LISTINGS_PER_SELLER,
+            'active_limit' => MAX_LISTINGS_PER_STATUS,
         ],
     ]);
 } catch (Throwable $e) {

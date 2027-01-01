@@ -1,7 +1,8 @@
 
-import { createHashRouter, RouterProvider, Navigate, Outlet } from "react-router-dom";
-import { useLayoutEffect } from "react";
+import { createHashRouter, RouterProvider, Navigate, Outlet, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect } from "react";
 import RootLayout from "./pages/RootLayout";
+import RouteAnnouncer, { MAIN_CONTENT_ID, SkipToContent } from "./components/RouteAnnouncer";
 import LoginPage from "./pages/LoginPage";
 import WelcomePage from "./pages/WelcomePage";
 import LandingPage from "./pages/Home/LandingPage";
@@ -10,7 +11,6 @@ import ResetPasswordConfirmation from "./pages/ResetPassword/ResetPasswordConfir
 import ForgotPasswordConfirmation from "./pages/ResetPassword/ForgotPasswordConfirmation.jsx";
 import ResetPasswordForm from "./pages/ResetPassword/ResetPasswordForm.jsx";
 import PurchaseHistoryPage from "./pages/PurchaseHistory/PurchaseHistoryPage";
-import PurchaseHistoryLayout from "./pages/PurchaseHistory/PurchaseHistoryLayout";
 import ProductListingPage from "./pages/ItemForms/ProductListingPage.jsx";
 import CreateAccount from "./pages/AccountCreation/AccountCreationPage.jsx";
 import ChangePasswordPage from "./pages/Settings/ChangePassword.jsx";
@@ -23,12 +23,10 @@ import DeleteAccountPage from "./pages/Settings/DeleteAccount.jsx";
 import TwoFactorAuthentication from "./pages/Settings/TwoFactorAuthentication.jsx";
 import PaymentsPage from "./pages/Settings/PaymentsPage.jsx";
 import AboutUs from "./pages/Settings/AboutUs.jsx";
-import ItemDetailPage from "./pages/PurchaseHistory/ItemDetailPage.jsx";
 import SellerDashboardPage from "./pages/SellerDashboard/SellerDashboardPage.jsx";
 import SchedulePurchasePage from "./pages/ScheduledPurchases/SchedulePurchasePage.jsx";
 import ConfirmPurchasePage from "./pages/ScheduledPurchases/ConfirmPurchasePage.jsx";
 import OngoingPurchasesPage from "./pages/ScheduledPurchases/OngoingPurchasesPage.jsx";
-import MarkCompletedPage from "./pages/ScheduledPurchases/MarkCompletedPage.jsx";
 import ViewProduct from "./pages/ItemDetails/ViewProductPage.jsx";
 import ViewReceipt from "./pages/ItemDetails/ViewReceiptPage.jsx";
 import SearchResults from "./pages/Search/SearchResultsPage.jsx";
@@ -50,6 +48,12 @@ function ModeratorOnly({ children }) {
 }
 
 function PreLoginLayout() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   useLayoutEffect(() => {
     const root = document.documentElement;
     const hadDark = root.classList.contains("dark");
@@ -77,7 +81,15 @@ function PreLoginLayout() {
     };
   }, []);
 
-  return <Outlet />;
+  return (
+    <>
+      <SkipToContent />
+      <RouteAnnouncer />
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="outline-none">
+        <Outlet />
+      </main>
+    </>
+  );
 }
 
 export const router = createHashRouter([
@@ -128,19 +140,11 @@ export const router = createHashRouter([
       },
       { path: "viewProduct", element: <ViewProduct /> },
       { path: "viewProduct/:id", element: <ViewProduct /> },
-      { path: "viewproduct", element: <ViewProduct /> },
-      { path: "viewproduct/:id", element: <ViewProduct /> },
       { path: "viewReceipt", element: <ViewReceipt /> },
       { path: "viewReceipt/:id", element: <ViewReceipt /> },
-      { path: "viewreceipt", element: <ViewReceipt /> },
-      { path: "viewreceipt/:id", element: <ViewReceipt /> },
       {
         path: "purchase-history",
-        element: <PurchaseHistoryLayout />,
-        children: [
-          { index: true, element: <PurchaseHistoryPage /> },
-          { path: "item-detail/:id", element: <ItemDetailPage /> },
-        ],
+        element: <PurchaseHistoryPage />,
       },
       {
         path: "notification",
@@ -173,10 +177,6 @@ export const router = createHashRouter([
       {
         path: "seller-dashboard/ongoing-purchases",
         element: <OngoingPurchasesPage />,
-      },
-      {
-        path: "scheduled-purchases/mark-completed/:requestId",
-        element: <MarkCompletedPage />,
       },
       {
         path: "setting",

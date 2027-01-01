@@ -1,6 +1,7 @@
 {
   "short_name": "Dorm Mart",
   "name": "Dorm Mart",
+  "description": "Student marketplace built as a UB CSE 442 course project. Not affiliated with, sponsored by, or endorsed by the University at Buffalo.",
   "icons": [
     {
       "src": "web-app-manifest-192x192.png",

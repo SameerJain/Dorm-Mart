@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import fc from "fast-check";
 import {
   coerceBoolean,
   coerceNumber,
@@ -124,9 +128,14 @@ describe("parseDateValue", () => {
   test("strings: ISO, space-separated, and zone-less forms", () => {
     expect(parseDateValue("2026-01-15T12:00:00Z").getTime()).toBe(Date.UTC(2026, 0, 15, 12));
     expect(parseDateValue(" 2026-01-15T12:00:00Z ").getTime()).toBe(Date.UTC(2026, 0, 15, 12));
-    // A space between date and time is read as local time, the same as a T.
-    expect(parseDateValue("2026-01-15 12:30:00").getTime()).toBe(new Date(2026, 0, 15, 12, 30).getTime());
+    // A space between date and time is how MySQL writes one, and the database is in UTC.
+    expect(parseDateValue("2026-01-15 12:30:00").getTime()).toBe(Date.UTC(2026, 0, 15, 12, 30));
+    expect(parseDateValue("2026-01-15 12:30:00.5").getTime()).toBe(Date.UTC(2026, 0, 15, 12, 30, 0, 500));
     expect(parseDateValue("2026-01-15T12:30:00").getTime()).toBe(new Date(2026, 0, 15, 12, 30).getTime());
+  });
+
+  test("a day with no time stays on that day in every time zone", () => {
+    expect(parseDateValue("2026-01-15").getTime()).toBe(new Date(2026, 0, 15).getTime());
   });
 
   test("only the first space becomes a T", () => {
@@ -149,22 +158,6 @@ describe("dateTimestamp and the comparators", () => {
     expect(dateTimestamp(null, 0)).toBe(0);
   });
 
-  test("ascending puts earlier first and undated last; equal is zero", () => {
-    expect(compareDateAsc("2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z")).toBeLessThan(0);
-    expect(compareDateAsc("2026-01-02T00:00:00Z", "2026-01-01T00:00:00Z")).toBeGreaterThan(0);
-    expect(compareDateAsc("2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z")).toBe(0);
-    expect(compareDateAsc("bad", "2026-01-01T00:00:00Z")).toBeGreaterThan(0);
-    expect(compareDateAsc("bad", "worse")).toBe(0);
-    expect(compareDateAsc("bad", "2026-01-01T00:00:00Z", 0)).toBeLessThan(0);
-  });
-
-  test("descending puts later first and undated last; equal is zero", () => {
-    expect(compareDateDesc("2026-01-02T00:00:00Z", "2026-01-01T00:00:00Z")).toBeLessThan(0);
-    expect(compareDateDesc("2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z")).toBeGreaterThan(0);
-    expect(compareDateDesc("2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z")).toBe(0);
-    expect(compareDateDesc("bad", "2026-01-01T00:00:00Z")).toBeGreaterThan(0);
-    expect(compareDateDesc("bad", "worse")).toBe(0);
-  });
 });
 
 describe("formatDate and formatDateTime", () => {
@@ -246,4 +239,112 @@ describe("humanizeStatus", () => {
       expect(humanizeStatus(value)).toBe("");
     }
   });
+});
+
+// Property checks for the coercion bugs that shipped: prose was mined for
+// digits, and an overflowing digit string became Infinity. These hold over
+// every input, not just the examples above.
+describe("coerceNumber properties", () => {
+  test("a finite number passes through unchanged", () => {
+    fc.assert(
+      fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }), (value) => {
+        expect(coerceNumber(value)).toBe(value);
+      }),
+    );
+  });
+
+  test("a money-shaped value followed by a currency word is never mined for digits", () => {
+    const money = fc.constantFrom("", "0", "12", "1,234.50", "$9.99", "-3.25");
+    fc.assert(
+      fc.property(fc.string(), money, (surrounding, amount) => {
+        expect(coerceNumber(`${surrounding}${amount} dollars`)).toBeNull();
+        expect(coerceNumber(`about ${amount}${surrounding}`)).toBeNull();
+      }),
+    );
+  });
+
+  test("a digit string too large for a double is rejected instead of becoming Infinity", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 309, max: 2000 }), (length) => {
+        expect(coerceNumber("9".repeat(length))).toBeNull();
+      }),
+    );
+  });
+
+  test("grouping commas and a leading $ never change the value", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 9_999_999 }),
+        fc.integer({ min: 0, max: 99 }),
+        (whole, cents) => {
+          const decimals = String(cents).padStart(2, "0");
+          const grouped = `${whole.toLocaleString("en-US")}.${decimals}`;
+          const plain = `${whole}.${decimals}`;
+          expect(coerceNumber(grouped)).toBe(Number(plain));
+          expect(coerceNumber(`$${grouped}`)).toBe(Number(plain));
+        },
+      ),
+    );
+  });
+});
+
+describe("parseDateValue properties", () => {
+  test("never returns an Invalid Date, whatever it is given", () => {
+    fc.assert(
+      fc.property(fc.anything(), (value) => {
+        const parsed = parseDateValue(value);
+        if (parsed !== null) {
+          expect(parsed).toBeInstanceOf(Date);
+          expect(Number.isFinite(parsed.getTime())).toBe(true);
+        }
+      }),
+    );
+  });
+
+  test("a timestamp is either a real point in time or the caller's fallback", () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.string(), fc.double({ noNaN: true })), (value) => {
+        const timestamp = dateTimestamp(value);
+        const parsed = parseDateValue(value);
+        if (timestamp === null) {
+          expect(parsed).toBeNull();
+        } else {
+          expect(parsed).not.toBeNull();
+          expect(timestamp).toBe(parsed.getTime());
+        }
+      }),
+    );
+  });
+});
+
+describe("parseListField properties", () => {
+  test("an array keeps its order and drops only empty entries", () => {
+    fc.assert(
+      fc.property(fc.array(fc.string()), (items) => {
+        expect(parseListField(items)).toEqual(items.filter(Boolean));
+      }),
+    );
+  });
+
+  test("a comma-separated line splits into the same trimmed, non-empty entries", () => {
+    // Brackets and quotes are left out so the text cannot also be JSON.
+    const entry = fc.string({ minLength: 1 }).filter((text) => !/[,[\]"]/.test(text));
+    fc.assert(
+      fc.property(fc.array(entry), (items) => {
+        const expected = items.map((item) => item.trim()).filter(Boolean);
+        expect(parseListField(items.join(","))).toEqual(expected);
+      }),
+    );
+  });
+});
+
+test.each(["America/New_York", "UTC", "Asia/Tokyo"])("a date without a time shows as that same day in %s", (zone) => {
+  // Jest pins its own time zone, so this runs the module in a process that has another one.
+  const source = readFileSync(path.join(__dirname, "../../utils/formatters.js"), "utf8");
+  const day = execFileSync(process.execPath, ["--input-type=module"], {
+    input: `${source}\nconsole.log(parseDateValue("2026-12-28").toDateString());`,
+    env: { ...process.env, TZ: zone },
+    encoding: "utf8",
+  });
+  expect(day.trim()).toBe("Mon Dec 28 2026");
 });

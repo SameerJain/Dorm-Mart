@@ -29,14 +29,16 @@ try {
     }
 
     $conn = db();
-    $conn->set_charset('utf8mb4');
 
     expire_stale_requests($conn);
     $conn->begin_transaction();
 
     $selectSql = <<<SQL
         SELECT
-            spr.*,
+            spr.request_id, spr.buyer_user_id, spr.seller_user_id, spr.status, spr.inventory_product_id,
+            spr.meeting_at, spr.meet_location, spr.conversation_id, spr.verification_code,
+            spr.payment_option, spr.payment_mode, spr.payment_fallback_at, spr.payment_amount_cents,
+            spr.snapshot_price_nego, spr.snapshot_trades, spr.snapshot_meet_location, spr.negotiated_price,
             inv.title AS item_title,
             inv.photos AS item_photos,
             inv.item_status AS item_status,
@@ -49,9 +51,6 @@ try {
     SQL;
 
     $selectStmt = $conn->prepare($selectSql);
-    if (!$selectStmt) {
-        throw new RuntimeException('Failed to prepare select');
-    }
     $selectStmt->bind_param('i', $requestId);
     $selectStmt->execute();
     $res = $selectStmt->get_result();
@@ -72,7 +71,6 @@ try {
 
     // Lock the listing so two buyers cannot accept schedules for it concurrently.
     $inventoryLock = $conn->prepare('SELECT product_id FROM INVENTORY WHERE product_id = ? LIMIT 1 FOR UPDATE');
-    if (!$inventoryLock) throw new RuntimeException('Failed to prepare inventory lock');
     $inventoryProductId = (int)$row['inventory_product_id'];
     $inventoryLock->bind_param('i', $inventoryProductId);
     $inventoryLock->execute();
@@ -95,9 +93,6 @@ try {
 
     $nextStatus = $action === 'accept' ? 'accepted' : 'declined';
     $updateStmt = $conn->prepare('UPDATE scheduled_purchase_requests SET status = ?, buyer_response_at = NOW() WHERE request_id = ? LIMIT 1');
-    if (!$updateStmt) {
-        throw new RuntimeException('Failed to prepare update');
-    }
     $updateStmt->bind_param('si', $nextStatus, $requestId);
     $updateStmt->execute();
     $updateStmt->close();
@@ -105,7 +100,7 @@ try {
     if ($nextStatus === 'accepted') {
         scheduled_purchase_reserve_listing($conn, $row);
         $title = (string)($row['item_title'] ?? 'Item');
-        $image = notification_first_image($row['item_photos'] ?? null);
+        $image = inventory_first_photo($row['item_photos'] ?? null);
         notification_for_wishlist($conn, $inventoryProductId, [
             'type' => 'item_pending', 'title' => $title,
             'message' => $title . ' is not currently for sale because another purchase is scheduled.',
@@ -167,7 +162,7 @@ try {
             . ($accepted
                 ? ' accepted your scheduled meetup at ' . $row['meet_location'] . '.'
                 : ' declined your scheduled meetup. You can propose a new time in chat.'),
-        'image_url' => notification_first_image($row['item_photos'] ?? null),
+        'image_url' => inventory_first_photo($row['item_photos'] ?? null),
         'severity' => $accepted ? 'success' : 'warning',
         'destination' => $respondedConvId > 0 ? '/app/chat?conv=' . $respondedConvId : '/app/seller-dashboard/ongoing-purchases',
         'idempotency_key' => 'schedule-response-' . $requestId,

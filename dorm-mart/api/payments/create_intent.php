@@ -15,6 +15,7 @@ try {
     $buyerId = require_login();
     $payload = json_request_body_or_error();
     require_csrf_token($payload['csrf_token'] ?? null);
+    payment_enforce_rate_limit($buyerId);
     $requestId = request_int($payload, 'scheduled_request_id');
     if ($requestId <= 0) json_response(['success' => false, 'error' => 'Scheduled purchase is required'], 400);
 
@@ -90,8 +91,8 @@ try {
     $connectedAccountId = (string)$account['stripe_account_id'];
     $stripe = payment_stripe_client($mode);
 
-    $existingStmt = $conn->prepare('SELECT * FROM electronic_payments WHERE scheduled_request_id = ? LIMIT 1');
-    if (!$existingStmt) throw new RuntimeException('Failed to prepare electronic payment lookup');
+    $existingStmt = $conn->prepare('SELECT status, stripe_payment_intent_id
+        FROM electronic_payments WHERE scheduled_request_id = ? LIMIT 1');
     $existingStmt->bind_param('i', $requestId);
     $existingStmt->execute();
     $payment = $existingStmt->get_result()->fetch_assoc();
@@ -144,7 +145,6 @@ try {
              VALUES (?, ?, ?, ?, ?, ?, \'usd\', ?, ?, ?)
              ON DUPLICATE KEY UPDATE stripe_payment_intent_id = VALUES(stripe_payment_intent_id)'
         );
-        if (!$insert) throw new RuntimeException('Failed to prepare electronic payment insert');
         $insert->bind_param(
             'iiiisisss',
             $requestId,

@@ -30,6 +30,7 @@ CREATE TABLE user_accounts (
   theme BOOLEAN NOT NULL DEFAULT FALSE,
   reset_token_expires DATETIME NULL DEFAULT NULL,
   last_reset_request DATETIME NULL DEFAULT NULL,
+  temp_password_expires_at DATETIME NULL DEFAULT NULL COMMENT 'Emailed sign-up password stops working after this; NULL once the user sets their own',
 
   interested_category_1 VARCHAR(50) NULL DEFAULT NULL COMMENT 'First interested category from categories.json',
   interested_category_2 VARCHAR(50) NULL DEFAULT NULL COMMENT 'Second interested category from categories.json',

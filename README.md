@@ -1,8 +1,12 @@
-# Dorm Mart
+# Dorm Mart: UB CSE 442 Software Engineering Project
 
-A campus marketplace for buying, selling, and trading the things students need. Dorm Mart uses a React frontend and a PHP/MySQL backend.
+Sameer’s coding time on Dorm Mart [![WakaTime for Dorm Mart](https://wakatime.com/badge/user/67f40ff0-38fa-43e0-b691-9c2b2e7c5563/project/b7813ab9-4daa-48fb-b748-86477baede74.svg)](https://wakatime.com/@67f40ff0-38fa-43e0-b691-9c2b2e7c5563)
 
-_Started by the No Brainers team for CSE 442: Software Engineering Concepts at the University at Buffalo._
+A student marketplace for buying, selling, and trading the things students need, built as a UB CSE 442 Software Engineering course project. Independent student work, not affiliated with, sponsored by, or endorsed by the University at Buffalo. Dorm Mart uses a React frontend and a PHP/MySQL backend. Live at [dormmart.me](https://dormmart.me/) ([about the project](https://dormmart.me/about.html)).
+
+_Built by the No Brainers team as our course project for CSE 442: Software Engineering Concepts at the University at Buffalo (UB), Fall 2025. If you're browsing UB CSE 442 projects, this is ours._
+
+[UB CSE 442 syllabus and class links](https://dormmart.me/about.html#class) · [Fall 2025 Demo Day projects](https://dormmart.me/about.html#demo-day) · [CSE 442 questions from Reddit](https://dormmart.me/about.html#course)
 
 ## Try it
 
@@ -14,6 +18,10 @@ Open [Dorm Mart](https://dormmart.me/). If you don't have a UB account, use the 
 ## Why we built it
 
 At the end of the semester, students throw out furniture, textbooks, electronics, dorm supplies, and other items that incoming students still need. We built Dorm Mart to cut down on that waste and give students a better place to buy and sell campus goods.
+
+## About this project
+
+Dorm Mart is UB student work: a team software engineering project built by University at Buffalo (SUNY Buffalo) computer science students in Buffalo, NY. We made it in CSE 442, Software Engineering Concepts, taught in UB's Department of Computer Science and Engineering. The team planned, built, tested, and shipped it in Scrum sprints. Students looking for UB CSE 442 projects, UB computer science projects, or examples of UB student software can browse the code, docs, and test suite here. If you're looking for UB student showcase or UB demo day projects, Dorm Mart is live at [dormmart.me](https://dormmart.me/) and ready to demo with the login above.
 
 ## Run it locally
 
@@ -79,7 +87,7 @@ Use Dorm Mart to browse student listings, search and filter items, post goods fo
 ### Pay, keep receipts, and leave reviews
 
 - Where built-in payments are enabled, sellers can connect Stripe and offer payment on eligible scheduled purchases. Buyers pay from chat during the payment window, and a successful payment completes the purchase automatically.
-- Seed accounts can demonstrate checkout and refunds without Stripe keys. These transactions are clearly labeled as mock transactions and never charge or transfer real money.
+- Seed accounts can demonstrate checkout and refunds without Stripe keys. These transactions are clearly labeled as demo transactions and never charge or transfer real money.
 - Use manual purchase confirmation for exchanges arranged directly between buyer and seller, including trades.
 - Find completed purchases in purchase history, with receipts that distinguish the listing price, final price, and trades.
 - Sellers can issue a full refund for a successful Stripe payment from the receipt and choose whether to relist the item.
@@ -145,16 +153,20 @@ For setup, deployment, and production build steps, see the [project setup guide]
 Run these from `dorm-mart`:
 
 ```sh
-npm test -- --watchAll=false
+npm test
 npm run test:backend
+npm run test:backend:integration
 npm run build
 ```
 
-Frontend tests use Jest and React Testing Library. The backend command runs the PHP validation, login-location, and promotional-digest checks. See the [backend test guide](dorm-mart/api/tests/README.md) for separate integration scripts.
+Frontend tests use Jest and React Testing Library. The backend command runs nine offline PHP checks with no database and no network. The integration command runs six suites that each build a scratch database and a private PHP server (needs local MySQL), including purchase lifecycle, card acceptance, mock payment, recent searches, browser push, and input fuzz. See the [backend test guide](dorm-mart/api/tests/README.md) for the full list. `npm run check` adds the PHP/JS/a11y lints and the `scripts/check-*.js` guards.
 
 ## More documentation
 
 - [Environment configuration](dorm-mart/docs/environment_configuration.md)
+- [Browser push setup](dorm-mart/docs/BROWSER_PUSH.md)
+- [Backlog card tests](dorm-mart/docs/backlog-card-tests.md)
+- [Skill and prompt priorities](dorm-mart/docs/skill-priorities.md)
 - [Documentation index](dorm-mart/docs/README.md)
 - [Project handoff and architecture notes](dorm-mart/docs/PROJECT_HANDOFF.md)
 - [Transactional email setup](dorm-mart/docs/RESEND_SETUP.md)

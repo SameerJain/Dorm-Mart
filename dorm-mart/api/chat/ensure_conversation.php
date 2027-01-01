@@ -26,15 +26,11 @@ try {
     }
 
     $conn = db();
-    $conn->set_charset('utf8mb4');
 
     $productRow = null;
 
     if ($productId > 0) {
         $stmt = $conn->prepare("SELECT product_id, seller_id, title, photos FROM INVENTORY WHERE product_id = ? AND item_status = 'Active' AND (sold IS NULL OR sold = 0) LIMIT 1");
-        if (!$stmt) {
-            throw new RuntimeException('Failed to prepare product lookup');
-        }
         $stmt->bind_param('i', $productId);
         $stmt->execute();
         $res = $stmt->get_result();
@@ -158,19 +154,15 @@ try {
 
     $productDetails = null;
     $buyerName = null;
-    $buyerFirst = null;
-    $buyerLast = null;
     $sellerName = null;
-    $sellerFirst = null;
-    $sellerLast = null;
     if ($productRow) {
         $firstImage = inventory_first_photo($productRow['photos'] ?? null);
 
         if ($firstImage) {
             $publicBase = (getenv('PUBLIC_URL') ?: '');
             $publicBase = rtrim($publicBase, '/');
-            if ($firstImage && is_string($firstImage) && strpos($firstImage, 'http') !== 0) {
-                if ($firstImage !== '' && $firstImage[0] !== '/') {
+            if (strpos($firstImage, 'http') !== 0) {
+                if ($firstImage[0] !== '/') {
                     $firstImage = '/' . $firstImage;
                 }
                 $firstImage = $publicBase . $firstImage;
@@ -194,13 +186,9 @@ try {
             $last = trim((string) ($row['last_name'] ?? ''));
             $full = trim($first . ' ' . $last);
             if ($id === $buyerId) {
-                $buyerFirst = $first;
-                $buyerLast = $last;
                 $buyerName = $full !== '' ? $full : null;
             }
             if ($id === $sellerId) {
-                $sellerFirst = $first;
-                $sellerLast = $last;
                 $sellerName = $full !== '' ? $full : null;
             }
         }
@@ -221,7 +209,6 @@ try {
         }
     }
 
-    $autoMessage = null;
     if ($existingMessageCount === 0 && $productDetails && $buyerName) {
         $previewContent = sprintf(
             '%s would like to message you about %s',
@@ -240,10 +227,6 @@ try {
                 'buyer_name' => $buyerName,
             ], JSON_UNESCAPED_SLASHES);
 
-            $senderName = $buyerName;
-            if (!$senderName || trim($senderName) === '') {
-                $senderName = 'User ' . $buyerId;
-            }
             $receiverName = $sellerName ?? ('User ' . $sellerId);
 
             $autoMsgStmt->bind_param(
@@ -251,7 +234,7 @@ try {
                 $convId,
                 $buyerId,
                 $sellerId,
-                $senderName,
+                $buyerName,
                 $receiverName,
                 $previewContent,
                 $metadata
@@ -260,34 +243,13 @@ try {
             $autoMsgId = $autoMsgStmt->insert_id;
             $autoMsgStmt->close();
 
-            $createdIso = gmdate('Y-m-d\TH:i:s\Z');
-            $autoMessage = [
-                'message_id' => (int) $autoMsgId,
-                'conv_id' => $convId,
-                'sender_id' => $buyerId,
-                'receiver_id' => $sellerId,
-                'content' => $previewContent,
-                'metadata' => $metadata,
-                'created_at' => $createdIso,
-            ];
-
             chat_increment_unread($conn, (int)$autoMsgId, $convId, $sellerId);
         }
     }
     json_response([
         'success' => true,
         'conversation' => $conversationRow,
-        'buyer_user_id' => $buyerId,
-        'seller_user_id' => $sellerId,
         'conv_id' => $convId,
-        'product' => $productDetails,
-        'buyer_name' => $buyerName ?? '',
-        'seller_name' => $sellerName ?? '',
-        'buyer_first_name' => $buyerFirst ?? '',
-        'buyer_last_name' => $buyerLast ?? '',
-        'seller_first_name' => $sellerFirst ?? '',
-        'seller_last_name' => $sellerLast ?? '',
-        'auto_message' => $autoMessage,
     ]);
 } catch (Throwable $e) {
     error_log('ensure_conversation error: ' . $e->getMessage());

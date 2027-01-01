@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import {
   compareItemGroups,
   getScheduleBucket,
@@ -277,5 +278,106 @@ describe("loadScheduledPurchases", () => {
 
     apiGetJson.mockResolvedValue(null);
     await expect(loadScheduledPurchases()).rejects.toThrow("Failed to load scheduled purchases");
+  });
+});
+
+// A request that fell out of every bucket would silently vanish from the page.
+// These properties cover arbitrary request lists and clocks, not just the
+// hand-picked rows above.
+describe("partitionAndSortPurchases properties", () => {
+  const timestamp = fc
+    .integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2027, 0, 1) })
+    .map((ms) => new Date(ms).toISOString());
+  const request = fc.record({
+    request_id: fc.integer({ min: 1, max: 1_000_000 }),
+    status: fc.constantFrom("pending", "accepted", "declined", "cancelled", "expired", "unknown"),
+    meeting_at: fc.option(timestamp, { nil: undefined }),
+    created_at: timestamp,
+    has_completed_confirm: fc.boolean(),
+    has_unsuccessful_confirm: fc.boolean(),
+  });
+  const meetingMs = (req) => (req.meeting_at ? Date.parse(req.meeting_at) : null);
+  const createdMs = (req) => Date.parse(req.created_at);
+
+  test("every request lands in exactly one bucket, and that bucket agrees with getScheduleBucket", () => {
+    fc.assert(
+      fc.property(
+        fc.array(request, { maxLength: 30 }),
+        fc.integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2027, 0, 1) }),
+        (requests, now) => {
+          const buckets = partitionAndSortPurchases(requests, now);
+          const flat = Object.values(buckets).flat();
+          expect(flat).toHaveLength(requests.length);
+          expect(new Set(flat).size).toBe(requests.length);
+          for (const [name, list] of Object.entries(buckets)) {
+            for (const req of list) {
+              expect(getScheduleBucket(req, now)).toBe(name);
+            }
+          }
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+
+  test("each populated bucket is ordered by its own rule", () => {
+    fc.assert(
+      fc.property(
+        fc.array(request, { maxLength: 30 }),
+        fc.integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2027, 0, 1) }),
+        (requests, now) => {
+          const buckets = partitionAndSortPurchases(requests, now);
+
+          const activeMeetings = buckets.active.map(meetingMs);
+          expect(activeMeetings.every((ms) => ms !== null)).toBe(true);
+          expect(activeMeetings.every((ms, i) => i === 0 || ms >= activeMeetings[i - 1])).toBe(true);
+
+          expect(
+            buckets.needsResponse.every(
+              (req, i) => i === 0 || createdMs(req) <= createdMs(buckets.needsResponse[i - 1]),
+            ),
+          ).toBe(true);
+
+          const upcomingMeetings = buckets.upcoming.map(meetingMs).filter((ms) => ms !== null);
+          expect(
+            upcomingMeetings.every((ms, i) => i === 0 || ms >= upcomingMeetings[i - 1]),
+          ).toBe(true);
+          const firstUnscheduled = buckets.upcoming.findIndex((req) => meetingMs(req) === null);
+          if (firstUnscheduled !== -1) {
+            expect(buckets.upcoming.slice(firstUnscheduled).every((req) => meetingMs(req) === null)).toBe(
+              true,
+            );
+          }
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+
+  test("time only moves a scheduled request forward through the buckets", () => {
+    const scheduled = fc.record({
+      request_id: fc.integer({ min: 1, max: 1_000_000 }),
+      status: fc.constantFrom("pending", "accepted"),
+      meeting_at: timestamp,
+      created_at: timestamp,
+      has_completed_confirm: fc.constant(false),
+      has_unsuccessful_confirm: fc.constant(false),
+    });
+    const rank = { upcoming: 0, active: 1, past: 2 };
+
+    fc.assert(
+      fc.property(
+        scheduled,
+        fc.integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2027, 0, 1) }),
+        fc.integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2027, 0, 1) }),
+        (req, a, b) => {
+          const early = Math.min(a, b);
+          const late = Math.max(a, b);
+          expect(rank[getScheduleBucket(req, late)]).toBeGreaterThanOrEqual(
+            rank[getScheduleBucket(req, early)],
+          );
+        },
+      ),
+    );
   });
 });

@@ -31,19 +31,23 @@ function ProductFactsPanel({ normalized }) {
           label="Accepts trades"
           value={normalized.trades ? "Yes" : "No"}
         />
-        {/* Listing APIs no longer expose seller email; sellers share contact
-            details in chat when they opt in. Render only if one is supplied. */}
         {normalized.sellerEmail ? (
           <DetailRow
             label="Seller email"
             value={
-              <a
-                href={`mailto:${normalized.sellerEmail}`}
-                title={normalized.sellerEmail}
-                className="text-blue-600 dark:text-blue-400 hover:underline"
-              >
-                {normalized.sellerEmail}
-              </a>
+              <>
+                {/* mailto only on desktop: on phones it jumped into a mail app unexpectedly */}
+                <a
+                  href={`mailto:${normalized.sellerEmail}`}
+                  title={normalized.sellerEmail}
+                  className="hidden md:inline text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  {normalized.sellerEmail}
+                </a>
+                <span className="md:hidden select-all break-all">
+                  {normalized.sellerEmail}
+                </span>
+              </>
             }
           />
         ) : null}

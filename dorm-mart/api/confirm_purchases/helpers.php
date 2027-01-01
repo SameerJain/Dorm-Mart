@@ -16,7 +16,6 @@ function confirm_purchase_conversation(mysqli $conn, int $conversationId, int $p
           WHERE c.conv_id = ? AND c.product_id = ?
           LIMIT 1'
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare conversation lookup');
     $stmt->bind_param('ii', $conversationId, $productId);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
@@ -31,7 +30,10 @@ function confirm_purchase_latest_accepted_schedule(
     ?int $sellerId = null
 ): ?array {
     $stmt = $conn->prepare(
-        'SELECT spr.*, inv.title AS item_title, inv.listing_price,
+        'SELECT spr.request_id, spr.inventory_product_id, spr.seller_user_id, spr.buyer_user_id,
+                spr.meeting_at, spr.meet_location, spr.description, spr.negotiated_price,
+                spr.is_trade, spr.trade_item_description, spr.payment_option, spr.payment_mode,
+                spr.payment_fallback_at, spr.payment_amount_cents, inv.title AS item_title, inv.listing_price,
                 buyer.first_name AS buyer_first, buyer.last_name AS buyer_last
            FROM scheduled_purchase_requests spr
            INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
@@ -43,7 +45,6 @@ function confirm_purchase_latest_accepted_schedule(
           ORDER BY COALESCE(spr.updated_at, spr.buyer_response_at) DESC, spr.request_id DESC
           LIMIT 1'
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare scheduled purchase lookup');
     $sellerFilter = $sellerId ?? 0;
     $stmt->bind_param('iiii', $conversationId, $productId, $sellerFilter, $sellerFilter);
     $stmt->execute();
@@ -52,12 +53,22 @@ function confirm_purchase_latest_accepted_schedule(
     return $row ?: null;
 }
 
+const CONFIRM_DECLINED_TWICE_MESSAGE = 'The buyer declined this form twice. Message them to sort it out, or cancel the scheduled purchase and set up a new one.';
+
+/** After a decline the seller may send the form once more; a second decline ends it for this schedule. */
+function confirm_purchase_declined_twice(mysqli $conn, int $scheduledRequestId): bool
+{
+    $stmt = $conn->prepare("SELECT COUNT(*) FROM confirm_purchase_requests WHERE scheduled_request_id = ? AND status = 'buyer_declined'");
+    $stmt->bind_param('i', $scheduledRequestId);
+    $stmt->execute();
+    $declines = (int)$stmt->get_result()->fetch_row()[0];
+    $stmt->close();
+    return $declines >= 2;
+}
+
 function get_conversation_receiver_id(mysqli $conn, int $conversationId, int $senderId): ?int
 {
     $stmt = $conn->prepare('SELECT user1_id, user2_id FROM conversations WHERE conv_id = ? LIMIT 1');
-    if (!$stmt) {
-        return null;
-    }
 
     $stmt->bind_param('i', $conversationId);
     $stmt->execute();
@@ -85,16 +96,9 @@ function delete_confirm_request_message(mysqli $conn, int $conversationId, int $
 {
     try {
         $findStmt = $conn->prepare('SELECT message_id, metadata FROM messages WHERE conv_id = ? ORDER BY message_id DESC');
-        if (!$findStmt) {
-            return;
-        }
 
         $findStmt->bind_param('i', $conversationId);
-        if (!$findStmt->execute()) {
-            error_log('Failed to execute confirm message lookup' . $logContext . ': ' . $findStmt->error);
-            $findStmt->close();
-            return;
-        }
+        $findStmt->execute();
 
         $findRes = $findStmt->get_result();
         $originalMsgId = null;
@@ -118,14 +122,9 @@ function delete_confirm_request_message(mysqli $conn, int $conversationId, int $
         }
 
         $deleteStmt = $conn->prepare('DELETE FROM messages WHERE message_id = ? LIMIT 1');
-        if (!$deleteStmt) {
-            return;
-        }
 
         $deleteStmt->bind_param('i', $originalMsgId);
-        if (!$deleteStmt->execute()) {
-            error_log('Failed to execute confirm message deletion' . $logContext . ': ' . $deleteStmt->error);
-        }
+        $deleteStmt->execute();
         $deleteStmt->close();
     } catch (Throwable $e) {
         error_log('Error deleting original confirm_request message' . $logContext . ': ' . $e->getMessage() . ' for confirm_request_id=' . $confirmRequestId);
@@ -160,13 +159,8 @@ function record_purchase_history(mysqli $conn, int $userId, int $productId, arra
             items      = JSON_ARRAY_APPEND(items, \'$\', JSON_EXTRACT(?, \'$\')),
             updated_at = NOW()
     ');
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare purchase history upsert');
-    }
     $stmt->bind_param('iss', $userId, $entryJson, $entryJson);
-    if (!$stmt->execute()) {
-        throw new RuntimeException('Failed to execute purchase history upsert');
-    }
+    $stmt->execute();
     $stmt->close();
 }
 
@@ -194,9 +188,6 @@ function resolve_confirm_final_price(mysqli $conn, array $row, array $snapshot):
     }
 
     $priceStmt = $conn->prepare('SELECT listing_price FROM INVENTORY WHERE product_id = ? LIMIT 1');
-    if (!$priceStmt) {
-        return null;
-    }
     $priceStmt->bind_param('i', $productId);
     $priceStmt->execute();
     $res = $priceStmt->get_result();
@@ -229,21 +220,18 @@ function mark_inventory_as_sold(mysqli $conn, array $row): void
     }
 
     $itemStmt = $conn->prepare('SELECT title, photos FROM INVENTORY WHERE product_id = ? LIMIT 1');
-    if (!$itemStmt) throw new RuntimeException('Failed to prepare item notification snapshot');
     $itemStmt->bind_param('i', $productId);
     $itemStmt->execute();
     $item = $itemStmt->get_result()->fetch_assoc();
     $itemStmt->close();
     $title = (string)($item['title'] ?? 'Item');
-    $image = notification_first_image($item['photos'] ?? null);
+    $image = inventory_first_photo($item['photos'] ?? null);
 
     $status = 'Sold';
-    $updateSql = 'UPDATE INVENTORY SET item_status = ?, sold = 1, wishlisted = 0, final_price = ?, date_sold = CURDATE(), sold_to = ? WHERE product_id = ?';
+    $updateSql = 'UPDATE INVENTORY SET item_status = ?, sold = 1, wishlisted = 0, final_price = ?, date_sold = ?, sold_to = ? WHERE product_id = ?';
     $stmt = $conn->prepare($updateSql);
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare inventory sold update');
-    }
-    $stmt->bind_param('sdii', $status, $finalPrice, $buyerId, $productId);
+    $today = campus_date();
+    $stmt->bind_param('sdsii', $status, $finalPrice, $today, $buyerId, $productId);
     $stmt->execute();
     $stmt->close();
     notification_for_wishlist($conn, $productId, [
@@ -274,7 +262,6 @@ function mark_inventory_as_sold(mysqli $conn, array $row): void
         ]);
     }
     $wishlistDelete = $conn->prepare('DELETE FROM wishlist WHERE product_id = ?');
-    if (!$wishlistDelete) throw new RuntimeException('Failed to remove sold item from wishlists');
     $wishlistDelete->bind_param('i', $productId);
     $wishlistDelete->execute();
     $wishlistDelete->close();
@@ -307,11 +294,23 @@ function release_inventory_after_unsuccessful_confirm(mysqli $conn, array $row):
     scheduled_purchase_release_listing($conn, $productId, $scheduledRequestId, 'confirm');
 }
 
-/**
- * If the pending confirm request is past expires_at, mark it as auto accepted,
- * deliver a chat message, and record purchase history. Returns the updated row.
- */
-function auto_finalize_confirm_request(mysqli $conn, array $row): ?array
+function confirm_purchase_result(mysqli $conn, int $confirmId): array
+{
+    $stmt = $conn->prepare(
+        'SELECT confirm_request_id, scheduled_request_id, inventory_product_id, conversation_id,
+                seller_user_id, buyer_user_id, status, is_successful, final_price, seller_notes,
+                failure_reason, failure_reason_notes, payload_snapshot, expires_at, buyer_response_at
+           FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1'
+    );
+    $stmt->bind_param('i', $confirmId);
+    $stmt->execute();
+    $result = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $result ?? throw new RuntimeException('Missing purchase confirmation after update');
+}
+
+/** Auto-accept expired requests, notify the chat and record purchase history. */
+function auto_finalize_confirm_request(mysqli $conn, array $row): array
 {
     if (($row['status'] ?? '') !== 'pending') {
         return $row;
@@ -332,9 +331,6 @@ function auto_finalize_confirm_request(mysqli $conn, array $row): ?array
     // A form left pending under a schedule that was since cancelled must not
     // complete the sale; void it instead.
     $scheduleStmt = $conn->prepare('SELECT status FROM scheduled_purchase_requests WHERE request_id = ? LIMIT 1');
-    if (!$scheduleStmt) {
-        throw new RuntimeException('Failed to prepare schedule status lookup');
-    }
     $scheduledRequestId = (int)($row['scheduled_request_id'] ?? 0);
     $scheduleStmt->bind_param('i', $scheduledRequestId);
     $scheduleStmt->execute();
@@ -342,9 +338,6 @@ function auto_finalize_confirm_request(mysqli $conn, array $row): ?array
     $scheduleStmt->close();
     if (!$schedule || $schedule['status'] !== 'accepted') {
         $voidStmt = $conn->prepare("UPDATE confirm_purchase_requests SET status = 'seller_cancelled' WHERE confirm_request_id = ? AND status = 'pending'");
-        if (!$voidStmt) {
-            throw new RuntimeException('Failed to prepare confirm void');
-        }
         $voidStmt->bind_param('i', $confirmId);
         $voidStmt->execute();
         $voidStmt->close();
@@ -353,9 +346,6 @@ function auto_finalize_confirm_request(mysqli $conn, array $row): ?array
     }
 
     $updateStmt = $conn->prepare("UPDATE confirm_purchase_requests SET status = 'auto_accepted', auto_processed_at = NOW(), buyer_response_at = NOW() WHERE confirm_request_id = ? AND status = 'pending' LIMIT 1");
-    if (!$updateStmt) {
-        throw new RuntimeException('Failed to prepare auto-finalize update');
-    }
     $updateStmt->bind_param('i', $confirmId);
     $updateStmt->execute();
     $wasUpdated = $updateStmt->affected_rows > 0;
@@ -366,53 +356,42 @@ function auto_finalize_confirm_request(mysqli $conn, array $row): ?array
     }
     notification_clear_prompt($conn, (int)($row['scheduled_request_id'] ?? 0), 'confirm_request');
 
-    $selectStmt = $conn->prepare('SELECT * FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1');
-    if (!$selectStmt) {
-        throw new RuntimeException('Failed to prepare confirm lookup');
-    }
-    $selectStmt->bind_param('i', $confirmId);
-    $selectStmt->execute();
-    $res = $selectStmt->get_result();
-    $updatedRow = $res ? $res->fetch_assoc() : $row;
-    $selectStmt->close();
+    $updatedRow = confirm_purchase_result($conn, $confirmId) + $row;
 
-    if ($updatedRow) {
-        $conversationId = (int)$updatedRow['conversation_id'];
-        $buyerId = (int)$updatedRow['buyer_user_id'];
-        $metadata = build_confirm_response_metadata($updatedRow, 'confirm_auto_accepted');
-        
-        if ($conversationId > 0) {
-            $receiverId = get_conversation_receiver_id($conn, $conversationId, $buyerId);
-            if ($receiverId !== null) {
-                delete_confirm_request_message($conn, $conversationId, $confirmId, ' (auto-accept)');
-                chat_insert_system_message(
-                    $conn,
-                    $conversationId,
-                    $buyerId,
-                    $receiverId,
-                    'Confirmation automatically accepted after 24 hours.',
-                    $metadata
-                );
-            }
+    $conversationId = (int)$updatedRow['conversation_id'];
+    $buyerId = (int)$updatedRow['buyer_user_id'];
+    $metadata = build_confirm_response_metadata($updatedRow, 'confirm_auto_accepted');
+
+    if ($conversationId > 0) {
+        $receiverId = get_conversation_receiver_id($conn, $conversationId, $buyerId);
+        if ($receiverId !== null) {
+            delete_confirm_request_message($conn, $conversationId, $confirmId, ' (auto-accept)');
+            chat_insert_system_message(
+                $conn,
+                $conversationId,
+                $buyerId,
+                $receiverId,
+                'Confirmation automatically accepted after 24 hours.',
+                $metadata
+            );
         }
-
-        if ((bool)$updatedRow['is_successful']) {
-            complete_successful_purchase($conn, $updatedRow, [
-                'confirm_request_id' => $confirmId,
-                'is_successful' => true,
-                'final_price' => $updatedRow['final_price'] !== null ? (float)$updatedRow['final_price'] : null,
-                'failure_reason' => $updatedRow['failure_reason'],
-                'seller_notes' => $updatedRow['seller_notes'],
-                'failure_reason_notes' => $updatedRow['failure_reason_notes'],
-                'auto_accepted' => true,
-            ]);
-        } else {
-            release_inventory_after_unsuccessful_confirm($conn, $updatedRow);
-        }
-
-        notify_seller_confirm_outcome($conn, $updatedRow, 'auto_accepted');
     }
 
+    if ((bool)$updatedRow['is_successful']) {
+        complete_successful_purchase($conn, $updatedRow, [
+            'confirm_request_id' => $confirmId,
+            'is_successful' => true,
+            'final_price' => $updatedRow['final_price'] !== null ? (float)$updatedRow['final_price'] : null,
+            'failure_reason' => $updatedRow['failure_reason'],
+            'seller_notes' => $updatedRow['seller_notes'],
+            'failure_reason_notes' => $updatedRow['failure_reason_notes'],
+            'auto_accepted' => true,
+        ]);
+    } else {
+        release_inventory_after_unsuccessful_confirm($conn, $updatedRow);
+    }
+
+    notify_seller_confirm_outcome($conn, $updatedRow, 'auto_accepted');
     return $updatedRow;
 }
 
@@ -421,13 +400,7 @@ function auto_finalize_confirm_request(mysqli $conn, array $row): ?array
  */
 function build_confirm_response_metadata(array $row, string $type): array
 {
-    $snapshot = [];
-    if (!empty($row['payload_snapshot'])) {
-        $decoded = json_decode($row['payload_snapshot'], true);
-        if (is_array($decoded)) {
-            $snapshot = $decoded;
-        }
-    }
+    $snapshot = get_confirm_snapshot($row);
 
     $confirmPurchaseStatus = null;
     if ($type === 'confirm_accepted') {
@@ -483,7 +456,6 @@ function notify_seller_confirm_outcome(mysqli $conn, array $row, string $outcome
         $item = [];
         if ($productId > 0) {
             $stmt = $conn->prepare('SELECT title, photos FROM INVENTORY WHERE product_id = ? LIMIT 1');
-            if (!$stmt) throw new RuntimeException('Failed to prepare confirm outcome item lookup');
             $stmt->bind_param('i', $productId);
             $stmt->execute();
             $item = $stmt->get_result()->fetch_assoc() ?: [];
@@ -496,7 +468,9 @@ function notify_seller_confirm_outcome(mysqli $conn, array $row, string $outcome
         if ($outcome === 'buyer_declined') {
             $type = 'confirm_declined';
             $severity = 'warning';
-            $message = "{$buyer} declined the Confirm Purchase form. Check the chat to sort out what happened, then send an updated form.";
+            $message = confirm_purchase_declined_twice($conn, (int)($row['scheduled_request_id'] ?? 0))
+                ? CONFIRM_DECLINED_TWICE_MESSAGE
+                : "{$buyer} declined the Confirm Purchase form. Check the chat to sort out what happened, then send an updated form.";
         } elseif ($outcome === 'auto_accepted') {
             $type = 'confirm_auto_accepted';
             $severity = $successful ? 'success' : 'info';
@@ -519,7 +493,7 @@ function notify_seller_confirm_outcome(mysqli $conn, array $row, string $outcome
             'scheduled_request_id' => !empty($row['scheduled_request_id']) ? (int)$row['scheduled_request_id'] : null,
             'title' => (string)($item['title'] ?? 'Your sale'),
             'message' => $message,
-            'image_url' => notification_first_image($item['photos'] ?? null),
+            'image_url' => inventory_first_photo($item['photos'] ?? null),
             'severity' => $severity,
             'destination' => $conversationId > 0 ? '/app/chat?conv=' . $conversationId : '/app/seller-dashboard',
             'idempotency_key' => 'confirm-outcome-' . $confirmId,

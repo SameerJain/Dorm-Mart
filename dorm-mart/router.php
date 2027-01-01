@@ -15,6 +15,12 @@ header_remove('X-Powered-By');
 // Same HTTPS check and CSP the API sends, so the two cannot drift apart.
 require_once __DIR__ . '/api/security/transport.php';
 
+$mainSite = main_site_redirect((string)($_SERVER['HTTP_HOST'] ?? ''), $requestUri);
+if ($mainSite !== null) {
+    header('Location: ' . $mainSite, true, 301);
+    exit;
+}
+
 function router_api_error(int $status, string $error): void
 {
     http_response_code($status);
@@ -125,6 +131,8 @@ if ($resolvedBuildPath !== false
         'js' => 'application/javascript',
         'css' => 'text/css',
         'json' => 'application/json',
+        'txt' => 'text/plain; charset=utf-8',
+        'xml' => 'application/xml',
         'png' => 'image/png',
         'jpg' => 'image/jpeg',
         'jpeg' => 'image/jpeg',
@@ -145,6 +153,8 @@ if ($resolvedBuildPath !== false
 
     if ($extLower === 'html') {
         header('Content-Security-Policy: ' . security_csp_header());
+    } elseif ($extLower === 'js' && basename($buildPath) === 'push-worker.js') {
+        header('Cache-Control: no-cache');
     } elseif (in_array($extLower, ['js', 'css', 'woff2', 'woff', 'ttf'], true)) {
         header('Cache-Control: public, max-age=31536000, immutable');
     }

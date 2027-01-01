@@ -1,3 +1,4 @@
+import PageBackButton from "../../components/PageBackButton";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -7,24 +8,33 @@ import {
 } from "../../utils/imageFallback";
 import { API_BASE } from "../../utils/apiConfig";
 import { formatCurrency } from "../../utils/formatters";
+import { EyeIcon } from "../../components/Icons";
+import StarRating from "../Reviews/StarRating";
+
+function isInstagramUrl(value) {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value.trim());
+    return (
+      url.protocol === "https:" &&
+      url.hostname.replace(/^www\./i, "").toLowerCase().endsWith("instagram.com") &&
+      url.pathname.length > 1
+    );
+  } catch {
+    return false;
+  }
+}
 
 const useQuery = () => {
   const location = useLocation();
   return useMemo(() => new URLSearchParams(location.search), [location.search]);
 };
 
-function StarRating({ rating = 0 }) {
+function ProfileStars({ rating = 0 }) {
   const normalized = Math.max(0, Math.min(5, Number(rating) || 0));
   return (
     <div className="flex items-center gap-1 text-sm font-medium text-slate-600">
-      {Array.from({ length: 5 }).map((_, index) => {
-        const fill = Math.max(0, Math.min(1, normalized - index));
-        return (
-          <span key={index} className="text-amber-400">
-            {fill >= 1 ? "★" : fill > 0 ? "⯨" : "☆"}
-          </span>
-        );
-      })}
+      <StarRating rating={normalized} readOnly size={16} />
       <span>{normalized.toFixed(1)}</span>
     </div>
   );
@@ -87,7 +97,7 @@ function ReviewCard({ review }) {
             {review.product_title}
           </p>
         </div>
-        <StarRating rating={review.rating} />
+        <ProfileStars rating={review.rating} />
       </div>
       <p className="text-sm leading-relaxed text-slate-700 dark:text-gray-300 break-words overflow-hidden">
         {review.review}
@@ -171,13 +181,9 @@ function PublicProfilePage() {
           <p className="mt-2 text-sm text-slate-600 dark:text-gray-400">
             Please provide a username to view a public profile.
           </p>
-          <button
-            type="button"
+          <PageBackButton
             onClick={() => navigate(-1)}
-            className="mt-4 rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white"
-          >
-            Go back
-          </button>
+            className="mt-4">Go back</PageBackButton>
         </div>
       </div>
     );
@@ -201,13 +207,9 @@ function PublicProfilePage() {
           <p className="mt-2 text-sm text-slate-600 dark:text-gray-400">
             {error}
           </p>
-          <button
-            type="button"
+          <PageBackButton
             onClick={() => navigate(-1)}
-            className="mt-4 rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white"
-          >
-            Go back
-          </button>
+            className="mt-4">Go back</PageBackButton>
         </div>
       </div>
     );
@@ -223,13 +225,9 @@ function PublicProfilePage() {
           <p className="mt-2 text-sm text-slate-600 dark:text-gray-400">
             We couldn't find a user with that username.
           </p>
-          <button
-            type="button"
+          <PageBackButton
             onClick={() => navigate(-1)}
-            className="mt-4 rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white"
-          >
-            Go back
-          </button>
+            className="mt-4">Go back</PageBackButton>
         </div>
       </div>
     );
@@ -253,36 +251,13 @@ function PublicProfilePage() {
     <div className="min-h-screen w-full bg-gradient-to-b from-white via-slate-50 to-blue-50/30 px-3 py-6 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 sm:px-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-medium text-blue-600 shadow-sm transition hover:bg-blue-50 dark:border-gray-600 dark:bg-gray-800 dark:text-blue-400 dark:hover:bg-gray-700"
-          >
-            ← Back
-          </button>
+          <PageBackButton
+            onClick={() => navigate(-1)}>Back</PageBackButton>
         </div>
         {isPreview && (
           <div className="mb-3 p-4 bg-yellow-50 dark:bg-yellow-900/30 border-2 border-yellow-200 dark:border-yellow-700 rounded-lg">
             <div className="flex items-start gap-3">
-              <svg
-                className="w-5 h-5 text-yellow-600 dark:text-yellow-400 flex-shrink-0 mt-0.5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                />
-              </svg>
+              <EyeIcon className="w-5 h-5 text-yellow-600 dark:text-yellow-400 flex-shrink-0 mt-0.5" />
               <div className="flex-1">
                 <p className="text-lg font-semibold text-yellow-900 dark:text-yellow-100 mb-1">
                   Public Profile Preview
@@ -323,7 +298,7 @@ function PublicProfilePage() {
                 >
                   @{profile.username}
                 </p>
-                {profile.instagram && (
+                {isInstagramUrl(profile.instagram) && (
                   <a
                     href={profile.instagram}
                     target="_blank"
@@ -337,13 +312,13 @@ function PublicProfilePage() {
             </div>
             <div className="flex flex-col items-center justify-center rounded-lg border border-slate-100 dark:border-gray-700 bg-slate-50 dark:bg-gray-700 px-6 py-4 md:ml-auto flex-shrink-0">
               {profile.reviewCount === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-gray-400">
+                <p className="text-sm text-slate-500 dark:text-gray-300">
                   No reviews yet
                 </p>
               ) : (
                 <>
-                  <StarRating rating={profile.avgRating} />
-                  <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-gray-400">
+                  <ProfileStars rating={profile.avgRating} />
+                  <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-gray-300">
                     {profile.reviewCount} review(s)
                   </p>
                 </>

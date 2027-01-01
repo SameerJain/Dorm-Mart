@@ -6,10 +6,32 @@ require_once __DIR__ . '/../database/db_connect.php';
 require_once __DIR__ . '/../confirm_purchases/helpers.php';
 require_once __DIR__ . '/../config/app_config.php';
 require_once __DIR__ . '/../database/protect_test_accounts.php';
+require_once __DIR__ . '/../security/rate_limit.php';
 
 const PAYMENT_WINDOW_SECONDS = 1800;
 const PAYMENT_MIN_AMOUNT_CENTS = 50;
 const PAYMENT_MAX_AMOUNT_CENTS = 999999;
+
+// Flood cap shared by the endpoints that start, complete, or refund a payment or
+// change a Stripe connection. Far above normal use; status polling is not counted.
+const PAYMENT_ACTION_MAX_PER_WINDOW = 30;
+const PAYMENT_ACTION_WINDOW_MINUTES = 10;
+const PAYMENT_ACTION_LOCKOUT_MINUTES = 2;
+
+function payment_enforce_rate_limit(int $userId): void
+{
+    $limit = consume_rate_limit(
+        scoped_rate_limit_key('payment_action', $userId),
+        PAYMENT_ACTION_MAX_PER_WINDOW,
+        PAYMENT_ACTION_WINDOW_MINUTES,
+        PAYMENT_ACTION_LOCKOUT_MINUTES
+    );
+    if (!$limit['blocked']) return;
+    json_response([
+        'success' => false,
+        'error' => rate_limit_retry_message('Too many payment requests.', (int)$limit['retry_after_seconds']),
+    ], 429);
+}
 
 function payment_amount_cents_from_value(mixed $value): ?int
 {
@@ -30,10 +52,15 @@ function payment_mode_for_protected(bool $isProtected): string
 
 function payment_is_mock_user(array $user): bool
 {
-    if ((int)$user['is_protected'] === 1) return true;
+    if (dm_payments_demo_mode() || (int)$user['is_protected'] === 1) return true;
     static $seedEmails = null;
     $seedEmails ??= array_fill_keys(seed_account_emails(), true);
     return isset($seedEmails[strtolower(trim((string)$user['email']))]);
+}
+
+function payment_user_mode(array $user): string
+{
+    return payment_mode_for_protected(payment_is_mock_user($user));
 }
 
 function payment_user(mysqli $conn, int $userId): ?array
@@ -44,12 +71,10 @@ function payment_user(mysqli $conn, int $userId): ?array
           WHERE user_id = ?
           LIMIT 1'
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare payment user lookup');
     $stmt->bind_param('i', $userId);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
-    if ($row) $row['is_protected'] = payment_is_mock_user($row) ? 1 : 0;
     return $row ?: null;
 }
 
@@ -57,10 +82,10 @@ function payment_account(mysqli $conn, int $userId, string $mode, bool $forUpdat
 {
     if (!dm_payments_enabled()) return null;
 
-    $sql = 'SELECT * FROM connected_payment_accounts WHERE user_id = ? AND payment_mode = ? LIMIT 1';
+    $sql = 'SELECT payment_account_id, stripe_account_id, details_submitted, charges_enabled, payouts_enabled, disconnected_at
+        FROM connected_payment_accounts WHERE user_id = ? AND payment_mode = ? LIMIT 1';
     if ($forUpdate) $sql .= ' FOR UPDATE';
     $stmt = $conn->prepare($sql);
-    if (!$stmt) throw new RuntimeException('Failed to prepare payment account lookup');
     $stmt->bind_param('is', $userId, $mode);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
@@ -113,7 +138,6 @@ function payment_upsert_account(mysqli $conn, int $userId, string $mode, array $
             disconnected_at = NULL,
             last_synced_at = NOW()'
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare payment account upsert');
     $stmt->bind_param('issiii', $userId, $mode, $stripeId, $detailsSubmitted, $chargesEnabled, $payoutsEnabled);
     $stmt->execute();
     $stmt->close();
@@ -124,7 +148,6 @@ function payment_upsert_account(mysqli $conn, int $userId, string $mode, array $
 function payment_modes_for_pair(mysqli $conn, int $sellerId, int $buyerId): ?string
 {
     $stmt = $conn->prepare('SELECT user_id, email, is_protected FROM user_accounts WHERE user_id IN (?, ?)');
-    if (!$stmt) throw new RuntimeException('Failed to prepare payment mode lookup');
     $stmt->bind_param('ii', $sellerId, $buyerId);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -171,51 +194,41 @@ function payment_schedule_eligibility(mysqli $conn, int $sellerId, int $buyerId)
 
 function payment_schedule(mysqli $conn, int $requestId, bool $forUpdate = false): ?array
 {
-    if (dm_payments_enabled()) {
-        $sql = '
-        SELECT spr.*, inv.title AS item_title, inv.listing_price, inv.sold,
-               seller.is_protected AS seller_is_protected,
-               buyer.is_protected AS buyer_is_protected,
-               seller.email AS seller_email, buyer.email AS buyer_email,
-               cpa.payment_account_id,
-               cpa.stripe_account_id,
-               cpa.charges_enabled,
-               cpa.payouts_enabled,
-               cpa.disconnected_at
-          FROM scheduled_purchase_requests spr
-          INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
-          INNER JOIN user_accounts seller ON seller.user_id = spr.seller_user_id
-          INNER JOIN user_accounts buyer ON buyer.user_id = spr.buyer_user_id
-          LEFT JOIN connected_payment_accounts cpa
-            ON cpa.user_id = spr.seller_user_id
-           AND cpa.payment_mode = spr.payment_mode
-         WHERE spr.request_id = ?
-         LIMIT 1';
-    } else {
-        $sql = '
-        SELECT spr.*, inv.title AS item_title, inv.listing_price, inv.sold,
-               seller.is_protected AS seller_is_protected,
-               buyer.is_protected AS buyer_is_protected,
-               seller.email AS seller_email, buyer.email AS buyer_email
-          FROM scheduled_purchase_requests spr
-          INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
-          INNER JOIN user_accounts seller ON seller.user_id = spr.seller_user_id
-          INNER JOIN user_accounts buyer ON buyer.user_id = spr.buyer_user_id
-         WHERE spr.request_id = ?
-         LIMIT 1';
-    }
+    $enabled = dm_payments_enabled();
+    $accountFields = $enabled ? ', cpa.payment_account_id, cpa.stripe_account_id' : '';
+    $accountJoin = $enabled ? 'LEFT JOIN connected_payment_accounts cpa
+        ON cpa.user_id = spr.seller_user_id AND cpa.payment_mode = spr.payment_mode' : '';
+    $sql = "SELECT spr.request_id, spr.inventory_product_id, spr.seller_user_id, spr.buyer_user_id,
+                   spr.status, spr.conversation_id, spr.meeting_at, spr.payment_mode, spr.payment_option,
+                   spr.payment_fallback_at, spr.payment_fallback_reason, spr.payment_amount_cents,
+                   inv.title AS item_title, inv.sold, seller.is_protected AS seller_is_protected,
+                   buyer.is_protected AS buyer_is_protected, seller.email AS seller_email, buyer.email AS buyer_email
+                   $accountFields
+              FROM scheduled_purchase_requests spr
+              INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
+              INNER JOIN user_accounts seller ON seller.user_id = spr.seller_user_id
+              INNER JOIN user_accounts buyer ON buyer.user_id = spr.buyer_user_id
+              $accountJoin
+             WHERE spr.request_id = ? LIMIT 1";
     if ($forUpdate) $sql .= ' FOR UPDATE';
     $stmt = $conn->prepare($sql);
-    if (!$stmt) throw new RuntimeException('Failed to prepare payment schedule lookup');
     $stmt->bind_param('i', $requestId);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
-    if ($row) {
-        $row['seller_is_protected'] = payment_is_mock_user(['is_protected' => $row['seller_is_protected'], 'email' => $row['seller_email']]) ? 1 : 0;
-        $row['buyer_is_protected'] = payment_is_mock_user(['is_protected' => $row['buyer_is_protected'], 'email' => $row['buyer_email']]) ? 1 : 0;
-    }
     return $row ?: null;
+}
+
+/** True when either party of a payment_schedule() row pays with mock transactions. */
+function payment_schedule_uses_mock(array $schedule): bool
+{
+    foreach (['seller', 'buyer'] as $party) {
+        if (payment_is_mock_user([
+            'is_protected' => $schedule[$party . '_is_protected'] ?? 0,
+            'email' => $schedule[$party . '_email'] ?? '',
+        ])) return true;
+    }
+    return false;
 }
 
 function payment_window(array $schedule): array
@@ -240,9 +253,8 @@ function payment_window_state(array $schedule, ?DateTimeImmutable $now = null): 
 
 function payment_mock_schedule_error(array $schedule): ?string
 {
-    if (($schedule['payment_mode'] ?? '') !== 'mock'
-        || (!(int)($schedule['seller_is_protected'] ?? 0) && !(int)($schedule['buyer_is_protected'] ?? 0))) {
-        return 'This purchase is not a mock transaction';
+    if (($schedule['payment_mode'] ?? '') !== 'mock' || !payment_schedule_uses_mock($schedule)) {
+        return 'This purchase is not a demo transaction';
     }
     if (($schedule['status'] ?? '') !== 'accepted') return 'Scheduled purchase is not accepted';
     if (($schedule['payment_option'] ?? '') !== 'stripe' || !empty($schedule['payment_fallback_at'])) {
@@ -255,7 +267,7 @@ function payment_mock_schedule_error(array $schedule): ?string
     return null;
 }
 
-function payment_datetime_atom(DateTimeInterface $value): string
+function payment_datetime_atom(DateTime|DateTimeImmutable $value): string
 {
     return $value->setTimezone(new DateTimeZone('UTC'))->format(DateTime::ATOM);
 }
@@ -263,6 +275,20 @@ function payment_datetime_atom(DateTimeInterface $value): string
 function payment_amount_string(int $amountCents): string
 {
     return number_format($amountCents / 100, 2, '.', '');
+}
+
+function payment_fallback_schedules(mysqli $conn, int $sellerId, string $mode): mysqli_result
+{
+    $stmt = $conn->prepare(
+        "SELECT request_id, inventory_product_id, conversation_id, buyer_user_id, seller_user_id,
+                payment_amount_cents, payment_option, status, payment_fallback_at
+           FROM scheduled_purchase_requests
+          WHERE seller_user_id = ? AND payment_mode = ? AND payment_option = 'stripe'
+            AND status = 'accepted' AND payment_fallback_at IS NULL FOR UPDATE"
+    );
+    $stmt->bind_param('is', $sellerId, $mode);
+    $stmt->execute();
+    return $stmt->get_result();
 }
 
 function payment_insert_fallback_message(mysqli $conn, array $schedule, string $reason): void
@@ -316,7 +342,6 @@ function payment_apply_fallback(mysqli $conn, array $schedule, string $reason): 
                    AND ep.status IN ('succeeded','refund_pending','refund_failed','refunded','disputed')
             )"
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare payment fallback');
     $stmt->bind_param('si', $reason, $requestId);
     $stmt->execute();
     $changed = $stmt->affected_rows > 0;
@@ -351,7 +376,6 @@ function payment_webhook_event_once(
             (payment_mode, stripe_event_id, event_type, stripe_object_id)
          VALUES (?, ?, ?, ?)'
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare Stripe event insert');
     $stmt->bind_param('ssss', $mode, $eventId, $eventType, $objectId);
     $stmt->execute();
     $inserted = $stmt->affected_rows > 0;
@@ -361,10 +385,11 @@ function payment_webhook_event_once(
 
 function payment_row_by_intent(mysqli $conn, string $mode, string $intentId, bool $forUpdate = false): ?array
 {
-    $sql = 'SELECT * FROM electronic_payments WHERE payment_mode = ? AND stripe_payment_intent_id = ? LIMIT 1';
+    $sql = 'SELECT electronic_payment_id, scheduled_request_id, payment_mode, status, amount_cents,
+                   stripe_payment_intent_id, stripe_connected_account_id
+        FROM electronic_payments WHERE payment_mode = ? AND stripe_payment_intent_id = ? LIMIT 1';
     if ($forUpdate) $sql .= ' FOR UPDATE';
     $stmt = $conn->prepare($sql);
-    if (!$stmt) throw new RuntimeException('Failed to prepare electronic payment lookup');
     $stmt->bind_param('ss', $mode, $intentId);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
@@ -431,7 +456,8 @@ function payment_finalize_refund_transaction(
     string $stripeRefundId
 ): bool {
     $stmt = $conn->prepare(
-        'SELECT ep.*, spr.inventory_product_id, spr.conversation_id,
+        'SELECT ep.status, ep.refund_relist, ep.refund_reason, ep.payment_mode, ep.scheduled_request_id,
+                ep.amount_cents, spr.inventory_product_id, spr.conversation_id,
                 spr.seller_user_id AS schedule_seller_id,
                 spr.buyer_user_id AS schedule_buyer_id
            FROM electronic_payments ep
@@ -440,7 +466,6 @@ function payment_finalize_refund_transaction(
           LIMIT 1
           FOR UPDATE'
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare refunded payment lookup');
     $stmt->bind_param('i', $electronicPaymentId);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
@@ -453,21 +478,23 @@ function payment_finalize_refund_transaction(
             SET status = 'refunded', stripe_refund_id = ?, refunded_at = NOW(), last_error_code = NULL
           WHERE electronic_payment_id = ?"
     );
-    if (!$update) throw new RuntimeException('Failed to prepare refunded payment update');
     $update->bind_param('si', $stripeRefundId, $electronicPaymentId);
     $update->execute();
     $update->close();
 
     $productId = (int)$row['inventory_product_id'];
-    if ((int)($row['refund_relist'] ?? 0) === 1 && $productId > 0) {
+    $scheduleBuyerId = (int)($row['schedule_buyer_id'] ?? 0);
+    if ((int)($row['refund_relist'] ?? 0) === 1 && $productId > 0 && $scheduleBuyerId > 0) {
         $active = 'Active';
+        // Only relist when the item is still marked sold to this payment's buyer.
+        // Without the sold_to guard a refund for an older payment could reactivate
+        // an item that was already resold to someone else.
         $relist = $conn->prepare(
             'UPDATE INVENTORY
                 SET item_status = ?, sold = 0, final_price = NULL, date_sold = NULL, sold_to = NULL
-              WHERE product_id = ?'
+              WHERE product_id = ? AND sold_to = ?'
         );
-        if (!$relist) throw new RuntimeException('Failed to prepare refunded item relist');
-        $relist->bind_param('si', $active, $productId);
+        $relist->bind_param('sii', $active, $productId, $scheduleBuyerId);
         $relist->execute();
         $relist->close();
     }
@@ -487,7 +514,7 @@ function payment_finalize_refund_transaction(
             $isLateRefund ? $buyerId : $sellerId,
             $isLateRefund ? $sellerId : $buyerId,
             ($row['payment_mode'] ?? '') === 'mock'
-                ? 'Mock refund completed. No real money was moved.'
+                ? 'Demo refund completed. No real money was moved.'
                 : ($isLateRefund
                 ? 'The electronic payment finished after the deadline and was refunded.'
                 : 'The seller issued a full electronic payment refund.'),

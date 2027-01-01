@@ -41,8 +41,8 @@ function stream_media(string $path): void
         media_fail(404, 'Media not found');
     }
 
-    // Uploaded files get a random name and are never rewritten in place, so a
-    // browser can keep them for a long time instead of re-downloading videos.
+    // Uploaded files get a random name and keep the same picture, so a browser
+    // can keep them for a long time instead of re-downloading videos.
     header('Cache-Control: public, max-age=2592000, immutable');
     header('X-Content-Type-Options: nosniff');
     stream_file_with_ranges($path, (string)$mime);
@@ -50,6 +50,8 @@ function stream_media(string $path): void
 
 function media_path_in_root(string $root, string $filename): ?string
 {
+    // realpath() throws on a null byte, which would surface as a 500.
+    if (str_contains($filename, "\x00")) return null;
     $path = realpath($root . DIRECTORY_SEPARATOR . basename($filename));
     $prefix = rtrim($root, '/\\') . DIRECTORY_SEPARATOR;
     return $path !== false && str_starts_with($path, $prefix) && is_file($path) ? $path : null;

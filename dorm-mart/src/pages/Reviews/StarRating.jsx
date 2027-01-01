@@ -41,13 +41,21 @@ function StarRating({
   const displayRating = hoveredRating !== null ? hoveredRating : rating;
 
   return (
-    <div className="flex items-center gap-1">
+    <div
+      className="flex items-center gap-1"
+      {...(readOnly
+        ? { role: "img", "aria-label": `Rated ${rating} out of 5 stars` }
+        : {})}
+    >
       {[1, 2, 3, 4, 5].map((starIndex) => {
         const fullStarValue = starIndex;
         const halfStarValue = starIndex - 0.5;
         const isFull = displayRating >= fullStarValue;
         const isHalf =
           displayRating >= halfStarValue && displayRating < fullStarValue;
+        const fillFraction = readOnly
+          ? Math.max(0, Math.min(1, displayRating - starIndex + 1))
+          : isFull ? 1 : isHalf ? 0.5 : 0;
 
         return (
           <div
@@ -60,11 +68,11 @@ function StarRating({
               <Star filled={false} size={size} />
             </div>
 
-            {(isFull || isHalf) && (
+            {fillFraction > 0 && (
               <div
                 className="absolute inset-0 overflow-hidden"
                 style={{
-                  clipPath: isFull ? "none" : "inset(0 50% 0 0)",
+                  clipPath: fillFraction >= 1 ? "none" : `inset(0 ${(1 - fillFraction) * 100}% 0 0)`,
                 }}
               >
                 <Star filled={true} size={size} />
@@ -76,7 +84,7 @@ function StarRating({
                 type="button"
                 onClick={() => handleStarClick(halfStarValue)}
                 onMouseEnter={() => handleStarHover(halfStarValue)}
-                className="absolute left-0 top-0 w-1/2 h-full z-10 cursor-pointer opacity-0"
+                className="absolute left-0 top-0 w-1/2 h-full z-10 cursor-pointer opacity-0 focus:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500"
                 aria-label={`Rate ${halfStarValue} stars`}
               />
             )}
@@ -86,7 +94,7 @@ function StarRating({
                 type="button"
                 onClick={() => handleStarClick(fullStarValue)}
                 onMouseEnter={() => handleStarHover(fullStarValue)}
-                className="absolute right-0 top-0 w-1/2 h-full z-10 cursor-pointer opacity-0"
+                className="absolute right-0 top-0 w-1/2 h-full z-10 cursor-pointer opacity-0 focus:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500"
                 aria-label={`Rate ${fullStarValue} stars`}
               />
             )}

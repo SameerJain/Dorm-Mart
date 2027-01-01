@@ -20,23 +20,13 @@ try {
 
     require_csrf_token($payload['csrf_token'] ?? null);
 
-    $dateRange = $payload['dateRange'] ?? (isset($payload['year']) ? 'Last Year' : 'All Time');
+    $dateRange = $payload['dateRange'] ?? 'All Time';
     $sort = $payload['sort'] ?? 'Newest First';
     $allowedDateRanges = ['Last 30 Days', 'Last 3 Months', 'Last Year', 'All Time'];
     $allowedSorts = ['Newest First', 'Oldest First', 'Price: Low to High', 'Price: High to Low'];
     if (!is_string($dateRange) || !in_array($dateRange, $allowedDateRanges, true)
         || !is_string($sort) || !in_array($sort, $allowedSorts, true)) {
         json_response(['success' => false, 'error' => 'Invalid purchase history filters'], 400);
-    }
-    
-    // Handle legacy year parameter for backward compatibility
-    if (isset($payload['year']) && !isset($payload['dateRange'])) {
-        $year = strict_integer_value($payload['year']);
-        $currentYear = (int)date('Y');
-        if ($year === null || $year < 2016 || $year > $currentYear + 1) {
-            json_response(['success' => false, 'error' => 'Invalid purchase history year'], 400);
-        }
-        $dateRange = 'Last Year'; // Approximate legacy conversion
     }
 
     $tz = new DateTimeZone('UTC');
@@ -54,81 +44,33 @@ try {
         case 'Last Year':
             $rangeStart = $now->modify('-1 year');
             break;
-        case 'All Time':
-        default:
-            $rangeStart = null; // No start limit
-            break;
     }
 
     $conn = db();
-    $conn->set_charset('utf8mb4');
 
-    $historyItems = [];
-    $legacyItems = [];
-    
-    if ($rangeStart !== null) {
-        $historyItems = load_purchase_history_items($conn, $userId, $rangeStart, $rangeEnd);
-        $legacyItems = load_legacy_purchased_items(
-            $conn,
-            $userId,
-            $rangeStart->format('Y-m-d H:i:s'),
-            $rangeEnd->format('Y-m-d H:i:s')
-        );
-    } else {
-        $historyItems = load_purchase_history_items($conn, $userId, null, $rangeEnd);
-        $legacyItems = load_legacy_purchased_items(
-            $conn,
-            $userId,
-            '1970-01-01 00:00:00', // Very old date to get all items
-            $rangeEnd->format('Y-m-d H:i:s')
-        );
-    }
+    $historyItems = load_purchase_history_items($conn, $userId, $rangeStart, $rangeEnd);
+    $legacyItems = load_legacy_purchased_items(
+        $conn,
+        $userId,
+        $rangeStart !== null ? $rangeStart->format('Y-m-d H:i:s') : '1970-01-01 00:00:00',
+        $rangeEnd->format('Y-m-d H:i:s')
+    );
 
+    // Some sales are in both tables. Old rows can reuse a listing's id for a
+    // different item, so the title has to match too.
+    $listed = [];
+    foreach ($historyItems as $item) $listed[$item['item_id'] . '|' . $item['title']] = true;
+    $legacyItems = array_filter($legacyItems, static fn(array $item): bool => !isset($listed[$item['item_id'] . '|' . $item['title']]));
     $rows = array_merge($historyItems, $legacyItems);
 
-    switch ($sort) {
-        case 'Oldest First':
-            usort($rows, static function (array $a, array $b): int {
-                $left = $a['transacted_at'] ?? '';
-                $right = $b['transacted_at'] ?? '';
-                if ($left === $right) {
-                    return 0;
-                }
-                return strcmp($left, $right);
-            });
-            break;
-        case 'Price: Low to High':
-            usort($rows, static function (array $a, array $b): int {
-                $priceA = isset($a['price']) ? (float)$a['price'] : 0;
-                $priceB = isset($b['price']) ? (float)$b['price'] : 0;
-                if ($priceA === $priceB) {
-                    return 0;
-                }
-                return $priceA <=> $priceB;
-            });
-            break;
-        case 'Price: High to Low':
-            usort($rows, static function (array $a, array $b): int {
-                $priceA = isset($a['price']) ? (float)$a['price'] : 0;
-                $priceB = isset($b['price']) ? (float)$b['price'] : 0;
-                if ($priceA === $priceB) {
-                    return 0;
-                }
-                return $priceB <=> $priceA;
-            });
-            break;
-        case 'Newest First':
-        default:
-            usort($rows, static function (array $a, array $b): int {
-                $left = $a['transacted_at'] ?? '';
-                $right = $b['transacted_at'] ?? '';
-                if ($left === $right) {
-                    return 0;
-                }
-                return strcmp($right, $left);
-            });
-            break;
-    }
+    $byDate = static fn(array $a, array $b): int => strcmp($a['transacted_at'], $b['transacted_at']);
+    $byPrice = static fn(array $a, array $b): int => (float)($a['price'] ?? 0) <=> (float)($b['price'] ?? 0);
+    usort($rows, match ($sort) {
+        'Oldest First' => $byDate,
+        'Price: Low to High' => $byPrice,
+        'Price: High to Low' => static fn(array $a, array $b): int => $byPrice($b, $a),
+        default => static fn(array $a, array $b): int => $byDate($b, $a),
+    });
 
     ob_end_clean(); // Clear output buffer before sending response
     json_response(['success' => true, 'data' => $rows]);
@@ -144,9 +86,6 @@ try {
 function load_purchase_history_items(mysqli $conn, int $userId, ?DateTimeImmutable $start, DateTimeImmutable $end): array
 {
     $stmt = $conn->prepare('SELECT items FROM purchase_history WHERE user_id = ? LIMIT 1');
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare purchase history lookup');
-    }
     $stmt->bind_param('i', $userId);
     $stmt->execute();
     $res = $stmt->get_result();
@@ -214,7 +153,6 @@ function load_purchase_history_items(mysqli $conn, int $userId, ?DateTimeImmutab
         $ids = array_values($paymentIds);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $paymentStmt = $conn->prepare("SELECT electronic_payment_id, status, payment_mode, refunded_at, dispute_status FROM electronic_payments WHERE electronic_payment_id IN ($placeholders)");
-        if (!$paymentStmt) throw new RuntimeException('Failed to prepare purchase payment status lookup');
         $types = str_repeat('i', count($ids));
         $bind = [$types];
         foreach ($ids as $index => $id) { $ids[$index] = (int)$id; $bind[] = &$ids[$index]; }
@@ -232,7 +170,6 @@ function load_purchase_history_items(mysqli $conn, int $userId, ?DateTimeImmutab
 
         $title = $meta['title'] ?? ('Item #' . $productId);
         $sellerName = $meta['seller_name'] ?? 'Unknown seller';
-        $imageUrl = $meta['image_url'] ?? '';
         $payment = !empty($entry['electronic_payment_id']) ? ($paymentStatuses[(int)$entry['electronic_payment_id']] ?? null) : null;
         $rows[] = [
             'item_id' => $productId,
@@ -272,9 +209,6 @@ function load_inventory_metadata(mysqli $conn, array $productIds): array
     );
 
     $stmt = $conn->prepare($sql);
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare inventory metadata lookup: ' . $conn->error);
-    }
 
     $types = str_repeat('i', count($productIds));
     $params = [$types];
@@ -284,10 +218,7 @@ function load_inventory_metadata(mysqli $conn, array $productIds): array
     }
     call_user_func_array([$stmt, 'bind_param'], $params);
 
-    if (!$stmt->execute()) {
-        $stmt->close();
-        throw new RuntimeException('Failed to execute inventory metadata query: ' . $conn->error);
-    }
+    $stmt->execute();
     
     $res = $stmt->get_result();
     if (!$res) {
@@ -335,9 +266,6 @@ function load_legacy_purchased_items(mysqli $conn, int $userId, string $start, s
             ORDER BY transacted_at DESC';
 
     $stmt = $conn->prepare($sql);
-    if (!$stmt) {
-        throw new RuntimeException('Failed to prepare legacy purchase lookup');
-    }
 
     $stmt->bind_param('iss', $userId, $start, $end);
     $stmt->execute();

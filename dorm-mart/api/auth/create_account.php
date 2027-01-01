@@ -179,9 +179,9 @@ try {
     $hashPass     = hash_password($tempPassword);
 
     $sql = 'INSERT INTO user_accounts
-          (first_name, last_name, grad_month, grad_year, email, promotional, promo_frequency, hash_pass, hash_auth, join_date, seller, theme, received_intro_promo_email)
+          (first_name, last_name, grad_month, grad_year, email, promotional, promo_frequency, hash_pass, hash_auth, join_date, seller, theme, received_intro_promo_email, temp_password_expires_at)
         VALUES
-          (?, ?, ?, ?, ?, ?, ?, ?, NULL, CURRENT_DATE, 0, 0, ?)';
+          (?, ?, ?, ?, ?, ?, ?, ?, NULL, CURRENT_DATE, 0, 0, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))';
 
     $ins = $conn->prepare($sql);
     $promotional = $promos ? 1 : 0;

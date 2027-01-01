@@ -8,6 +8,8 @@ import {
 } from "react";
 import { useLocation } from "react-router-dom";
 import logger from "../utils/logger";
+import { dateTimestamp } from "../utils/formatters";
+import { parseChatMetadata } from "../pages/Chat/utils/chatPageUtils";
 import {
   createImageMessageApi,
   createMessageApi,
@@ -32,7 +34,7 @@ const NEW_MSG_POLL_MS = 1500;
 const UNREAD_MSG_POLL_MS = 3000;
 const UNREAD_NOTIFICATION_POLL_MS = 5000;
 
-export function startVisiblePolling(tick, intervalMs) {
+function startVisiblePolling(tick, intervalMs) {
   let running = false;
   const run = async () => {
     if (running || document.visibilityState !== "visible") return;
@@ -225,21 +227,28 @@ export function ChatProvider({ children }) {
     setUnreadNotificationTotal(0);
   }
 
-  const loadConversations = useCallback(async (signal, userIdOverride) => {
+  const loadConversations = useCallback(async (signal) => {
     try {
+      let currentUserId = myIdRef.current;
+      if (!currentUserId) {
+        const me = await fetchMe(signal);
+        if (signal?.aborted) return;
+        currentUserId = me.user_id;
+        setMyId(currentUserId);
+      }
       const res = await fetchConversations(signal);
+      if (signal?.aborted) return;
       if (!res.success) {
         throw new Error("Failed to load conversations");
       }
-      const currentUserId = userIdOverride ?? myIdRef.current;
-      if (!currentUserId) return;
       const view = (res.conversations || [])
         .map((c) => projectConversationRow(c, currentUserId))
         .filter(Boolean);
 
       setConversations(view);
-    } catch (err) {
-      setConvError(true);
+      setConvError(false);
+    } catch {
+      if (!signal?.aborted) setConvError(true);
     }
   }, []);
 
@@ -281,41 +290,18 @@ export function ChatProvider({ children }) {
         }
 
         const normalized = raw.map((m) => {
-          const metadata = (() => {
-            if (!m.metadata) return null;
-            if (typeof m.metadata === "object") return m.metadata;
-            try {
-              return JSON.parse(m.metadata);
-            } catch {
-              return null;
-            }
-          })();
-          const senderIdNum = Number(m.sender_id);
-          if (!Number.isInteger(senderIdNum) || senderIdNum <= 0) {
-            return {
-              message_id: m.message_id,
-              sender: "them",
-              content: m.content,
-              image_url: m.image_url,
-              ts: Date.parse(m.created_at),
-              editedAt: m.edited_at ? Date.parse(m.edited_at) : null,
-              deletedAt: m.deleted_at ? Date.parse(m.deleted_at) : null,
-              activityTs: Date.parse(m.deleted_at || m.edited_at || m.created_at),
-              metadata,
-            };
-          }
           return {
             message_id: m.message_id,
-            sender: senderIdNum === myIdNum ? "me" : "them",
+            sender: Number(m.sender_id) === myIdNum ? "me" : "them",
             content: m.content,
             // Uncensored text of the viewer's own messages, used to edit them.
             rawContent: typeof m.raw_content === "string" ? m.raw_content : undefined,
             image_url: m.image_url,
-            ts: Date.parse(m.created_at),
-            editedAt: m.edited_at ? Date.parse(m.edited_at) : null,
-            deletedAt: m.deleted_at ? Date.parse(m.deleted_at) : null,
-            activityTs: Date.parse(m.deleted_at || m.edited_at || m.created_at),
-            metadata,
+            ts: dateTimestamp(m.created_at, 0),
+            editedAt: dateTimestamp(m.edited_at),
+            deletedAt: dateTimestamp(m.deleted_at),
+            activityTs: dateTimestamp(m.deleted_at || m.edited_at || m.created_at, 0),
+            metadata: parseChatMetadata(m.metadata),
           };
         });
 
@@ -347,17 +333,7 @@ export function ChatProvider({ children }) {
   useEffect(() => {
     const controller = new AbortController();
 
-    (async () => {
-      try {
-        setConvError(false);
-        const me = await fetchMe(controller.signal);
-        setMyId(me.user_id);
-        await loadConversations(controller.signal, me.user_id);
-      } catch (err) {
-        setConvError(true);
-      }
-    })();
-
+    loadConversations(controller.signal);
     return () => controller.abort();
   }, [loadConversations]);
 
@@ -469,8 +445,8 @@ export function ChatProvider({ children }) {
         sender: "me",
         content: saved.content,
         rawContent: content,
-        ts: Date.parse(saved.created_at),
-        activityTs: Date.parse(saved.created_at),
+        ts: dateTimestamp(saved.created_at, 0),
+        activityTs: dateTimestamp(saved.created_at, 0),
       };
 
       setMessagesByConv((prev) => ({
@@ -487,7 +463,7 @@ export function ChatProvider({ children }) {
 
   async function editMessage(messageId, content) {
     const saved = await editLastMessageApi(messageId, content);
-    const editedAt = Date.parse(saved.edited_at);
+    const editedAt = dateTimestamp(saved.edited_at);
     setMessagesByConv((prev) => ({
       ...prev,
       [activeConvId]: (prev[activeConvId] || []).map((message) =>
@@ -511,7 +487,7 @@ export function ChatProvider({ children }) {
 
   async function deleteMessage(messageId) {
     const saved = await deleteMessageApi(messageId);
-    const deletedAt = Date.parse(saved.deleted_at) || Date.now();
+    const deletedAt = dateTimestamp(saved.deleted_at, Date.now());
     // Mirror what fetch_conversation.php returns for a deleted row.
     setMessagesByConv((prev) => ({
       ...prev,
@@ -562,8 +538,8 @@ export function ChatProvider({ children }) {
         message_id: saved.message_id,
         sender: "me",
         content: saved.content ?? "",
-        ts: Date.parse(saved.created_at),
-        activityTs: Date.parse(saved.created_at),
+        ts: dateTimestamp(saved.created_at, 0),
+        activityTs: dateTimestamp(saved.created_at, 0),
         image_url: saved.image_url,
       };
 
@@ -797,7 +773,7 @@ export function ChatProvider({ children }) {
     removeNotificationLocal,
     clearNotificationsLocal,
     removeConversationLocal,
-    _config: { POLL_MS: NEW_MSG_POLL_MS, UNREAD_MSG_POLL_MS },
+    refreshConversations: () => loadConversations(),
   };
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

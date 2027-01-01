@@ -16,7 +16,6 @@ try {
     $userId = require_login();
     
     $conn = db();
-    $conn->set_charset('utf8mb4');
 
     $input = json_request_body();
 
@@ -32,15 +31,12 @@ try {
 
     // Every check below runs under locks so it still holds when the UPDATE lands:
     // the seller row (taken first, same order as product_listing.php) serializes
-    // the active-listing cap, and the listing row serializes against a buyer
+    // the listing cap, and the listing row serializes against a buyer
     // accepting a schedule for it at the same moment.
     $conn->begin_transaction();
-    $activeCount = listing_cap_locked_active_count($conn, $userId, $id);
+    $statusCount = listing_cap_locked_count($conn, $userId, $status, $id);
 
     $checkStmt = $conn->prepare('SELECT sold, item_status, title, photos FROM INVENTORY WHERE product_id = ? AND seller_id = ? LIMIT 1 FOR UPDATE');
-    if (!$checkStmt) {
-        throw new RuntimeException('Failed to prepare sold-state check');
-    }
     $checkStmt->bind_param('ii', $id, $userId);
     $checkStmt->execute();
     $existing = $checkStmt->get_result()->fetch_assoc();
@@ -52,6 +48,10 @@ try {
     $statusStr = isset($existing['item_status']) ? (string)$existing['item_status'] : '';
     if ($soldFlag === 1 || $statusStr === 'Sold') {
         json_response(['success' => false, 'error' => 'Sold listings cannot be edited.'], 403);
+    }
+    // A draft may still lack a price, photo or description; only product_listing.php checks those.
+    if ($statusStr === 'Draft' && $status !== 'Draft') {
+        json_response(['success' => false, 'error' => 'Publish this draft from the edit page.'], 409);
     }
     // While a buyer holds an accepted schedule, the schedule owns the listing's
     // state: Confirm Purchase or payment marks it sold, cancelling relists it.
@@ -65,15 +65,15 @@ try {
         ], 409);
     }
 
-    if ($status === 'Active' && $activeCount >= MAX_ACTIVE_LISTINGS_PER_SELLER) {
-        json_response(['success' => false, 'error' => listing_cap_error('activating this one')], 403);
+    if (in_array($status, ['Active', 'Draft'], true) && $statusStr !== $status && $statusCount >= MAX_LISTINGS_PER_STATUS) {
+        $action = $status === 'Draft' ? 'saving this listing as a draft' : 'activating this one';
+        json_response(['success' => false, 'error' => listing_cap_error($action, $status)], 403);
     }
 
     $stmt = $conn->prepare(
         'UPDATE INVENTORY SET item_status = ? WHERE product_id = ? AND seller_id = ?'
         . ' AND (sold IS NULL OR sold = 0) AND (item_status IS NULL OR item_status <> \'Sold\')'
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare update');
     $stmt->bind_param('sii', $status, $id, $userId);  // 's'=string, 'i'=integer, all safely bound
     $stmt->execute();
 
@@ -96,20 +96,19 @@ try {
         notification_supersede_unread($conn, $id, ['item_pending', 'item_back_on_sale', 'item_sold']);
         notification_for_wishlist($conn, $id, [
             'type' => $type, 'title' => (string)$existing['title'], 'message' => $message,
-            'image_url' => notification_first_image($existing['photos'] ?? null), 'severity' => $severity,
+            'image_url' => inventory_first_photo($existing['photos'] ?? null), 'severity' => $severity,
             'destination' => $status === 'Active' ? '/app/viewProduct/' . $id : null,
             'idempotency_key' => $type . '-' . $id . '-' . bin2hex(random_bytes(6)),
         ]);
     }
     if ($status === 'Sold') {
         $wishlistDelete = $conn->prepare('DELETE FROM wishlist WHERE product_id = ?');
-        if (!$wishlistDelete) throw new RuntimeException('Failed to remove sold item from wishlists');
         $wishlistDelete->bind_param('i', $id);
         $wishlistDelete->execute();
         $wishlistDelete->close();
-        $resetCount = $conn->prepare('UPDATE INVENTORY SET sold = 1, wishlisted = 0, date_sold = CURDATE() WHERE product_id = ?');
-        if (!$resetCount) throw new RuntimeException('Failed to finalize sold listing');
-        $resetCount->bind_param('i', $id);
+        $resetCount = $conn->prepare('UPDATE INVENTORY SET sold = 1, wishlisted = 0, date_sold = ? WHERE product_id = ?');
+        $today = campus_date();
+        $resetCount->bind_param('si', $today, $id);
         $resetCount->execute();
         $resetCount->close();
     }

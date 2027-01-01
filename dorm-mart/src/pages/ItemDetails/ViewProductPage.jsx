@@ -18,7 +18,7 @@ export default function ViewProduct() {
   const productId = useItemProductId();
   const returnTo = location.state?.returnTo;
   const myId = useCurrentUserId();
-  const { loading, error, normalized } = useProductDetail(productId);
+  const { loading, error, normalized, retry } = useProductDetail(productId);
 
   useLayoutEffect(() => {
     if (!productId) return;
@@ -91,15 +91,24 @@ export default function ViewProduct() {
 
       <div className="w-full px-2 md:px-4 py-4">
         {loading ? (
-          <p className="text-center text-sm text-gray-400 dark:text-gray-500">
+          <p className="text-center text-sm text-gray-500 dark:text-gray-400">
             Loading product...
           </p>
         ) : error ? (
-          <p className="text-center text-sm text-red-500 dark:text-red-400">
-            Couldn't load product.
-          </p>
+          <div className="text-center">
+            <p className="text-sm text-red-500 dark:text-red-400">
+              Couldn't load product.
+            </p>
+            <button
+              type="button"
+              onClick={retry}
+              className="mt-3 rounded-lg border border-gray-300 px-4 py-2 coarse:min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+            >
+              Try again
+            </button>
+          </div>
         ) : !normalized ? (
-          <p className="text-center text-sm text-gray-400 dark:text-gray-500">
+          <p className="text-center text-sm text-gray-500 dark:text-gray-400">
             No product found.
           </p>
         ) : (

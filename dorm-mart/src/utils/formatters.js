@@ -60,9 +60,14 @@ export function parseDateValue(value) {
   if (typeof value === "string") {
     const trimmed = value.trim();
     if (!trimmed) return null;
-    const normalized = trimmed.includes("T")
-      ? trimmed
-      : trimmed.replace(" ", "T");
+    let normalized = trimmed;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      // A day with no time, like a listing date, is that day in any time zone.
+      normalized = `${trimmed}T00:00:00`;
+    } else if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(trimmed)) {
+      // MySQL timestamps come without a zone, and the database runs in UTC.
+      normalized = `${trimmed.replace(" ", "T")}Z`;
+    }
     let attempt = new Date(normalized);
     if (Number.isNaN(attempt.getTime())) {
       attempt = new Date(`${trimmed}Z`);
@@ -75,18 +80,6 @@ export function parseDateValue(value) {
 export function dateTimestamp(value, fallback = null) {
   const date = parseDateValue(value);
   return date ? date.getTime() : fallback;
-}
-
-export function compareDateAsc(a, b, fallback = Infinity) {
-  const left = dateTimestamp(a, fallback);
-  const right = dateTimestamp(b, fallback);
-  return left === right ? 0 : left - right;
-}
-
-export function compareDateDesc(a, b, fallback = 0) {
-  const left = dateTimestamp(a, fallback);
-  const right = dateTimestamp(b, fallback);
-  return left === right ? 0 : right - left;
 }
 
 export function formatDate(value) {

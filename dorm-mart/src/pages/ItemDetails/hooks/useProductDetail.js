@@ -8,6 +8,8 @@ export default function useProductDetail(productId) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const retry = () => setReloadKey((k) => k + 1);
 
   useEffect(() => {
     if (!productId) return;
@@ -33,7 +35,7 @@ export default function useProductDetail(productId) {
     })();
 
     return () => controller.abort();
-  }, [productId]);
+  }, [productId, reloadKey]);
 
   const normalized = useMemo(() => {
     return normalizeProductDetail(data, {
@@ -42,5 +44,5 @@ export default function useProductDetail(productId) {
     });
   }, [data]);
 
-  return { loading, error, normalized };
+  return { loading, error, normalized, retry };
 }

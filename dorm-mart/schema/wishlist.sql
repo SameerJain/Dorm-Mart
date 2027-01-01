@@ -8,6 +8,7 @@ CREATE TABLE wishlist (
   PRIMARY KEY (wishlist_id),
   UNIQUE KEY uq_user_product (user_id, product_id),
   INDEX idx_product_id (product_id),
+  INDEX idx_wishlist_user_created (user_id, created_at),
   CONSTRAINT fk_wishlist_user
     FOREIGN KEY (user_id) REFERENCES user_accounts(user_id) ON DELETE CASCADE,
   CONSTRAINT fk_wishlist_product

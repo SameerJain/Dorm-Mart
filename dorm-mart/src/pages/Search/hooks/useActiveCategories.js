@@ -3,7 +3,7 @@ import { apiGetJson } from "../../../utils/apiClient";
 import { API_BASE } from "../../../utils/apiConfig";
 
 export function useActiveCategories() {
-  const [categories, setCategories] = useState([]);
+  const [categories, setCategories] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -12,11 +12,11 @@ export function useActiveCategories() {
       signal: controller.signal,
     })
       .then((data) => {
-        if (!controller.signal.aborted && Array.isArray(data)) {
-          setCategories(data);
-        }
+        if (!controller.signal.aborted) setCategories(Array.isArray(data) ? data : []);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) setCategories([]);
+      });
 
     return () => controller.abort();
   }, []);

@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 
-function Icon({ to, src, alt, badge, onClick, liRef, children }) {
+function Icon({ to, src, alt, badge }) {
   const showBadge = Number(badge) > 0;
 
   return (
-    <li ref={liRef} className="relative">
-      <Link to={to} className="relative inline-block" onClick={onClick}>
+    <li className="relative">
+      <Link to={to} className="relative inline-block">
         <img
           src={src}
           alt={alt}
@@ -21,8 +21,6 @@ function Icon({ to, src, alt, badge, onClick, liRef, children }) {
           </span>
         )}
       </Link>
-
-      {children}
     </li>
   );
 }

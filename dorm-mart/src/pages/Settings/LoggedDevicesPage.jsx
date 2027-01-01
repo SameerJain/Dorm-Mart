@@ -134,7 +134,7 @@ export default function LoggedDevicesPage() {
           <button
             type="button"
             onClick={() => navigate("/app/setting/change-password")}
-            className="mt-3 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-700"
+            className="mt-3 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800 dark:bg-amber-700 dark:hover:bg-amber-800"
           >
             Change Password
           </button>

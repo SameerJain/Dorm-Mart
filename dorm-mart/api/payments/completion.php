@@ -11,7 +11,9 @@ function payment_complete_purchase_transaction(
     ?string $stripeChargeId = null
 ): array {
     $stmt = $conn->prepare(
-        'SELECT ep.*, spr.*, inv.title AS item_title
+        'SELECT ep.scheduled_request_id, ep.amount_cents, spr.payment_mode,
+                spr.inventory_product_id, spr.buyer_user_id, spr.seller_user_id, spr.meet_location,
+                spr.meeting_at, spr.description, spr.conversation_id, inv.title AS item_title
            FROM electronic_payments ep
            INNER JOIN scheduled_purchase_requests spr ON spr.request_id = ep.scheduled_request_id
            INNER JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
@@ -19,7 +21,6 @@ function payment_complete_purchase_transaction(
           LIMIT 1
           FOR UPDATE'
     );
-    if (!$stmt) throw new RuntimeException('Failed to prepare payment completion lookup');
     $stmt->bind_param('i', $electronicPaymentId);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
@@ -27,8 +28,7 @@ function payment_complete_purchase_transaction(
     if (!$row) throw new RuntimeException('Electronic payment not found');
 
     $inventoryId = (int)$row['inventory_product_id'];
-    $inventoryStmt = $conn->prepare('SELECT product_id, sold FROM INVENTORY WHERE product_id = ? LIMIT 1 FOR UPDATE');
-    if (!$inventoryStmt) throw new RuntimeException('Failed to lock inventory for payment completion');
+    $inventoryStmt = $conn->prepare('SELECT sold FROM INVENTORY WHERE product_id = ? LIMIT 1 FOR UPDATE');
     $inventoryStmt->bind_param('i', $inventoryId);
     $inventoryStmt->execute();
     $inventoryRow = $inventoryStmt->get_result()->fetch_assoc();
@@ -46,7 +46,6 @@ function payment_complete_purchase_transaction(
           LIMIT 1
           FOR UPDATE"
     );
-    if (!$existingStmt) throw new RuntimeException('Failed to prepare completed purchase lookup');
     $existingStmt->bind_param('i', $scheduleId);
     $existingStmt->execute();
     $existing = $existingStmt->get_result()->fetch_assoc();
@@ -89,7 +88,6 @@ function payment_complete_purchase_transaction(
              buyer_response_at, auto_processed_at, payload_snapshot)
          VALUES (?, ?, ?, ?, ?, 1, ?, 'payment_completed', ?, ?, NOW(), ?, ?, ?)"
     );
-    if (!$insert) throw new RuntimeException('Failed to prepare payment confirmation insert');
     $sellerId = (int)$row['seller_user_id'];
     $buyerId = (int)$row['buyer_user_id'];
     $conversationId = (int)$row['conversation_id'];
@@ -142,7 +140,7 @@ function payment_complete_purchase_transaction(
             $conversationId,
             $buyerId,
             $sellerId,
-            $source === 'mock' ? 'Mock transaction completed. No real money was moved.' : 'Electronic payment completed this purchase.',
+            $source === 'mock' ? 'Demo transaction completed. No real money was moved.' : 'Electronic payment completed this purchase.',
             [
                 'type' => 'payment_completed',
                 'confirm_purchase_status' => 'payment_completed',
@@ -169,7 +167,6 @@ function payment_complete_purchase_transaction(
           WHERE electronic_payment_id = ?
             AND status NOT IN ('refund_pending','refund_failed','refunded','canceled')"
     );
-    if (!$paymentUpdate) throw new RuntimeException('Failed to prepare completed payment update');
     $paymentUpdate->bind_param('ssi', $succeededDb, $stripeChargeId, $electronicPaymentId);
     $paymentUpdate->execute();
     $paymentUpdate->close();

@@ -63,6 +63,26 @@ test("links a completed purchase image and title to its receipt", () => {
   );
 });
 
+test.each([
+  [true, 1],
+  [false, 0],
+])("shows Cancel only while the server allows it (can_cancel: %s)", (canCancel, buttons) => {
+  renderSection(
+    {
+      request_id: 9,
+      inventory_product_id: 42,
+      perspective: "buyer",
+      status: "accepted",
+      can_cancel: canCancel,
+      item: {},
+    },
+    canCancel ? "upcoming" : "past",
+  );
+
+  expect(screen.queryAllByRole("button", { name: "Cancel" })).toHaveLength(buttons);
+  expect(screen.queryAllByText(/meeting time has passed/)).toHaveLength(1 - buttons);
+});
+
 test("keeps an incomplete purchase image and title non-clickable", () => {
   renderSection(
     {

@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SettingsLayout from "./SettingsLayout";
-import { MessageDialog } from "../../components/Dialog";
+import Dialog, { MessageDialog } from "../../components/Dialog";
 import PasswordRequirementRow from "../../components/forms/PasswordRequirementRow";
 import { API_BASE } from "../../utils/apiConfig";
 import { csrfFetch } from "../../utils/csrfFetch";
@@ -9,17 +9,16 @@ import {
   buildPasswordPolicy,
   MAX_PASSWORD_LEN,
 } from "../../utils/passwordPolicy";
-import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
 import { useSubmitLock } from "../../hooks/useSubmitLock";
 
 const MAX_LEN = MAX_PASSWORD_LEN;
 
-function Field({ id, label, type = "password", value, onChange, placeholder, maxLength }) {
+function Field({ id, label, type = "password", value, onChange, placeholder, maxLength, invalid }) {
   return (
     <div className="mb-6">
       <label
         htmlFor={id}
-        className="mb-2 block text-base font-medium text-slate-700"
+        className="mb-2 block text-base font-medium text-slate-700 dark:text-gray-200"
       >
         {label}
       </label>
@@ -30,6 +29,7 @@ function Field({ id, label, type = "password", value, onChange, placeholder, max
         placeholder={placeholder}
         onChange={onChange}
         maxLength={maxLength}
+        aria-invalid={invalid || undefined}
         className="h-11 w-full rounded-xl border border-slate-300 bg-slate-100 px-4 text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:bg-gray-800"
       />
     </div>
@@ -57,8 +57,6 @@ function ChangePasswordPage() {
   const timerRef = useRef(null);
   const runExclusive = useSubmitLock();
 
-  useBodyScrollLock(showNotice);
-
   const policy = useMemo(() => buildPasswordPolicy(nextPw), [nextPw]);
 
   // Key auto-repeat fires this for as long as Enter is held, so it has to go
@@ -72,7 +70,7 @@ function ChangePasswordPage() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const LOGIN_ROUTE = "/";
+  const LOGIN_ROUTE = "/login";
 
   useEffect(() => {
     if (!showNotice) return;
@@ -151,6 +149,7 @@ function ChangePasswordPage() {
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
             placeholder="Enter current password"
+            invalid={!!error && !current.trim()}
             maxLength={MAX_LEN}
           />
           <Field
@@ -159,6 +158,7 @@ function ChangePasswordPage() {
             value={nextPw}
             onChange={(e) => setNextPw(e.target.value)}
             placeholder="Enter new password"
+            invalid={!!error && !nextPw.trim()}
             maxLength={MAX_LEN}
           />
           <Field
@@ -167,6 +167,7 @@ function ChangePasswordPage() {
             value={confirmPw}
             onChange={(e) => setConfirmPw(e.target.value)}
             placeholder="Re-enter new password"
+            invalid={!!error && (!confirmPw.trim() || confirmPw !== nextPw)}
             maxLength={MAX_LEN}
           />
 
@@ -218,36 +219,16 @@ function ChangePasswordPage() {
       )}
 
       {showNotice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div
-            className="absolute inset-0 bg-black/50 dark:bg-black/60 backdrop-blur-sm"
-            aria-hidden
-          />
-          <div
-            className="relative z-10 mx-4 w-full max-w-lg rounded-xl border border-gray-200 bg-white shadow-2xl ring-1 ring-black/5 dark:border-gray-700 dark:bg-gray-800 dark:ring-white/10"
-            role="dialog"
-            aria-labelledby="password-changed-title"
-            aria-modal="true"
-          >
-            <div className="p-6">
-              <h3
-                id="password-changed-title"
-                className="mb-3 text-center font-serif text-2xl font-semibold text-blue-600 dark:text-blue-400"
-              >
-                Password Changed
-              </h3>
-              <p className="text-center leading-relaxed text-gray-700 dark:text-gray-300">
-                Your password was changed successfully.
-                <br />
-                You will be taken to our log in page in{" "}
-                <span className="font-semibold text-gray-900 dark:text-gray-100">
-                  {countdown}
-                </span>{" "}
-                seconds.
-              </p>
-            </div>
-          </div>
-        </div>
+        <Dialog
+          title="Password Changed"
+          dismissible={false}
+          description={
+            <p>
+              Your password was changed successfully. You will be taken to our log in page in{" "}
+              <span className="font-semibold">{countdown}</span> seconds.
+            </p>
+          }
+        />
       )}
     </SettingsLayout>
   );

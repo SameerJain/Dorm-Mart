@@ -27,11 +27,9 @@ function SellerDashboardPage() {
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  const [notice, setNotice] = useState("");
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [selectedReview, setSelectedReview] = useState(null);
   const [selectedReviewProduct, setSelectedReviewProduct] = useState(null);
-  const [buyerRatingModalOpen, setBuyerRatingModalOpen] = useState(false);
   const [selectedBuyerRatingProduct, setSelectedBuyerRatingProduct] =
     useState(null);
 
@@ -61,7 +59,6 @@ function SellerDashboardPage() {
         title: navState.productTitle || "Product",
         buyerId: navState.buyerId,
       });
-      setBuyerRatingModalOpen(true);
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.state, location.pathname, navigate]);
@@ -97,12 +94,6 @@ function SellerDashboardPage() {
   };
 
   const openDeleteConfirm = (id) => {
-    const listing = listings.find((item) => item.id === id);
-    if (listing && String(listing.status || "").toLowerCase() === "sold") {
-      setNotice("Sold items stay on your dashboard as a record of the sale and can't be deleted.");
-      return;
-    }
-    setNotice("");
     setDeleteError("");
     setPendingDeleteId(id);
     setConfirmOpen(true);
@@ -185,15 +176,6 @@ function SellerDashboardPage() {
           My Listings
         </h2>
 
-        {notice && (
-          <p
-            role="status"
-            className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            {notice}
-          </p>
-        )}
-
         {loading ? (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
@@ -224,7 +206,6 @@ function SellerDashboardPage() {
                     title: item.title,
                     buyerId: item.buyer_user_id,
                   });
-                  setBuyerRatingModalOpen(true);
                 }}
                 onViewReview={handleViewReview}
               />
@@ -257,11 +238,8 @@ function SellerDashboardPage() {
 
       {selectedBuyerRatingProduct && (
         <BuyerRatingModal
-          isOpen={buyerRatingModalOpen}
-          onClose={() => {
-            setBuyerRatingModalOpen(false);
-            setSelectedBuyerRatingProduct(null);
-          }}
+          key={selectedBuyerRatingProduct.id}
+          onClose={() => setSelectedBuyerRatingProduct(null)}
           productId={selectedBuyerRatingProduct.id}
           productTitle={selectedBuyerRatingProduct.title}
           buyerId={selectedBuyerRatingProduct.buyerId}

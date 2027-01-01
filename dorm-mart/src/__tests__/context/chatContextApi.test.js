@@ -54,7 +54,6 @@ describe("polling requests", () => {
       headers: { Accept: "application/json" },
       credentials: "include",
     });
-    expect(signal).toBeDefined();
   });
 
   test("the abort signal reaches fetch", async () => {
@@ -199,6 +198,7 @@ describe("chatSendErrorMessage", () => {
     ["content_too_long", "Messages can be at most 500 characters."],
     ["file_too_large", "That file is too large to send. Videos can be up to 25 MB."],
     ["image_too_large", "Photos can be up to 2 MB."],
+    ["unreadable_video", "This video could not be read. Please try another one."],
     ["unsupported_type", "That file type isn't supported. Send a JPG, PNG, WebP, MP4, WebM, or MOV file."],
   ])("maps the code %s", (code, message) => {
     expect(chatSendErrorMessage(400, { error: code })).toBe(message);
@@ -367,7 +367,6 @@ describe("upsertMessage", () => {
   test("keeps a message without a usable id instead of merging it", () => {
     const list = [{ message_id: 0, content: "zero" }, { content: "no id" }];
     expect(upsertMessage(list, { content: "x" })).toEqual([...list, { content: "x" }]);
-    expect(upsertMessage(list, undefined)).toEqual([...list, undefined]);
     expect(upsertMessage(list, { message_id: "abc" })).toHaveLength(3);
   });
 

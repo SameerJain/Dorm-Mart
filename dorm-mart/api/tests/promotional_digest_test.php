@@ -40,4 +40,25 @@ foreach (['html', 'text'] as $format) {
     check_promo(str_contains($package[$format], 'another student'), "{$format} uses student wording");
     check_promo(!str_contains(strtolower($package[$format]), 'another bull'), "{$format} has no Bull wording");
 }
+
+// --- generated instants -------------------------------------------------------------
+// The examples above sit on a few DST dates. These cases hold the same clock
+// contract for every hour of the year.
+mt_srand(20261207);
+$easternZone = new DateTimeZone('America/New_York');
+$utcZone = new DateTimeZone('UTC');
+for ($i = 0; $i < 500; $i++) {
+    $timestamp = mt_rand(strtotime('2026-01-01 00:00:00 UTC'), strtotime('2027-01-01 00:00:00 UTC'));
+    $now = (new DateTimeImmutable('@' . $timestamp))->setTimezone($utcZone);
+    $eastern = $now->setTimezone($easternZone);
+    $schedule = dm_promo_schedule($now);
+    check_promo(
+        $schedule['send_window'] === ($eastern->format('H') === '17'),
+        'send window is exactly the 17:00 Eastern hour at ' . $now->format(DATE_ATOM)
+    );
+    check_promo(
+        $schedule['daily_before'] === $eastern->setTime(0, 0)->setTimezone($utcZone)->format('Y-m-d H:i:s'),
+        'daily cutoff is Eastern midnight at ' . $now->format(DATE_ATOM)
+    );
+}
 echo "PASS: Eastern send window, daily/weekly eligibility, DST, repeat prevention, and email copy\n";

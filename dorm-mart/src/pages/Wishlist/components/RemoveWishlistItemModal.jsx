@@ -1,14 +1,21 @@
+import { useRef } from "react";
+import { useModalFocus } from "../../../hooks/useModalFocus";
+
 export default function RemoveWishlistItemModal({
   item,
   removing,
   onCancel,
   onConfirm,
 }) {
+  const panelRef = useRef(null);
+  useModalFocus(panelRef, { active: !!item, onClose: onCancel, dismissible: !removing });
+
   if (!item) return null;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      ref={panelRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="remove-confirm-title"

@@ -1,20 +1,31 @@
+import PageBackButton from "../../components/PageBackButton";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PreLoginBranding from "../../components/PreLoginBranding";
 import PasswordRequirementRow from "../../components/forms/PasswordRequirementRow";
 import { API_BASE } from "../../utils/apiConfig";
 import logger from "../../utils/logger";
-import {
-  buildPasswordPolicy,
-  hasDigit,
-  hasLower,
-  hasSpecial,
-  hasUpper,
-  MAX_PASSWORD_LEN,
-} from "../../utils/passwordPolicy";
+import { buildPasswordPolicy, MAX_PASSWORD_LEN } from "../../utils/passwordPolicy";
 import { useSubmitLock } from "../../hooks/useSubmitLock";
 
-const MAX_LEN = MAX_PASSWORD_LEN;
+// Keys match buildPasswordPolicy. Submitting reports the first rule that fails.
+const SUBMIT_ERRORS = [
+  ["notTooLong", "Password is too long. Maximum length is 64 characters."],
+  ["minLen", "Password must have at least 8 characters."],
+  ["lower", "Password must have at least 1 lowercase letter."],
+  ["upper", "Password must have at least 1 uppercase letter."],
+  ["digit", "Password must have at least 1 digit."],
+  ["special", "Password must have at least 1 special character."],
+];
+
+const REQUIREMENTS = [
+  ["lower", "At least 1 lowercase character"],
+  ["upper", "At least 1 uppercase character"],
+  ["minLen", "At least 8 characters"],
+  ["special", "At least 1 special character"],
+  ["digit", "At least 1 digit"],
+  ["notTooLong", "No more than 64 characters"],
+];
 
 const RESET_REQUIREMENT_ROW_PROPS = {
   className: "flex items-center gap-3 text-sm sm:text-base",
@@ -24,32 +35,41 @@ const RESET_REQUIREMENT_ROW_PROPS = {
   missingTextClassName: "text-red-200",
 };
 
-function Field({
-  id,
-  label,
-  type = "password",
-  value,
-  onChange,
-  placeholder,
-  disabled = false,
-  maxLength,
-}) {
+function ErrorIcon() {
+  return (
+    <svg
+      className="h-5 w-5 sm:h-6 sm:w-6 text-red-600"
+      viewBox="0 0 20 20"
+      fill="currentColor"
+    >
+      <path
+        fillRule="evenodd"
+        d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
+
+function PasswordField({ id, label, value, onChange, placeholder, disabled, errorId }) {
   return (
     <div className="mb-6">
       <label
         htmlFor={id}
-        className="mb-2 block text-sm sm:text-base font-semibold text-gray-300"
+        className="mb-2 block text-sm sm:text-base font-semibold text-white"
       >
         {label}
       </label>
       <input
         id={id}
-        type={type}
+        type="password"
         value={value}
         placeholder={placeholder}
-        onChange={onChange}
+        onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        maxLength={maxLength}
+        maxLength={MAX_PASSWORD_LEN}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
         className={`min-h-[44px] w-full rounded-lg border-2 px-4 sm:px-5 py-3 sm:py-3.5 text-base sm:text-lg outline-none focus:ring-4 transition-all duration-200 shadow-sm hover:shadow-md focus:shadow-lg ${
           disabled
             ? "border-gray-400 bg-gray-200 text-gray-500 cursor-not-allowed"
@@ -80,10 +100,10 @@ function ResetPasswordForm() {
 
   const policy = useMemo(() => buildPasswordPolicy(newPassword), [newPassword]);
 
-  const enforceMax = (setter) => (e) => setter(e.target.value);
-
   useEffect(() => {
-    // Reset links are scoped to one account so token validation stays O(1).
+    // Keep the link in this form only. Reloading requires reopening the email.
+    window.history.replaceState(window.history.state, "", "#/reset-password");
+    // The link names its account, so the server checks one token, not all of them.
     if (!token || !uid || !/^\d+$/.test(uid)) {
       navigate("/login?error=invalid_reset_link", { replace: true });
       return;
@@ -121,6 +141,7 @@ function ResetPasswordForm() {
   }, [token, uid, navigate]);
 
   const handleSubmit = useCallback(async () => {
+    if (isVerifyingToken || !isTokenValid) return;
     setSubmitError("");
     setPasswordMismatchError("");
 
@@ -134,33 +155,9 @@ function ResetPasswordForm() {
       return;
     }
 
-    if (newPassword.length > MAX_LEN || confirmPassword.length > MAX_LEN) {
-      setSubmitError("Password is too long. Maximum length is 64 characters.");
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      setSubmitError("Password must have at least 8 characters.");
-      return;
-    }
-
-    if (!hasLower(newPassword)) {
-      setSubmitError("Password must have at least 1 lowercase letter.");
-      return;
-    }
-
-    if (!hasUpper(newPassword)) {
-      setSubmitError("Password must have at least 1 uppercase letter.");
-      return;
-    }
-
-    if (!hasDigit(newPassword)) {
-      setSubmitError("Password must have at least 1 digit.");
-      return;
-    }
-
-    if (!hasSpecial(newPassword)) {
-      setSubmitError("Password must have at least 1 special character.");
+    const brokenRule = SUBMIT_ERRORS.find(([rule]) => !policy[rule]);
+    if (brokenRule) {
+      setSubmitError(brokenRule[1]);
       return;
     }
 
@@ -192,7 +189,7 @@ function ResetPasswordForm() {
     } finally {
       setIsLoading(false);
     }
-  }, [token, uid, navigate, newPassword, confirmPassword]);
+  }, [token, uid, navigate, newPassword, confirmPassword, policy, isVerifyingToken, isTokenValid]);
 
   // Key auto-repeat fires this for as long as Enter is held, so it has to go
   // through the same lock as the button.
@@ -205,10 +202,10 @@ function ResetPasswordForm() {
   }, [handleSubmit, runExclusive]);
 
   return (
-    <div className="h-dvh flex flex-col lg:flex-row pre-login-bg overflow-hidden">
+    <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
       <PreLoginBranding />
 
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center [justify-content:safe_center] p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 lg:p-8 pb-[max(1rem,env(safe-area-inset-bottom))] h-dvh pre-login-bg relative overflow-y-auto overscroll-contain">
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center [justify-content:safe_center] p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 lg:p-8 pb-[max(1rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain">
         <div className="lg:hidden mb-6 sm:mb-8 text-center relative z-10">
           <h1 className="text-5xl sm:text-6xl font-serif text-gray-800 mb-3 leading-tight">
             Dorm Mart
@@ -220,14 +217,6 @@ function ResetPasswordForm() {
 
         <div className="w-full max-w-4xl relative z-10 overflow-y-auto">
           <div className="p-4 sm:p-6 md:p-8 rounded-lg relative bg-blue-600 min-h-[600px] flex flex-col">
-            <div
-              className="absolute inset-0 rounded-lg bg-blue-600"
-              style={{
-                clipPath:
-                  "polygon(0 0, 100% 0, 100% 85%, 95% 90%, 100% 95%, 100% 100%, 0 100%)",
-              }}
-            ></div>
-
             <div className="relative z-10 flex-1 flex flex-col">
               <div className="mb-6 sm:mb-8 border-b border-white/20 pb-4 sm:pb-5">
                 <div className="text-center">
@@ -256,26 +245,16 @@ function ResetPasswordForm() {
                   )}
 
                   {!isTokenValid && !isVerifyingToken && (
-                    <div className="mb-6 p-4 sm:p-5 bg-red-500/30 border-2 border-red-500 rounded-lg">
+                    <div role="alert" className="mb-6 p-4 sm:p-5 bg-red-100 border-2 border-red-400 rounded-lg">
                       <div className="flex items-start">
                         <div className="flex-shrink-0">
-                          <svg
-                            className="h-5 w-5 sm:h-6 sm:w-6 text-red-600"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
+                          <ErrorIcon />
                         </div>
                         <div className="ml-3 flex-1">
                           <h3 className="text-sm sm:text-base font-medium text-red-600 mb-1">
                             Reset Link Expired
                           </h3>
-                          <p className="text-sm sm:text-base text-red-600 leading-relaxed">
+                          <p className="text-sm sm:text-base text-red-700 leading-relaxed">
                             {tokenError}
                           </p>
                         </div>
@@ -287,34 +266,20 @@ function ResetPasswordForm() {
                         >
                           Request New Reset Link
                         </button>
-                        <button
-                          onClick={() => navigate("/login")}
-                          className="min-h-[44px] bg-white/20 hover:bg-white/30 text-white px-5 py-3 rounded-md transition-colors font-medium text-base sm:text-lg active:scale-95"
-                        >
-                          Back to Login
-                        </button>
+                        <PageBackButton
+                          onClick={() => navigate("/login")}>Back to Login</PageBackButton>
                       </div>
                     </div>
                   )}
 
                   {submitError && (
-                    <div className="mb-6 p-4 sm:p-5 bg-red-500/30 border-2 border-red-500 rounded-lg">
+                    <div id="reset-submit-error" role="alert" className="mb-6 p-4 sm:p-5 bg-red-100 border-2 border-red-400 rounded-lg">
                       <div className="flex items-start">
                         <div className="flex-shrink-0">
-                          <svg
-                            className="h-5 w-5 sm:h-6 sm:w-6 text-red-600"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
+                          <ErrorIcon />
                         </div>
                         <div className="ml-3 flex-1">
-                          <p className="text-sm sm:text-base text-red-600 leading-relaxed">
+                          <p className="text-sm sm:text-base text-red-700 leading-relaxed">
                             {submitError}
                           </p>
                         </div>
@@ -323,7 +288,7 @@ function ResetPasswordForm() {
                   )}
 
                   {passwordMismatchError && (
-                    <div className="mb-6 p-4 sm:p-5 bg-yellow-100/20 border border-yellow-300/30 rounded-lg">
+                    <div id="reset-mismatch-error" role="alert" className="mb-6 p-4 sm:p-5 bg-yellow-100/20 border border-yellow-300/30 rounded-lg">
                       <div className="flex items-start">
                         <div className="flex-shrink-0">
                           <svg
@@ -347,23 +312,23 @@ function ResetPasswordForm() {
                     </div>
                   )}
 
-                  <Field
+                  <PasswordField
                     id="newPassword"
                     label="New Password"
                     value={newPassword}
-                    onChange={enforceMax(setNewPassword)}
+                    onChange={setNewPassword}
                     placeholder="Enter new password"
                     disabled={!isTokenValid || isVerifyingToken}
-                    maxLength={MAX_LEN}
+                    errorId={submitError ? "reset-submit-error" : undefined}
                   />
-                  <Field
+                  <PasswordField
                     id="confirmPassword"
                     label="Re-enter New Password"
                     value={confirmPassword}
-                    onChange={enforceMax(setConfirmPassword)}
+                    onChange={setConfirmPassword}
                     placeholder="Re-enter new password"
                     disabled={!isTokenValid || isVerifyingToken}
-                    maxLength={MAX_LEN}
+                    errorId={passwordMismatchError ? "reset-mismatch-error" : submitError ? "reset-submit-error" : undefined}
                   />
 
                   <button
@@ -385,36 +350,14 @@ function ResetPasswordForm() {
                     Password Requirements:
                   </h2>
                   <div className="flex flex-col gap-3 sm:gap-4">
-                    <PasswordRequirementRow
-                      ok={policy.lower}
-                      text="At least 1 lowercase character"
-                      {...RESET_REQUIREMENT_ROW_PROPS}
-                    />
-                    <PasswordRequirementRow
-                      ok={policy.upper}
-                      text="At least 1 uppercase character"
-                      {...RESET_REQUIREMENT_ROW_PROPS}
-                    />
-                    <PasswordRequirementRow
-                      ok={policy.minLen}
-                      text="At least 8 characters"
-                      {...RESET_REQUIREMENT_ROW_PROPS}
-                    />
-                    <PasswordRequirementRow
-                      ok={policy.special}
-                      text="At least 1 special character"
-                      {...RESET_REQUIREMENT_ROW_PROPS}
-                    />
-                    <PasswordRequirementRow
-                      ok={policy.digit}
-                      text="At least 1 digit"
-                      {...RESET_REQUIREMENT_ROW_PROPS}
-                    />
-                    <PasswordRequirementRow
-                      ok={policy.notTooLong}
-                      text="No more than 64 characters"
-                      {...RESET_REQUIREMENT_ROW_PROPS}
-                    />
+                    {REQUIREMENTS.map(([rule, text]) => (
+                      <PasswordRequirementRow
+                        key={rule}
+                        ok={policy[rule]}
+                        text={text}
+                        {...RESET_REQUIREMENT_ROW_PROPS}
+                      />
+                    ))}
                   </div>
                 </section>
               </div>

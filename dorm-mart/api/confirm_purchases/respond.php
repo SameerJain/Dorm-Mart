@@ -27,20 +27,16 @@ try {
     }
 
     $conn = db();
-    $conn->set_charset('utf8mb4');
     $conn->begin_transaction();
 
     $selectStmt = $conn->prepare('
-        SELECT cpr.*, inv.title AS item_title
+        SELECT cpr.confirm_request_id, cpr.scheduled_request_id, cpr.buyer_user_id, cpr.status, cpr.expires_at
         FROM confirm_purchase_requests cpr
         INNER JOIN INVENTORY inv ON inv.product_id = cpr.inventory_product_id
         WHERE cpr.confirm_request_id = ?
         LIMIT 1
         FOR UPDATE
     ');
-    if (!$selectStmt) {
-        throw new RuntimeException('Failed to prepare confirm lookup');
-    }
     $selectStmt->bind_param('i', $confirmRequestId);
     $selectStmt->execute();
     $res = $selectStmt->get_result();
@@ -66,7 +62,7 @@ try {
         json_response(['success' => false, 'error' => 'This purchase is waiting for built-in payment'], 409);
     }
 
-    $row = auto_finalize_confirm_request($conn, $row) ?? $row;
+    $row = auto_finalize_confirm_request($conn, $row);
     if (($row['status'] ?? '') !== 'pending') {
         // Keep an auto-accept that just ran; exiting would roll it back.
         $conn->commit();
@@ -75,9 +71,6 @@ try {
 
     $nextStatus = $action === 'accept' ? 'buyer_accepted' : 'buyer_declined';
     $updateStmt = $conn->prepare('UPDATE confirm_purchase_requests SET status = ?, buyer_response_at = NOW() WHERE confirm_request_id = ? AND status = \'pending\' LIMIT 1');
-    if (!$updateStmt) {
-        throw new RuntimeException('Failed to prepare confirm update');
-    }
     $updateStmt->bind_param('si', $nextStatus, $confirmRequestId);
     $updateStmt->execute();
     $affected = $updateStmt->affected_rows;
@@ -87,12 +80,7 @@ try {
         json_response(['success' => false, 'error' => 'Confirmation status already updated'], 409);
     }
 
-    $selectStmt = $conn->prepare('SELECT * FROM confirm_purchase_requests WHERE confirm_request_id = ? LIMIT 1');
-    $selectStmt->bind_param('i', $confirmRequestId);
-    $selectStmt->execute();
-    $res = $selectStmt->get_result();
-    $row = $res ? $res->fetch_assoc() : $row;
-    $selectStmt->close();
+    $row = confirm_purchase_result($conn, $confirmRequestId);
 
     if ($action === 'accept' && (bool)$row['is_successful']) {
         complete_successful_purchase($conn, $row, [
@@ -135,7 +123,6 @@ try {
             $responseAtIso = $dt->format(DateTime::ATOM);
         }
     }
-
 
     $conn->commit();
 
