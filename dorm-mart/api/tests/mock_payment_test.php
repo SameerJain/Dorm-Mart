@@ -140,6 +140,15 @@ $conn->query("INSERT INTO electronic_payments (scheduled_request_id,seller_user_
 $event['id'] = 'evt_fixture_live';
 $event['data']['object'] = ['id' => 'pi_fixture_live', 'object' => 'payment_intent', 'amount_received' => 2500,
     'currency' => 'usd', 'metadata' => ['scheduled_request_id' => (string)$realSchedule]];
+foreach (['amount_received' => 2499, 'currency' => 'cad', 'metadata' => ['scheduled_request_id' => '0']] as $field => $wrong) {
+    $mismatch = $event;
+    $mismatch['id'] .= '_' . $field;
+    $mismatch['data']['object'][$field] = $wrong;
+    check(fixture_webhook($mismatch)['status'] === 500
+        && row("SELECT status FROM electronic_payments WHERE scheduled_request_id=$realSchedule")['status'] === 'processing'
+        && (int)row("SELECT sold FROM INVENTORY WHERE product_id=$item")['sold'] === 0,
+        "signed webhook with mismatched $field leaves the payment and listing unchanged");
+}
 check(ok(fixture_webhook($event)) && (int)row("SELECT sold FROM INVENTORY WHERE product_id=$item")['sold'] === 1,
     'signed Stripe success fixture completes an eligible non-demo purchase');
 check(ok(fixture_webhook($event)) && (int)row("SELECT COUNT(*) AS n FROM confirm_purchase_requests WHERE scheduled_request_id=$realSchedule")['n'] === 1,

@@ -200,10 +200,11 @@ Shared code lives under `api/config`, `api/helpers`, `api/security`, `api/utilit
 - Authentication checks session version and banned state on each protected request.
 - Password reset tokens and remember-me tokens have separate storage/state.
 - Uploads use MIME inspection, safe dimension limits, randomized user-scoped filenames, and path-containment checks.
-- Chat, review, profile and listing photos are redrawn on upload (`save_photo_without_metadata()`), which drops hidden camera and location data. Videos, animated WebP files and photos uploaded before December 2026 keep theirs.
+- Chat, review, profile and listing photos are redrawn on upload (`save_photo_without_metadata()`), which drops hidden camera and location data. Videos have their location parts blanked in place (`api/helpers/media_metadata.php`), and animated WebP photos are copied with details blanked. Files stored before this keep their metadata until `clean_stored_media.php` is run (below).
 - Per-address rate limits use `request_throttle_ip()`, which counts a whole IPv6 /64 network as one client. Login history still records the full address.
 - `view_product.php` returns `sold_to` only to the seller and the buyer.
 - Product/profile/review media use `api/media/image.php`; private chat media requires conversation membership.
+- Uploads lose hidden location data: photos are redrawn, and videos have those parts blanked in `api/helpers/media_metadata.php`. For files uploaded before that, run `php api/database/clean_stored_media.php` in the service (`railway ssh -- php api/database/clean_stored_media.php`). It only counts files until you add `--apply`, and it does not keep the originals. Railway volume backups and browser caches (30 days) can still hold old copies.
 - The Railway router rejects traversal/null bytes, non-PHP API targets, raw `/media` access, and HTTP access to config, helper, database, utility, security, and test directories.
 - Static responses include content-type, frame, referrer, permissions, opener, HSTS-on-HTTPS, and HTML CSP headers.
 - CORS origins and notification destinations are allowlisted rather than reflected blindly.

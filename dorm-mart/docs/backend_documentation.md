@@ -65,7 +65,7 @@ All backend tests, blocked from HTTP access. See `api/tests/README.md` for the
 full breakdown.
 
 - `adversarial_validation_test.php`, `login_location_test.php`,
-  `promotional_digest_test.php`, `helpers_unit_test.php`, `profanity_test.php`,
+  `promotional_digest_test.php`, `helpers_unit_test.php`, `media_metadata_test.php`, `profanity_test.php`,
   `schedule_proposal_test.php`, `schema_sync_test.php`,
   `browser_push_crypto_test.php` - automated, offline; run together via
   `npm run test:backend`.

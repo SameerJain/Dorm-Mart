@@ -236,6 +236,9 @@ try {
       if (!uploaded_image_dimensions_are_safe($tmpPath, $mime)) {
         json_response(['ok' => false, 'error' => 'Invalid or oversized image dimensions'], 400);
       }
+      if (str_starts_with($mime, 'video/') && !strip_media_metadata($tmpPath, $mime)) {
+        json_response(['ok' => false, 'error' => 'This video could not be read. Please try another one.'], 400);
+      }
       $validatedUploads[] = [
         'tmp_path' => $tmpPath,
         'mime' => $mime,
