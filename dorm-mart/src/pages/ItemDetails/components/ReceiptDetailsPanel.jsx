@@ -4,17 +4,12 @@ import {
   humanizeStatus,
 } from "../../../utils/formatters";
 
+const SHOWN_ELSEWHERE = ["Receipt #", "Purchase date", "Final price", "Negotiated price"];
+
 export default function ReceiptDetailsPanel({ purchaseDetails, purchaseRows }) {
   if (!purchaseDetails) return null;
 
-  const visibleRows = purchaseRows.filter((row) => {
-    return (
-      row.label !== "Receipt #" &&
-      row.label !== "Purchase date" &&
-      row.label !== "Final price" &&
-      row.label !== "Negotiated price"
-    );
-  });
+  const visibleRows = purchaseRows.filter((row) => !SHOWN_ELSEWHERE.includes(row.label));
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-sm p-4 w-full space-y-3">
@@ -48,7 +43,7 @@ export default function ReceiptDetailsPanel({ purchaseDetails, purchaseRows }) {
             <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide pt-0.5 flex-shrink-0">
               {row.label}
             </span>
-            <span className="text-gray-800 dark:text-gray-200 font-medium truncate">
+            <span className="text-gray-800 dark:text-gray-200 font-medium min-w-0 break-words">
               {row.value ?? "N/A"}
             </span>
           </div>
@@ -72,18 +67,9 @@ export default function ReceiptDetailsPanel({ purchaseDetails, purchaseRows }) {
         </div>
       )}
 
-      {purchaseDetails.sellerNotes ? (
-        <NoteBlock title="Seller notes" text={purchaseDetails.sellerNotes} />
-      ) : null}
-      {purchaseDetails.buyerNotes ? (
-        <NoteBlock title="Buyer comments" text={purchaseDetails.buyerNotes} />
-      ) : null}
-      {purchaseDetails.comments ? (
-        <NoteBlock
-          title="Additional comments"
-          text={purchaseDetails.comments}
-        />
-      ) : null}
+      <NoteBlock title="Seller notes" text={purchaseDetails.sellerNotes} />
+      <NoteBlock title="Buyer comments" text={purchaseDetails.buyerNotes} />
+      <NoteBlock title="Additional comments" text={purchaseDetails.comments} />
     </div>
   );
 }

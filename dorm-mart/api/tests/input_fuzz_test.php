@@ -9,6 +9,9 @@ declare(strict_types=1);
 //
 // Field names are read from each endpoint's source, so a new endpoint or a new
 // field is covered without editing this file.
+//
+// The full sweep takes minutes. To run it in parallel, start one process per part:
+// FUZZ_PART=1/4, FUZZ_PART=2/4, and so on. Each part has its own database.
 require __DIR__ . '/support/integration_harness.php';
 
 // Never served by router.php (see $blockedDirs there).
@@ -87,6 +90,12 @@ function fuzz_send(int $user, string $endpoint, bool $isGet, array $fields): arr
     return api($user, $endpoint, $fields);
 }
 
+$fuzzPart = getenv('FUZZ_PART') ?: '1/1';
+if (!preg_match('#^([1-9]\d?)/([1-9]\d?)$#D', $fuzzPart, $part) || (int)$part[1] > (int)$part[2]) {
+    fwrite(STDERR, "FUZZ_PART must look like 2/4\n");
+    exit(2);
+}
+
 harness_start('fuzz', 3);
 
 // Real ids for the sweep to aim at, so requests get past "not found" checks.
@@ -97,7 +106,11 @@ $conversation = api(2, 'chat/ensure_conversation.php', ['product_id' => $product
 if (!ok($conversation)) throw new RuntimeException('Fuzz fixture conversation failed: ' . json_encode($conversation));
 
 $apiRoot = dirname(__DIR__);
-$endpoints = fuzz_endpoints($apiRoot);
+$endpoints = array_filter(
+    fuzz_endpoints($apiRoot),
+    static fn(int $index): bool => $index % (int)$part[2] === (int)$part[1] - 1,
+    ARRAY_FILTER_USE_KEY
+);
 $values = fuzz_values();
 $requests = 0;
 
@@ -140,7 +153,7 @@ foreach ($endpoints as $endpoint) {
     }
 }
 
-check($requests > 1000, "the sweep sent a meaningful number of requests ($requests)");
+check($requests > 1000 / (int)$part[2], "the sweep sent a meaningful number of requests ($requests)");
 check((int)row('SELECT COUNT(*) AS n FROM user_accounts')['n'] === 3, 'no account was created or deleted by bad input');
 check((int)row("SELECT COUNT(*) AS n FROM INVENTORY WHERE product_id=$productId AND title='Fuzz desk'")['n'] === 1, 'the fixture listing survived the sweep unchanged');
 harness_finish();

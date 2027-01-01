@@ -138,6 +138,8 @@ $realSchedule = (int)$conn->insert_id;
 $conn->query("INSERT INTO electronic_payments (scheduled_request_id,seller_user_id,buyer_user_id,payment_mode,amount_cents,
     stripe_connected_account_id,stripe_payment_intent_id,status) VALUES ($realSchedule,4,5,'live',2500,'acct_fixture','pi_fixture_live','processing')");
 $event['id'] = 'evt_fixture_live';
+// Paid now, inside this meetup's Payment Window, however long the checks above took.
+$event['created'] = time();
 $event['data']['object'] = ['id' => 'pi_fixture_live', 'object' => 'payment_intent', 'amount_received' => 2500,
     'currency' => 'usd', 'metadata' => ['scheduled_request_id' => (string)$realSchedule]];
 foreach (['amount_received' => 2499, 'currency' => 'cad', 'metadata' => ['scheduled_request_id' => '0']] as $field => $wrong) {

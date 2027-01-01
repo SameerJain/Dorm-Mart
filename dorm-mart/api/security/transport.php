@@ -27,8 +27,13 @@ function request_client_ip(): string
 {
     $remote = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
     if (request_from_trusted_proxy()) {
-        // The configured edge must append or overwrite the connecting client's
-        // address. Earlier entries may have been supplied by the client itself.
+        // Railway puts the visitor's address in X-Real-IP. Its X-Forwarded-For
+        // ends with one of its own edge servers, which made every visitor look
+        // like they were in Chicago, Washington or New York.
+        $real = trim((string)($_SERVER['HTTP_X_REAL_IP'] ?? ''));
+        if (filter_var($real, FILTER_VALIDATE_IP)) return inet_ntop(inet_pton($real));
+        // Other proxies append the connecting address. Earlier entries may have
+        // been supplied by the client itself.
         $chain = explode(',', (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
         $forwarded = trim((string)end($chain));
         if (filter_var($forwarded, FILTER_VALIDATE_IP)) return inet_ntop(inet_pton($forwarded));
@@ -51,6 +56,12 @@ function is_https_request(): bool
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (request_from_trusted_proxy()
             && strtolower(trim((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))) === 'https');
+}
+
+// Logins only work on the main address, so www visitors are sent there.
+function main_site_redirect(string $host, string $uri): ?string
+{
+    return strtolower($host) === 'www.dormmart.me' ? 'https://dormmart.me/' . ltrim($uri, '/') : null;
 }
 
 function security_csp_header(): string

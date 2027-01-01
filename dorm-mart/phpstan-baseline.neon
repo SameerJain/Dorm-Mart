@@ -181,12 +181,6 @@ parameters:
 			path: api/reviews/submit_buyer_rating.php
 
 		-
-			message: '#^Call to function in_array\(\) with arguments ''accepted''\|''pending'', array\{''pending'', ''accepted''\} and true will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: api/scheduled_purchases/cancel.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1

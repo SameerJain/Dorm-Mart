@@ -101,7 +101,9 @@ body,
 html,
 body,
 #root {
-  min-height: 100vh;
+  /* dvh, not vh: on iPhones 100vh is taller than the visible screen, so every
+     page could slide up, cutting off its top and leaving a blank strip below. */
+  min-height: 100dvh;
   transition:
     background-color 0.3s ease,
     color 0.3s ease;

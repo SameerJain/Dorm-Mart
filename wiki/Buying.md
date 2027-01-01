@@ -3,14 +3,14 @@
 ## Find items
 
 - Browse the **For You** and **Explore More** tabs on the home page.
-- Type in the search bar to search listing titles. On the results page you can filter by category, condition, location, price, and whether the price is negotiable or the seller is open to trades, and change the sort order.
+- Type in the search bar to search listing titles. Clicking the bar shows your last 10 searches. On the results page, turn on **Include description** to search descriptions too. You can also filter by category, condition, location, price, and whether the price is negotiable or the seller is open to trades, and change the sort order.
 - Click a listing to open its page with photos, price, condition, location, and the seller.
 
 On a listing, **Price Negotiable** means the seller is open to offers. **Open to Trades** means they may take another item instead of money.
 
 ## Save items to your wishlist
 
-Click the heart on a listing to save it. Click it again, or use the remove button on the **My Wishlist** page (in the menu), to take it off.
+Open a listing and click the heart button (**Add to Wishlist**) to save it. Click it again, or use the remove button on the **My Wishlist** page (in the menu), to take it off.
 
 Your wishlist is private and only shows active listings. You get a notification when a saved item's price changes, it gets new photos, it's pending or sold, or it's removed.
 

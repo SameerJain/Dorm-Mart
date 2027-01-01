@@ -4,12 +4,12 @@ const WISHLIST_FAQ_ITEMS = [
   {
     question: "How do I add an item to my wishlist?",
     answer:
-      "Click the heart icon on a listing to save it to your wishlist. You'll need to be logged in.",
+      "Open the listing and click the heart button (Add to Wishlist). You'll need to be logged in.",
   },
   {
     question: "How do I remove an item from my wishlist?",
     answer:
-      "Click the heart again on the item card or listing page. You can also use the remove button on your Wishlist page.",
+      "Click the heart button on the listing page again. You can also use the remove button on your Wishlist page.",
   },
   {
     question: "Will wishlist items disappear if a listing is removed?",

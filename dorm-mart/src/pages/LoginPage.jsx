@@ -49,60 +49,51 @@ function LoginPage() {
     }
   }, [searchParams]);
 
-  const handleLogin = async () => {
-    setError("");
-    setLoading(true);
+  const loginInputError = () => {
+    const trimmedEmail = email.trim();
+    const passwordIsBlank = password.trim() === "";
 
-    if (email.length > 255 || password.length > 64) {
-      setError("Username or password is too large");
-      setLoading(false);
-      return;
+    if (email.length > 255 || password.length > 64) return "Username or password is too large";
+    if (!trimmedEmail && passwordIsBlank) return "Missing required fields";
+    if (!trimmedEmail) return "Please enter your email address";
+    if (!emailPolicyLoading) {
+      if (!allowAllEmails && !trimmedEmail.toLowerCase().endsWith("@buffalo.edu")) {
+        return "Email must be a buffalo.edu address";
+      }
+      if (allowAllEmails && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+        return "Please enter a valid email address";
+      }
     }
+    if (passwordIsBlank) return "Please enter your password";
+    if (captchaSiteKey && !turnstileToken) return "Please complete the verification check.";
+    return "";
+  };
 
-    const emailTrimmed = email.trim();
-
-    if (emailTrimmed === "" && password.trim() === "") {
-      setError("Missing required fields");
-      setLoading(false);
-      return;
-    }
-
-    if (emailTrimmed === "") {
-      setError("Please enter your email address");
-      setLoading(false);
-      return;
-    }
-
-    if (
-      !emailPolicyLoading &&
-      !allowAllEmails &&
-      !emailTrimmed.toLowerCase().endsWith("@buffalo.edu")
-    ) {
-      setError("Email must be a buffalo.edu address");
-      setLoading(false);
-      return;
-    }
-
-    if (!emailPolicyLoading && allowAllEmails) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(emailTrimmed)) {
-        setError("Please enter a valid email address");
-        setLoading(false);
-        return;
+  // The theme is only cached here. Applying it now would flash this page dark just
+  // before leaving it; RootLayout applies it once the app loads.
+  const finishLogin = async (data) => {
+    if (data.theme === "dark" || data.theme === "light") {
+      try {
+        localStorage.removeItem(THEME_PENDING_KEY);
+        localStorage.setItem(THEME_CACHE_KEY, data.theme);
+        const userId = data.user_id || (await fetchMe()).user_id;
+        if (userId) localStorage.setItem(`userTheme_${userId}`, data.theme);
+      } catch {
+        // Without the cache the app loads the theme from the server.
       }
     }
 
-    if (password.trim() === "") {
-      setError("Please enter your password");
-      setLoading(false);
-      return;
-    }
+    // Login issued a new session, so any cached CSRF token is stale.
+    clearCsrfToken();
+    navigate(data.role === "moderator" ? "/app/moderation" : "/app");
+  };
 
-    if (captchaSiteKey && !turnstileToken) {
-      setError("Please complete the verification check.");
-      setLoading(false);
-      return;
-    }
+  const handleLogin = async () => {
+    const inputError = loginInputError();
+    setError(inputError);
+    if (inputError) return;
+
+    setLoading(true);
 
     // Turnstile tokens are single-use: send this one and render a fresh widget.
     const submittedToken = turnstileToken;
@@ -115,82 +106,38 @@ function LoginPage() {
       const response = await fetch(`${API_BASE}/auth/login.php`, {
         method: "POST",
         credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: email.trim(),
-          password: password,
+          password,
           ...(submittedToken ? { turnstile_token: submittedToken } : {}),
         }),
       });
 
       if (!response.ok) {
-        let errorMessage = "Network error. Please try again.";
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorData.message || errorMessage;
-          if (errorData.requires_captcha && errorData.captcha_site_key) {
-            setCaptchaSiteKey(errorData.captcha_site_key);
-          }
-        } catch (e) {
-          errorMessage = `Server error (${response.status}): ${response.statusText}`;
+        const failure = await response.json().catch(() => null);
+        if (!failure) {
+          setError(`Server error (${response.status}): ${response.statusText}`);
+          return;
         }
-        setError(errorMessage);
-        setLoading(false);
+        if (failure.requires_captcha && failure.captcha_site_key) {
+          setCaptchaSiteKey(failure.captcha_site_key);
+        }
+        setError(failure.error || "Network error. Please try again.");
         return;
       }
 
       const data = await response.json();
-
-      if (data.ok && data.requires_two_factor) {
+      if (data.requires_two_factor) {
         setRequiresTwoFactor(true);
         setVerificationEmail(data.email || "your account email");
         setPassword("");
         return;
       }
-
-      if (data.ok) {
-
-        // Cache theme only — do not call applyThemeToDOM here, or the pre-login layout
-        // (e.g. left branding card) flashes dark for a moment before navigate("/app").
-        // RootLayout's loadUserTheme applies class/meta once the app shell mounts.
-        if (data.theme === "dark" || data.theme === "light") {
-          try {
-            localStorage.removeItem(THEME_PENDING_KEY);
-          } catch (_) {}
-          try {
-            localStorage.setItem(THEME_CACHE_KEY, data.theme);
-          } catch (_) {}
-
-          try {
-            const { user_id: userId } = await fetchMe();
-            if (userId) localStorage.setItem(`userTheme_${userId}`, data.theme);
-          } catch (e) {
-          }
-        }
-
-        // Login issued a new session, so any cached CSRF token is stale.
-        clearCsrfToken();
-        navigate(data.role === "moderator" ? "/app/moderation" : "/app");
-      } else {
-        const backendError = data.error || "Login failed";
-        let userFriendlyError = backendError;
-
-        if (backendError === "Invalid email format") {
-          userFriendlyError = "Please enter a valid email address";
-        } else if (backendError === "Invalid credentials") {
-          userFriendlyError = "Invalid email or password. Please try again.";
-        } else if (backendError.includes("too large")) {
-          userFriendlyError =
-            "Email or password is too long. Please check your input.";
-        }
-
-        setError(userFriendlyError);
-      }
-    } catch (error) {
-      logger.error("Login error:", error);
-      setError(`Network error: ${error.message || "Please try again."}`);
+      await finishLogin(data);
+    } catch (requestError) {
+      logger.error("Login error:", requestError);
+      setError(`Network error: ${requestError.message || "Please try again."}`);
     } finally {
       setLoading(false);
     }
@@ -214,10 +161,8 @@ function LoginPage() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
         setError(data.error || "Unable to verify the code. Please try again.");
-        // Anything other than a plain wrong-code answer means the server has
-        // already invalidated the pending challenge (too many attempts, expired,
-        // 2FA disabled mid-flow, etc.) — bounce back to the login form instead of
-        // leaving a dead code box up that just keeps returning "session expired".
+        // Unless the code was just wrong, the server has dropped this challenge and
+        // no code will work any more, so go back to the login form.
         if (!data.retryable) {
           setRequiresTwoFactor(false);
           setVerificationCode("");
@@ -226,16 +171,7 @@ function LoginPage() {
         return;
       }
 
-      if (data.theme === "dark" || data.theme === "light") {
-        try {
-          localStorage.removeItem(THEME_PENDING_KEY);
-          localStorage.setItem(THEME_CACHE_KEY, data.theme);
-          if (data.user_id) localStorage.setItem(`userTheme_${data.user_id}`, data.theme);
-        } catch (_) {}
-      }
-      // Login issued a new session, so any cached CSRF token is stale.
-      clearCsrfToken();
-      navigate(data.role === "moderator" ? "/app/moderation" : "/app");
+      await finishLogin(data);
     } catch (requestError) {
       logger.error("Two-factor verification error:", requestError);
       setError(`Network error: ${requestError.message || "Please try again."}`);
@@ -245,7 +181,7 @@ function LoginPage() {
   };
 
   return (
-    <div className="h-dvh flex flex-col lg:flex-row pre-login-bg overflow-hidden">
+    <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
       <style>{`
         /* iPhone SE presets only (375x667 Chrome; 320x568 original), nudge content up so bottom tagline isn't clipped */
         @media (max-width: 375px) and (max-height: 667px) {
@@ -274,7 +210,7 @@ function LoginPage() {
 
       {/* Right side - Login form (full width on mobile, 50% on desktop).
           login-page-right-column: stay visually light even if html.dark (global CSS + brief theme flash). */}
-      <div className="login-page-se-mobile-col login-page-right-column w-full lg:w-1/2 flex flex-col items-center justify-start md:justify-center lg:justify-center p-4 sm:p-6 md:p-8 pt-20 sm:pt-24 md:pt-16 lg:py-8 pb-8 sm:pb-12 lg:pb-8 pb-[max(2rem,env(safe-area-inset-bottom))] h-dvh pre-login-bg relative overflow-y-auto lg:overflow-hidden">
+      <div className="login-page-se-mobile-col login-page-right-column w-full lg:w-1/2 flex flex-col items-center justify-start md:justify-center md:[justify-content:safe_center] p-4 sm:p-6 md:p-8 pt-20 sm:pt-24 md:pt-16 lg:py-8 pb-8 sm:pb-12 lg:pb-8 pb-[max(2rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain">
         <div className="login-page-se-branding lg:hidden mb-6 sm:mb-8 md:mb-10 text-center relative z-10">
           <h1 className="text-5xl sm:text-6xl md:text-8xl font-serif text-gray-800 mb-3 leading-tight">
             Dorm Mart
@@ -286,15 +222,6 @@ function LoginPage() {
 
         <div className="w-full max-w-md md:max-w-xl relative z-10">
           <div className="p-4 sm:p-6 md:p-10 rounded-lg relative bg-[#2563eb]">
-            {/* Torn paper effect — hex blue avoids html.dark .bg-blue-600 global remap */}
-            <div
-              className="absolute inset-0 rounded-lg bg-[#2563eb]"
-              style={{
-                clipPath:
-                  "polygon(0 0, 100% 0, 100% 85%, 95% 90%, 100% 95%, 100% 100%, 0 100%)",
-              }}
-            ></div>
-
             <div className="relative z-10">
               <div className="text-center mb-4 sm:mb-6 md:mb-8">
                 <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 bg-black rounded-full mx-auto mb-3 sm:mb-4"></div>

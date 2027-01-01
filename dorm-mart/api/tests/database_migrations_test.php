@@ -119,6 +119,16 @@ expect_same($code, 0, "migrate_data.php succeeds\n{$err}");
 $seedAccounts = count_where($conn, 'SELECT COUNT(*) FROM user_accounts WHERE is_protected = 1');
 expect_same($seedAccounts > 0, true, 'fixture accounts are created and protected');
 
+// Every photo a fixture shows has to ship with the repo, or it is broken on a fresh clone.
+$missingPhotos = [];
+foreach (glob("{$root}/data/*.sql") ?: [] as $fixture) {
+    preg_match_all('#/(?:images|media)/[^\'"\s\\\\]+\.(?:jpe?g|png|webp|gif)#i', (string)file_get_contents($fixture), $photos);
+    foreach (array_unique($photos[0]) as $photo) {
+        if (!is_file("{$root}/data/test-images/" . basename($photo))) $missingPhotos[] = basename($fixture) . ": {$photo}";
+    }
+}
+expect_same($missingPhotos, [], 'every fixture photo is in data/test-images');
+
 $before = table_counts($conn, $database);
 
 // A tester added a listing while logged in as a fixture account.

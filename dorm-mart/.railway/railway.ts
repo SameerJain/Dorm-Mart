@@ -21,7 +21,7 @@ export default defineRailway(() => {
     healthcheck: "/",
     healthcheckTimeout: 120,
     replicas: { "us-west2": 1 },
-    domains: ["dormmart.me"],
+    domains: ["dormmart.me", "www.dormmart.me"],
     volumeMounts: { "/data/uploads": uploads },
   });
 

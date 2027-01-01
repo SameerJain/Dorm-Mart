@@ -54,7 +54,7 @@ export default function SearchResultList({ items, loading, error, onSelectItem }
                   >
                     {item.title}
                   </p>
-                  <p className="text-xs md:text-sm text-gray-600 dark:text-gray-400 min-w-0 flex items-baseline flex-wrap gap-x-1">
+                  <p className="text-xs md:text-sm text-gray-600 dark:text-gray-400 min-w-0 flex items-baseline flex-wrap gap-x-1 [overflow-wrap:anywhere]">
                     {item.itemCondition ? (
                       <>
                         <span className="font-medium">Condition:</span>{" "}

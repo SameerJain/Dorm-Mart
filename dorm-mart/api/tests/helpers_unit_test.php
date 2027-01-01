@@ -90,6 +90,17 @@ $_SERVER['REMOTE_ADDR'] = '192.0.2.5';
 $_SERVER['HTTP_X_FORWARDED_FOR'] = '1.1.1.1, 203.0.113.7';
 expect_same(request_client_ip(), '203.0.113.7', 'trusted edge uses appended client address');
 expect_same(login_request_ip(), '203.0.113.7', 'device history shares throttle trust rule');
+$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.20, 203.0.113.50';
+$_SERVER['HTTP_X_REAL_IP'] = '198.51.100.20';
+expect_same(login_request_ip(), '198.51.100.20', 'Railway visitor address wins over its edge server');
+$_SERVER['HTTP_X_REAL_IP'] = 'invalid';
+expect_same(request_client_ip(), '203.0.113.50', 'a malformed X-Real-IP is ignored');
+$_SERVER['HTTP_X_REAL_IP'] = '198.51.100.20';
+$_SERVER['REMOTE_ADDR'] = '192.0.3.5';
+expect_same(request_client_ip(), '192.0.3.5', 'an untrusted peer cannot forge X-Real-IP');
+$_SERVER['REMOTE_ADDR'] = '192.0.2.5';
+unset($_SERVER['HTTP_X_REAL_IP']);
+$_SERVER['HTTP_X_FORWARDED_FOR'] = '1.1.1.1, 203.0.113.7';
 expect_same(is_https_request(), true, 'trusted proxy can report HTTPS');
 expect_same(dm_request_scheme(), 'https', 'scheme agrees with HTTPS detection');
 $_SERVER['REMOTE_ADDR'] = '192.0.3.5';
@@ -115,6 +126,18 @@ foreach (['localhost', 'localhost:8080', '127.0.0.1', '127.0.0.1:18273', '[::1]:
 }
 foreach (['127.0.0.1.evil.test', '127.0.0.10', '[::1].evil.test', 'localhost:80.evil.test', 'dormmart.me'] as $host) {
     expect_same(dm_is_local_host($host), false, "{$host} is not local");
+}
+
+// --- main_site_redirect ---
+foreach ([
+    ['www.dormmart.me', '/', 'https://dormmart.me/'],
+    ['WWW.DormMart.me', '/about.html?ref=flyer', 'https://dormmart.me/about.html?ref=flyer'],
+    ['www.dormmart.me', '//evil.test/x', 'https://dormmart.me/evil.test/x'],
+    ['dormmart.me', '/', null],
+    ['www.dormmart.me.evil.test', '/', null],
+    ['localhost:8080', '/', null],
+] as [$host, $uri, $target]) {
+    expect_same(main_site_redirect($host, $uri), $target, "{$host}{$uri} goes to the right address");
 }
 
 // --- save_photo_without_metadata ---

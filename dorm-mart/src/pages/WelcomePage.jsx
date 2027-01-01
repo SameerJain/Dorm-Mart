@@ -11,10 +11,10 @@ function WelcomePage() {
   ];
 
   return (
-    <div className="h-dvh flex flex-col lg:flex-row pre-login-bg overflow-hidden">
+    <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
       <PreLoginBranding animate={true} animateText={true} />
 
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center [justify-content:safe_center] p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 md:p-8 md:pt-16 md:pb-8 lg:py-8 pb-[max(1rem,env(safe-area-inset-bottom))] h-dvh pre-login-bg relative overflow-y-auto overscroll-contain">
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center [justify-content:safe_center] p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 md:p-8 md:pt-16 md:pb-8 lg:py-8 pb-[max(1rem,env(safe-area-inset-bottom))] min-h-dvh lg:h-dvh pre-login-bg relative lg:overflow-y-auto lg:overscroll-contain">
         <div className="lg:hidden mb-6 sm:mb-8 md:mb-10 text-center relative z-10">
           <h1 className="text-5xl sm:text-6xl md:text-8xl font-serif text-gray-800 mb-3 leading-tight">
             Dorm Mart
@@ -30,14 +30,6 @@ function WelcomePage() {
 
         <div className="w-full max-w-md md:max-w-xl relative z-10">
           <div className="p-4 sm:p-6 md:p-10 rounded-lg relative bg-blue-600">
-            <div
-              className="absolute inset-0 rounded-lg bg-blue-600"
-              style={{
-                clipPath:
-                  "polygon(0 0, 100% 0, 100% 85%, 95% 90%, 100% 95%, 100% 100%, 0 100%)",
-              }}
-            ></div>
-
             <div className="relative z-10">
               <div className="text-center mb-6 sm:mb-8 md:mb-10">
                 <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 bg-black rounded-full mx-auto mb-4 sm:mb-5"></div>

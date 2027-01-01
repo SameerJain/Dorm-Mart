@@ -24,6 +24,12 @@ const ACTION_LABELS = {
   remove_blocked_word: "Removed blocked word",
 };
 
+// On phones each report becomes a stacked block, so its buttons are not off screen.
+const TABLE_CLASS = "min-w-full text-left text-sm max-md:block max-md:[&_tbody]:block max-md:[&_td]:block max-md:[&_td]:px-0 max-md:[&_td]:py-1 max-md:[&_thead]:sr-only max-md:[&_tr]:block max-md:[&_tr]:py-3";
+const LONG_TEXT = "[overflow-wrap:anywhere]";
+const CARD_CLASS = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800";
+const LINK_CLASS = "text-blue-600 hover:underline dark:text-blue-400";
+
 function Pager({ info, onPage, disabled }) {
   if (!info || (info.page === 0 && !info.has_more)) return null;
   return (
@@ -82,6 +88,42 @@ function ActionButton({ children, onClick, disabled = false, type = "button" }) 
   );
 }
 
+function SecondaryButton({ children, onClick, disabled }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold disabled:opacity-50 dark:border-gray-600">{children}</button>
+  );
+}
+
+// Moderators cannot ban each other, and a deleted account has nobody to ban.
+function BanButton({ userId, role, isBanned, noun = "user", disabled, onChangeBan }) {
+  if (!userId || role === "moderator") return null;
+  const banned = Boolean(Number(isBanned));
+  return (
+    <ActionButton disabled={disabled} onClick={() => onChangeBan(userId, banned)}>
+      {banned ? "Unban" : "Ban"} {noun}
+    </ActionButton>
+  );
+}
+
+function ReportTable({ columns, emptyText, children }) {
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className={TABLE_CLASS}>
+        <thead>
+          <tr className="border-b dark:border-gray-700">
+            {columns.map((column) => <th key={column} className="p-3">{column}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {children.length > 0 ? children : (
+            <tr><td colSpan={columns.length} className="p-6 text-center text-gray-500 dark:text-gray-400">{emptyText}</td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function ListingReportRow({ report, working, onResolve, onChangeBan, onConfirm }) {
   const [removalReason, setRemovalReason] = useState(report.reason);
   const [note, setNote] = useState("");
@@ -102,21 +144,21 @@ function ListingReportRow({ report, working, onResolve, onChangeBan, onConfirm }
   return (
     <tr className="border-b align-top dark:border-gray-700">
       <td className="p-3 capitalize">{report.status}</td>
-      <td className="max-w-xs p-3">
+      <td className={`max-w-xs p-3 ${LONG_TEXT}`}>
         {listingLive ? (
-          <Link className="font-semibold text-blue-600 hover:underline dark:text-blue-400" to={`/app/viewProduct/${report.product_id}`}>{report.listing_title}</Link>
+          <Link className={`font-semibold ${LINK_CLASS}`} to={`/app/viewProduct/${report.product_id}`}>{report.listing_title}</Link>
         ) : (
           <span className="font-semibold">{report.listing_title}</span>
         )}
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{listingLive ? `${report.item_status}${report.listing_price != null ? ` · $${Number(report.listing_price).toFixed(2)}` : ""}` : "Listing no longer exists"}</p>
         {isOpen && otherOpen > 0 && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">+{otherOpen} other open report{otherOpen === 1 ? "" : "s"}</p>}
       </td>
-      <td className="max-w-sm p-3">
+      <td className={`max-w-sm p-3 ${LONG_TEXT}`}>
         <p className="font-medium">{listingReportReasonLabel(report.reason)}</p>
         {report.details && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-600 dark:text-gray-400">{report.details}</p>}
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{formatDateTime(report.created_at)}</p>
       </td>
-      <td className="p-3 text-xs text-gray-600 dark:text-gray-400">Seller: {report.seller_name || "Deleted User"}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
+      <td className={`p-3 text-xs text-gray-600 dark:text-gray-400 ${LONG_TEXT}`}>Seller: {report.seller_name || "Deleted User"}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
       <td className="p-3">
         <div className="flex min-w-[14rem] flex-col gap-2">
           {isOpen && (
@@ -134,13 +176,20 @@ function ListingReportRow({ report, working, onResolve, onChangeBan, onConfirm }
               )}
               <div className="flex flex-wrap gap-2">
                 <ActionButton disabled={working} onClick={remove}>{listingLive ? "Remove listing" : "Resolve"}</ActionButton>
-                <button type="button" disabled={working} onClick={() => onResolve({ report_id: report.report_id, action: "dismiss" })} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold disabled:opacity-50 dark:border-gray-600">Dismiss</button>
+                <SecondaryButton disabled={working} onClick={() => onResolve({ report_id: report.report_id, action: "dismiss" })}>Dismiss</SecondaryButton>
               </div>
             </>
           )}
-          {report.seller_id && report.seller_role !== "moderator" && (
-            <div><ActionButton disabled={working} onClick={() => onChangeBan(report.seller_id, Boolean(Number(report.seller_is_banned)), "Reported listing")}>{Number(report.seller_is_banned) ? "Unban seller" : "Ban seller"}</ActionButton></div>
-          )}
+          <div className="empty:hidden">
+            <BanButton
+              userId={report.seller_id}
+              role={report.seller_role}
+              isBanned={report.seller_is_banned}
+              noun="seller"
+              disabled={working}
+              onChangeBan={(userId, banned) => onChangeBan(userId, banned, "Reported listing")}
+            />
+          </div>
         </div>
       </td>
     </tr>
@@ -160,7 +209,7 @@ export default function ModeratorDashboard() {
   const load = useCallback(async () => {
     setError("");
     const query = new URLSearchParams(
-      Object.entries(LIST_KEYS).map(([list, param]) => [param, String(pages[list] || 0)]),
+      Object.entries(LIST_KEYS).map(([list, param]) => [param, pages[list]]),
     ).toString();
     try {
       const [dashboardData, wordData] = await Promise.all([
@@ -197,7 +246,6 @@ export default function ModeratorDashboard() {
   }
 
   function changeBan(userId, isBanned, reason = "Unsafe chat activity") {
-    if (!userId) return;
     setConfirming({
       title: isBanned ? "Unban this user?" : "Ban this user?",
       description: isBanned
@@ -240,10 +288,16 @@ export default function ModeratorDashboard() {
       </div>
     );
   }
-  const pagination = dashboard.pagination || {};
-  const goToPage = (list) => (page) => setPages((current) => ({ ...current, [list]: Math.max(0, page) }));
+  const {
+    stats = {},
+    pagination = {},
+    listing_reports: listingReports = [],
+    reports = [],
+    flagged_messages: flaggedMessages = [],
+    recent_actions: recentActions = [],
+  } = dashboard;
+  const goToPage = (list) => (page) => setPages((current) => ({ ...current, [list]: page }));
 
-  const stats = dashboard?.stats || {};
   const cards = [
     ["Flagged messages", stats.flagged_messages || 0],
     ["Open reports", stats.open_reports || 0],
@@ -262,9 +316,9 @@ export default function ModeratorDashboard() {
             <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Flagged chat content is shown uncensored only on this protected page.</p>
           </div>
           <nav className="flex gap-3 text-sm font-semibold">
-            <Link className="text-blue-600 hover:underline dark:text-blue-400" to="/privacy-policy">Privacy Policy</Link>
-            <Link className="text-blue-600 hover:underline dark:text-blue-400" to="/terms-of-service">Terms of Service</Link>
-            <Link className="text-blue-600 hover:underline dark:text-blue-400" to="/safety">Public safety page</Link>
+            <Link className={LINK_CLASS} to="/privacy-policy">Privacy Policy</Link>
+            <Link className={LINK_CLASS} to="/terms-of-service">Terms of Service</Link>
+            <Link className={LINK_CLASS} to="/safety">Public safety page</Link>
           </nav>
         </header>
 
@@ -272,90 +326,72 @@ export default function ModeratorDashboard() {
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Moderation statistics">
           {cards.map(([label, value]) => (
-            <article key={label} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <article key={label} className={CARD_CLASS}>
               <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
               <p className="mt-1 text-3xl font-bold">{value}</p>
             </article>
           ))}
         </section>
 
-        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <section className={CARD_CLASS}>
           <h2 className="text-xl font-bold">Listing reports</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Removing a listing deletes it, closes its chats, resolves every open report on it, and notifies the seller with the reason below.</p>
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead><tr className="border-b dark:border-gray-700"><th className="p-3">Status</th><th className="p-3">Listing</th><th className="p-3">Report</th><th className="p-3">People</th><th className="p-3">Actions</th></tr></thead>
-              <tbody>
-                {(dashboard?.listing_reports || []).map((report) => (
-                  <ListingReportRow
-                    key={report.report_id}
-                    report={report}
-                    working={working}
-                    onResolve={(body) => post("resolve_listing_report.php", body)}
-                    onChangeBan={changeBan}
-                    onConfirm={setConfirming}
-                  />
-                ))}
-                {(dashboard?.listing_reports || []).length === 0 && <tr><td colSpan="5" className="p-6 text-center text-gray-500 dark:text-gray-400">No listing reports yet.</td></tr>}
-              </tbody>
-            </table>
-          </div>
+          <ReportTable columns={["Status", "Listing", "Report", "People", "Actions"]} emptyText="No listing reports yet.">
+            {listingReports.map((report) => (
+              <ListingReportRow
+                key={report.report_id}
+                report={report}
+                working={working}
+                onResolve={(body) => post("resolve_listing_report.php", body)}
+                onChangeBan={changeBan}
+                onConfirm={setConfirming}
+              />
+            ))}
+          </ReportTable>
           <Pager info={pagination.listing_reports} onPage={goToPage("listing_reports")} disabled={working} />
         </section>
 
-        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <section className={CARD_CLASS}>
           <h2 className="text-xl font-bold">User reports</h2>
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead><tr className="border-b dark:border-gray-700"><th className="p-3">Status</th><th className="p-3">Reported message</th><th className="p-3">Reason</th><th className="p-3">Context</th><th className="p-3">Actions</th></tr></thead>
-              <tbody>
-                {(dashboard?.reports || []).map((report) => (
-                  <tr key={report.report_id} className="border-b align-top dark:border-gray-700">
-                    <td className="p-3 capitalize">{report.status}</td>
-                    <td className="max-w-md p-3"><ModeratedMessageText message={report} /></td>
-                    <td className="p-3">{report.reason}</td>
-                    <td className="p-3 text-xs text-gray-600 dark:text-gray-400">Sender: {report.sender_name}<br />Conversation #{report.conv_id}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
-                    <td className="p-3"><div className="flex flex-wrap gap-2">
-                      {report.status === "open" && <>
-                        <ActionButton disabled={working} onClick={() => post("resolve_report.php", { report_id: report.report_id, status: "resolved" })}>Resolve</ActionButton>
-                        <button type="button" disabled={working} onClick={() => post("resolve_report.php", { report_id: report.report_id, status: "dismissed" })} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold disabled:opacity-50 dark:border-gray-600">Dismiss</button>
-                      </>}
-                      {report.reported_user_id && report.reported_user_role !== "moderator" && <ActionButton disabled={working} onClick={() => changeBan(report.reported_user_id, Boolean(Number(report.reported_user_is_banned)))}>{Number(report.reported_user_is_banned) ? "Unban user" : "Ban user"}</ActionButton>}
-                    </div></td>
-                  </tr>
-                ))}
-                {(dashboard?.reports || []).length === 0 && <tr><td colSpan="5" className="p-6 text-center text-gray-500 dark:text-gray-400">No reports yet.</td></tr>}
-              </tbody>
-            </table>
-          </div>
+          <ReportTable columns={["Status", "Reported message", "Reason", "Context", "Actions"]} emptyText="No reports yet.">
+            {reports.map((report) => (
+              <tr key={report.report_id} className="border-b align-top dark:border-gray-700">
+                <td className="p-3 capitalize">{report.status}</td>
+                <td className={`max-w-md p-3 ${LONG_TEXT}`}><ModeratedMessageText message={report} /></td>
+                <td className={`p-3 ${LONG_TEXT}`}>{report.reason}</td>
+                <td className={`p-3 text-xs text-gray-600 dark:text-gray-400 ${LONG_TEXT}`}>Sender: {report.sender_name}<br />Conversation #{report.conv_id}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
+                <td className="p-3"><div className="flex flex-wrap gap-2">
+                  {report.status === "open" && <>
+                    <ActionButton disabled={working} onClick={() => post("resolve_report.php", { report_id: report.report_id, status: "resolved" })}>Resolve</ActionButton>
+                    <SecondaryButton disabled={working} onClick={() => post("resolve_report.php", { report_id: report.report_id, status: "dismissed" })}>Dismiss</SecondaryButton>
+                  </>}
+                  <BanButton userId={report.reported_user_id} role={report.reported_user_role} isBanned={report.reported_user_is_banned} disabled={working} onChangeBan={changeBan} />
+                </div></td>
+              </tr>
+            ))}
+          </ReportTable>
           <Pager info={pagination.reports} onPage={goToPage("reports")} disabled={working} />
         </section>
 
-        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <section className={CARD_CLASS}>
           <h2 className="text-xl font-bold">Profanity-flagged messages</h2>
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead><tr className="border-b dark:border-gray-700"><th className="p-3">Raw message</th><th className="p-3">Sender</th><th className="p-3">Location</th><th className="p-3">Action</th></tr></thead>
-              <tbody>
-                {(dashboard?.flagged_messages || []).map((message) => (
-                  <tr key={message.message_id} className="border-b align-top dark:border-gray-700">
-                    <td className="max-w-xl p-3"><ModeratedMessageText message={message} /></td>
-                    <td className="p-3">{message.sender_fname}<br /><span className="text-xs text-gray-500 dark:text-gray-400">{message.sender_email || "Deleted account"}</span></td>
-                    <td className="p-3 text-xs">Conversation #{message.conv_id}<br />{formatDateTime(message.created_at)}</td>
-                    <td className="p-3"><div className="flex flex-wrap gap-2">
-                      <button type="button" disabled={working} onClick={() => post("clear_flag.php", { message_id: message.message_id })} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold disabled:opacity-50 dark:border-gray-600">Clear flag</button>
-                      {message.sender_id && message.sender_role !== "moderator" && <ActionButton disabled={working} onClick={() => changeBan(message.sender_id, Boolean(Number(message.sender_is_banned)))}>{Number(message.sender_is_banned) ? "Unban user" : "Ban user"}</ActionButton>}
-                    </div></td>
-                  </tr>
-                ))}
-                {(dashboard?.flagged_messages || []).length === 0 && <tr><td colSpan="4" className="p-6 text-center text-gray-500 dark:text-gray-400">No flagged messages.</td></tr>}
-              </tbody>
-            </table>
-          </div>
+          <ReportTable columns={["Raw message", "Sender", "Location", "Action"]} emptyText="No flagged messages.">
+            {flaggedMessages.map((message) => (
+              <tr key={message.message_id} className="border-b align-top dark:border-gray-700">
+                <td className={`max-w-xl p-3 ${LONG_TEXT}`}><ModeratedMessageText message={message} /></td>
+                <td className={`p-3 ${LONG_TEXT}`}>{message.sender_fname}<br /><span className="text-xs text-gray-500 dark:text-gray-400">{message.sender_email || "Deleted account"}</span></td>
+                <td className="p-3 text-xs">Conversation #{message.conv_id}<br />{formatDateTime(message.created_at)}</td>
+                <td className="p-3"><div className="flex flex-wrap gap-2">
+                  <SecondaryButton disabled={working} onClick={() => post("clear_flag.php", { message_id: message.message_id })}>Clear flag</SecondaryButton>
+                  <BanButton userId={message.sender_id} role={message.sender_role} isBanned={message.sender_is_banned} disabled={working} onChangeBan={changeBan} />
+                </div></td>
+              </tr>
+            ))}
+          </ReportTable>
           <Pager info={pagination.flagged_messages} onPage={goToPage("flagged_messages")} disabled={working} />
         </section>
 
-        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <section className={CARD_CLASS}>
           <h2 className="text-xl font-bold">Profanity word list</h2>
           <form className="mt-4 flex max-w-lg gap-2" onSubmit={addWord}>
             <input aria-label="Word or phrase to block" value={newWord} onChange={(event) => setNewWord(event.target.value)} maxLength={100} placeholder="Add a word or phrase" className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
@@ -363,7 +399,7 @@ export default function ModeratorDashboard() {
           </form>
           <div className="mt-4 flex flex-wrap gap-2">
             {words.map((word) => (
-              <span key={word} className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-sm dark:bg-gray-700">
+              <span key={word} className={`inline-flex max-w-full items-center gap-2 rounded-2xl bg-gray-100 px-3 py-1 text-sm dark:bg-gray-700 ${LONG_TEXT}`}>
                 {word}
                 <button type="button" disabled={working} onClick={() => post("profanity_words.php", { action: "delete", word })} aria-label={`Remove ${word}`} className="font-bold text-red-600 disabled:opacity-50">×</button>
               </span>
@@ -371,13 +407,13 @@ export default function ModeratorDashboard() {
           </div>
         </section>
 
-        {(dashboard.recent_actions || []).length > 0 && (
-          <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        {recentActions.length > 0 && (
+          <section className={CARD_CLASS}>
             <h2 className="text-xl font-bold">Recent moderator actions</h2>
             <ul className="mt-4 divide-y divide-gray-200 text-sm dark:divide-gray-700">
-              {dashboard.recent_actions.map((entry) => (
+              {recentActions.map((entry) => (
                 <li key={entry.action_id} className="flex flex-wrap justify-between gap-2 py-2">
-                  <span>
+                  <span className={LONG_TEXT}>
                     <span className="font-semibold">{ACTION_LABELS[entry.action] || entry.action}</span>
                     {entry.target_user_name ? ` · ${entry.target_user_name}` : ""}
                     {entry.details ? <span className="text-gray-600 dark:text-gray-400">{` · ${entry.details}`}</span> : null}
