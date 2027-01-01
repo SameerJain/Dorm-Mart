@@ -17,7 +17,7 @@ function isInstagramUrl(value) {
     const url = new URL(value.trim());
     return (
       url.protocol === "https:" &&
-      url.hostname.replace(/^www\./i, "").toLowerCase().endsWith("instagram.com") &&
+      /^(www\.)?instagram\.com$/i.test(url.hostname) &&
       url.pathname.length > 1
     );
   } catch {
