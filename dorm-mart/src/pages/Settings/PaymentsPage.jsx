@@ -90,17 +90,17 @@ export default function PaymentsPage() {
             </dl>
             <div className="flex flex-wrap gap-3 border-t border-gray-200 p-5 dark:border-gray-700">
               {!account.ready && (
-                <button type="button" onClick={startOnboarding} disabled={working} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60">
+                <button type="button" onClick={startOnboarding} disabled={working} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-60">
                   {account.connected ? "Continue Stripe Setup" : "Connect Stripe"}
                 </button>
               )}
               {account.connected && (
-                <a href={account.dashboard_url} target="_blank" rel="noreferrer" className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700">
+                <a href={account.dashboard_url} target="_blank" rel="noreferrer" className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700">
                   Open Stripe Dashboard
                 </a>
               )}
               {account.connected && (
-                <button type="button" onClick={disconnect} disabled={working} className="rounded-lg px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/30">
+                <button type="button" onClick={disconnect} disabled={working} className="rounded-lg px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 focus:outline-hidden focus:ring-2 focus:ring-red-500 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/30">
                   Disconnect
                 </button>
               )}

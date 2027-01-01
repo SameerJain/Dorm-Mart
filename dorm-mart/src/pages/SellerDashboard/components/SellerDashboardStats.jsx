@@ -176,7 +176,7 @@ function Insight({ label, value, detail, extra, stars, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={shell + " w-full transition-colors hover:bg-blue-800/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"}
+      className={shell + " w-full transition-colors hover:bg-blue-800/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"}
     >
       {body}
     </button>

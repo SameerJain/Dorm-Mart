@@ -125,7 +125,7 @@ function BuyerRatingModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="presentation"
       onClick={(e) => {
         if (!showConfirmModal && e.target === e.currentTarget) {
@@ -139,9 +139,9 @@ function BuyerRatingModal({
         aria-modal="true"
         aria-labelledby="buyer-rating-modal-title"
         tabIndex={-1}
-        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow-xl outline-none dark:bg-gray-800"
+        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow-xl outline-hidden dark:bg-gray-800"
       >
-        <div className="flex-shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-between">
+        <div className="shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-between">
           <h2 id="buyer-rating-modal-title" className="text-xl font-semibold text-gray-900 dark:text-gray-100">
             {existingRating ? "Buyer Rating" : "Rate Buyer"}
           </h2>
@@ -189,7 +189,7 @@ function BuyerRatingModal({
                     className="rounded-lg p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 min-w-0 overflow-hidden"
                   >
                     <p
-                      className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words"
+                      className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap wrap-break-word"
                     >
                       {existingRating.review_text}
                     </p>
@@ -264,7 +264,7 @@ function BuyerRatingModal({
       {showConfirmModal && (
         <ConfirmDialog
           title="Ready to Submit?"
-          description={<p className="break-words">{confirmMessage}</p>}
+          description={<p className="wrap-break-word">{confirmMessage}</p>}
           tone="primary"
           onConfirm={async () => {
             if (!confirmCallback) return resetConfirmation();
@@ -275,7 +275,7 @@ function BuyerRatingModal({
             }
           }}
           onCancel={resetConfirmation}
-          layerClassName="z-[70]"
+          layerClassName="z-70"
         />
       )}
     </div>

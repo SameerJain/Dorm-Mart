@@ -62,7 +62,7 @@ export default function LegalDocumentPage({ documentKey }) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-[44px] items-center rounded-lg border border-blue-200 px-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-none focus:ring-4 focus:ring-blue-300"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-blue-200 px-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-hidden focus:ring-4 focus:ring-blue-300"
           >
             Download or print (PDF)
           </button>
@@ -80,7 +80,7 @@ export default function LegalDocumentPage({ documentKey }) {
             <button
               type="button"
               onClick={() => navigate("/safety")}
-              className="font-semibold text-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+              className="font-semibold text-blue-700 hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-300"
             >
               See how reports are handled
             </button>{" "}
@@ -99,7 +99,7 @@ export default function LegalDocumentPage({ documentKey }) {
                   <button
                     type="button"
                     onClick={() => jumpTo(section.title)}
-                    className="text-left text-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+                    className="text-left text-blue-700 hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-300"
                   >
                     {section.title}
                   </button>
@@ -115,7 +115,7 @@ export default function LegalDocumentPage({ documentKey }) {
               <h2
                 id={sectionId(section.title)}
                 tabIndex={-1}
-                className="scroll-mt-4 text-xl font-bold text-gray-900 outline-none sm:text-2xl"
+                className="scroll-mt-4 text-xl font-bold text-gray-900 outline-hidden sm:text-2xl"
               >
                 {section.title}
               </h2>

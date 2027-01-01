@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { preferenceChanges } from "../../../pages/Settings/userPreferencesUtils";
 
 describe("preferenceChanges", () => {
@@ -51,8 +51,8 @@ describe("preferenceChanges properties", () => {
     interests: fc.array(fc.string()),
   });
 
-  it("never sends theme, whatever the saved and current themes are", () => {
-    fc.assert(
+  it("never sends theme, whatever the saved and current themes are", async () => {
+    await fc.assert(
       fc.property(
         preferences,
         preferences,
@@ -73,8 +73,8 @@ describe("preferenceChanges properties", () => {
     );
   });
 
-  it("is null exactly when neither owned field changed, including a reorder", () => {
-    fc.assert(
+  it("is null exactly when neither owned field changed, including a reorder", async () => {
+    await fc.assert(
       fc.property(preferences, preferences, (saved, current) => {
         const unchanged =
           saved.promoFrequency === current.promoFrequency &&

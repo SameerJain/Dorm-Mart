@@ -19,7 +19,7 @@ export default function IdleTimeoutModal({ showWarning, secondsLeft, onStay }) {
       title="Still there?"
       description="You've been inactive for a while. For your security you'll be signed out soon."
       onClose={onStay}
-      layerClassName="z-[60]"
+      layerClassName="z-60"
     >
       <p
         aria-hidden="true"
@@ -33,7 +33,7 @@ export default function IdleTimeoutModal({ showWarning, secondsLeft, onStay }) {
       <button
         type="button"
         onClick={onStay}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-blue-800"
+        className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:bg-blue-800"
       >
         Stay signed in
       </button>

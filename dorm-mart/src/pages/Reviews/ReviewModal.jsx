@@ -326,7 +326,7 @@ function ReviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="presentation"
       onClick={(e) => {
         if (!showConfirmModal && e.target === e.currentTarget) {
@@ -340,12 +340,12 @@ function ReviewModal({
         aria-modal="true"
         aria-labelledby="review-modal-title"
         tabIndex={-1}
-        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full flex flex-col overflow-hidden outline-none"
+        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full flex flex-col overflow-hidden outline-hidden"
         style={{
           maxHeight: "90dvh",
         }}
       >
-        <div className="flex-shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-between">
+        <div className="shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-between">
           <h2 id="review-modal-title" className="text-xl font-semibold text-gray-900 dark:text-gray-100">
             {mode === "create" ? "Leave a Review" : "Review"}
           </h2>
@@ -532,7 +532,7 @@ function ReviewModal({
                 <div
                   className="rounded-lg p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 overflow-hidden"
                 >
-                  <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words">
+                  <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap wrap-break-word">
                     {reviewText}
                   </p>
                 </div>
@@ -563,7 +563,7 @@ function ReviewModal({
       {showConfirmModal && (
         <ConfirmDialog
           title={pendingSubmit ? "Ready to Submit?" : "Discard Review?"}
-          description={<p className="break-words">{confirmMessage}</p>}
+          description={<p className="wrap-break-word">{confirmMessage}</p>}
           tone="primary"
           onConfirm={async () => {
             if (!confirmCallback) return resetConfirmation();
@@ -574,7 +574,7 @@ function ReviewModal({
             }
           }}
           onCancel={resetConfirmation}
-          layerClassName="z-[70]"
+          layerClassName="z-70"
         />
       )}
     </div>

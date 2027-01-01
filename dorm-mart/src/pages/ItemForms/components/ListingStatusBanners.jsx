@@ -26,7 +26,7 @@ export default function ListingStatusBanners({
         <div className="mb-4 rounded-lg border-2 border-amber-500 dark:border-amber-600 bg-amber-50 dark:bg-amber-950/20 p-4">
           <div className="flex items-start gap-3">
             <svg
-              className="w-6 h-6 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"
+              className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"

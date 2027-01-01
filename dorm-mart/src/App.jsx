@@ -85,7 +85,7 @@ function PreLoginLayout() {
     <>
       <SkipToContent />
       <RouteAnnouncer />
-      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="outline-none">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="outline-hidden">
         <Outlet />
       </main>
     </>

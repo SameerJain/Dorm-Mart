@@ -26,8 +26,8 @@ const ACTION_LABELS = {
 
 // On phones each report becomes a stacked block, so its buttons are not off screen.
 const TABLE_CLASS = "min-w-full text-left text-sm max-md:block max-md:[&_tbody]:block max-md:[&_td]:block max-md:[&_td]:px-0 max-md:[&_td]:py-1 max-md:[&_thead]:sr-only max-md:[&_tr]:block max-md:[&_tr]:py-3";
-const LONG_TEXT = "[overflow-wrap:anywhere]";
-const CARD_CLASS = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800";
+const LONG_TEXT = "wrap-anywhere";
+const CARD_CLASS = "rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800";
 const LINK_CLASS = "text-blue-600 hover:underline dark:text-blue-400";
 
 function Pager({ info, onPage, disabled }) {
@@ -61,7 +61,7 @@ function ModeratedMessageText({ message }) {
     <div className="space-y-1">
       <p className="whitespace-pre-wrap">{message.content}</p>
       {edited && original != null && original !== message.content && (
-        <p className="whitespace-pre-wrap rounded bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <p className="whitespace-pre-wrap rounded-sm bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <span className="font-semibold">Before edit: </span>
           {original}
         </p>
@@ -160,7 +160,7 @@ function ListingReportRow({ report, working, onResolve, onChangeBan, onConfirm }
       </td>
       <td className={`p-3 text-xs text-gray-600 dark:text-gray-400 ${LONG_TEXT}`}>Seller: {report.seller_name || "Deleted User"}<br />Reporter: {report.reporter_name || "Deleted User"}</td>
       <td className="p-3">
-        <div className="flex min-w-[14rem] flex-col gap-2">
+        <div className="flex min-w-56 flex-col gap-2">
           {isOpen && (
             <>
               {listingLive && (

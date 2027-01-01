@@ -73,7 +73,7 @@ export default function ReviewImageGallery({ review, viewMode }) {
                 type="button"
                 onClick={() => setSelectedImage(imageUrl)}
                 aria-label={`Enlarge review attachment ${index + 1}`}
-                className="flex h-full w-full items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="flex h-full w-full items-center justify-center rounded-lg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <img
                   src={reviewImageUrl(imageUrl)}
@@ -105,7 +105,7 @@ export default function ReviewImageGallery({ review, viewMode }) {
               type="button"
               onClick={() => setSelectedImage(imageUrl)}
               aria-label={`Enlarge review attachment ${index + 1}`}
-              className={`${thumbnailFrameClass} focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
+              className={`${thumbnailFrameClass} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500`}
             >
               <img
                 src={reviewImageUrl(imageUrl)}
@@ -119,7 +119,7 @@ export default function ReviewImageGallery({ review, viewMode }) {
 
       {selectedImage && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-75 p-4"
+          className="fixed inset-0 z-60 flex items-center justify-center bg-black/75 p-4"
           role="presentation"
           onClick={(e) => e.target === e.currentTarget && setSelectedImage(null)}
         >

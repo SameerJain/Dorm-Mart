@@ -162,7 +162,7 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
     ) {
       return (
         <svg
-          className={`w-5 h-5 ${visual.iconColor} flex-shrink-0 mt-0.5`}
+          className={`w-5 h-5 ${visual.iconColor} shrink-0 mt-0.5`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -178,12 +178,12 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
     }
     if (messageType === "confirm_denied" || localStatus === "declined") {
       return (
-        <CloseIcon className={`w-5 h-5 ${visual.iconColor} flex-shrink-0 mt-0.5`} />
+        <CloseIcon className={`w-5 h-5 ${visual.iconColor} shrink-0 mt-0.5`} />
       );
     }
     if (messageType === "confirm_request") return null;
     return (
-      <InfoIcon className={`w-5 h-5 ${visual.iconColor} flex-shrink-0 mt-0.5`} />
+      <InfoIcon className={`w-5 h-5 ${visual.iconColor} shrink-0 mt-0.5`} />
     );
   };
 
@@ -256,7 +256,7 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
                   {titleText}
                 </p>
                 <span
-                  className={`text-xs font-semibold flex-shrink-0 whitespace-nowrap ${
+                  className={`text-xs font-semibold shrink-0 whitespace-nowrap ${
                     visualTone === "success"
                       ? "text-green-800 dark:text-green-200"
                       : visualTone === "danger"
@@ -288,7 +288,7 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
               >
                 <div className="flex items-center gap-2">
                   {hasPriceChange && (
-                    <WarningIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0" />
+                    <WarningIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
                   )}
                   <p
                     className={`text-sm ${hasPriceChange ? "text-orange-600 dark:text-orange-300" : visual.textColor}`}
@@ -311,10 +311,10 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
             )}
             {meetLocation && (
               <p
-                className={`text-sm ${visual.textColor} break-words overflow-hidden min-w-0`}
+                className={`text-sm ${visual.textColor} wrap-break-word overflow-hidden min-w-0`}
               >
                 <span className="font-semibold">Location:</span>{" "}
-                <span className="break-words">{meetLocation}</span>
+                <span className="wrap-break-word">{meetLocation}</span>
               </p>
             )}
             {sellerNotes && (
@@ -325,7 +325,7 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
                   Notes
                 </p>
                 <p
-                  className={`text-sm whitespace-pre-wrap break-words overflow-hidden ${visual.textColor} opacity-90`}
+                  className={`text-sm whitespace-pre-wrap wrap-break-word overflow-hidden ${visual.textColor} opacity-90`}
                 >
                   {sellerNotes}
                 </p>
@@ -338,12 +338,12 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
                 >
                   Reason
                 </p>
-                <p className={`text-sm font-medium break-words ${visual.textColor}`}>
+                <p className={`text-sm font-medium wrap-break-word ${visual.textColor}`}>
                   {failureReasonLabel}
                 </p>
                 {failureReasonNotes && (
                   <p
-                    className={`text-sm whitespace-pre-wrap break-words overflow-hidden ${visual.textColor} opacity-90 mt-0.5`}
+                    className={`text-sm whitespace-pre-wrap wrap-break-word overflow-hidden ${visual.textColor} opacity-90 mt-0.5`}
                   >
                     {failureReasonNotes}
                   </p>
@@ -381,14 +381,14 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
               <button
                 onClick={() => handleAction("accept")}
                 disabled={isResponding}
-                className="flex-1 px-4 py-2 bg-green-700 hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-800 text-white text-sm font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-green-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2 bg-green-700 hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-800 text-white text-sm font-semibold rounded-lg transition-colors focus:outline-hidden focus:ring-2 focus:ring-green-400 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isResponding ? "Sending…" : "Confirm"}
               </button>
               <button
                 onClick={() => handleAction("decline")}
                 disabled={isResponding}
-                className="flex-1 px-4 py-2 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-900/30 text-sm font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-900/30 text-sm font-semibold rounded-lg transition-colors focus:outline-hidden focus:ring-2 focus:ring-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isResponding ? "Sending…" : "Deny"}
               </button>

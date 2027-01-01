@@ -112,7 +112,7 @@ function AboutUs() {
   return (
     <SettingsLayout>
       <div className="mx-auto max-w-6xl">
-        <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 to-blue-500 px-6 py-10 text-center text-white sm:px-10">
+        <section className="overflow-hidden rounded-2xl bg-linear-to-br from-blue-700 to-blue-500 px-6 py-10 text-center text-white sm:px-10">
           <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-blue-100">
             Behind Dorm Mart
           </p>
@@ -132,7 +132,7 @@ function AboutUs() {
           {developers.map((developer) => (
             <article
               key={developer.email}
-              className="flex flex-col items-center rounded-2xl border border-gray-200 bg-gray-50 px-6 py-8 text-center shadow-sm dark:border-gray-700 dark:bg-gray-900"
+              className="flex flex-col items-center rounded-2xl border border-gray-200 bg-gray-50 px-6 py-8 text-center shadow-xs dark:border-gray-700 dark:bg-gray-900"
             >
               <DeveloperPhoto developer={developer} />
               <h2 className="mt-5 text-2xl font-bold text-gray-900 dark:text-white">
@@ -145,14 +145,14 @@ function AboutUs() {
                 {developer.contribution}
               </p>
               {/* Shown as text so it can be copied; the Email button below opens mail. */}
-              <p className="mt-5 select-all break-words text-sm font-medium text-gray-700 dark:text-gray-200">
+              <p className="mt-5 select-all wrap-break-word text-sm font-medium text-gray-700 dark:text-gray-200">
                 {developer.email}
               </p>
 
               <div className="mt-5 grid w-full grid-cols-1 gap-2 sm:grid-cols-3">
                 <a
                   href={`mailto:${developer.email}`}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-2 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-800 dark:hover:bg-blue-900"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-2 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-800 dark:hover:bg-blue-900"
                 >
                   <EmailIcon />
                   Email
@@ -161,7 +161,7 @@ function AboutUs() {
                   href={developer.linkedin}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-lg bg-[#0A66C2] px-2 py-2.5 text-sm font-semibold text-white transition hover:bg-[#084d92] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-[#0A66C2] px-2 py-2.5 text-sm font-semibold text-white transition hover:bg-[#084d92] focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                 >
                   <LinkedInIcon />
                   LinkedIn
@@ -170,7 +170,7 @@ function AboutUs() {
                   href={developer.github}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-lg bg-gray-800 px-2 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-gray-700 dark:hover:bg-gray-600"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-gray-800 px-2 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-gray-700 dark:hover:bg-gray-600"
                 >
                   <GitHubIcon />
                   GitHub

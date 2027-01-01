@@ -23,8 +23,8 @@ jobs:
     name: Frontend lint and tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -49,14 +49,14 @@ jobs:
     name: PHP lint, PHPStan and tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
           extensions: mysqli, gd, exif, curl, mbstring
           tools: composer:v2, phpstan:2
           coverage: none
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       # vendor/ is committed, but the profanity word list inside it is gitignored.
@@ -88,7 +88,7 @@ jobs:
       DB_PASSWORD: ci-only-root
       DB_NAME: dorm_mart_ci
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
@@ -97,7 +97,7 @@ jobs:
           ini-values: upload_max_filesize=26M, post_max_size=64M
           tools: composer:v2
           coverage: none
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: composer install --no-interaction --no-progress --prefer-dist

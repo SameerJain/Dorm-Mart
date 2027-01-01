@@ -67,7 +67,7 @@ function FAQPage() {
                 type="button"
                 onClick={() => setActiveView(tab.id)}
                 className={`
-                  flex-shrink-0 md:flex-none
+                  shrink-0 md:flex-none
                   text-left px-3 sm:px-4 py-2 text-sm sm:text-base rounded-md border
                   whitespace-nowrap
                   ${

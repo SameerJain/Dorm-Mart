@@ -9,12 +9,12 @@ export default function HomeFeedTabs({
 }) {
   return (
     <div className="w-full px-1 sm:px-2 md:px-3 pt-4">
-      <div className="grid grid-cols-1 lg:grid-cols-[0.32fr,1fr] gap-3 items-stretch">
-        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-sm p-4 flex flex-col gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-[0.32fr_1fr] gap-3 items-stretch">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-xs p-4 flex flex-col gap-3">
           <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
             Quick Search
           </p>
-          <div className="flex flex-wrap gap-2 max-h-[7.5rem] overflow-y-auto pr-1">
+          <div className="flex flex-wrap gap-2 max-h-30 overflow-y-auto pr-1">
             {quickFilterCategories.map((category) => (
               <button
                 key={category}
@@ -31,7 +31,7 @@ export default function HomeFeedTabs({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-sm px-4 py-4 flex flex-col gap-3">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-xs px-4 py-4 flex flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="uppercase text-xs md:text-sm text-gray-500 dark:text-gray-400 tracking-[0.35em] mb-1">
@@ -67,7 +67,7 @@ export default function HomeFeedTabs({
                   onClick={() => onSelectTab("forYou")}
                   className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
                     activeTab === "forYou"
-                      ? "bg-blue-600 text-white shadow dark:bg-blue-800"
+                      ? "bg-blue-600 text-white shadow-sm dark:bg-blue-800"
                       : "text-gray-700 hover:text-gray-900 dark:text-gray-200 dark:hover:text-white"
                   }`}
                 >
@@ -80,7 +80,7 @@ export default function HomeFeedTabs({
                   onClick={() => onSelectTab("explore")}
                   className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
                     activeTab === "explore"
-                      ? "bg-blue-600 text-white shadow dark:bg-blue-800"
+                      ? "bg-blue-600 text-white shadow-sm dark:bg-blue-800"
                       : "text-gray-700 dark:text-gray-200"
                   }`}
                 >

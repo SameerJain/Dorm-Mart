@@ -80,7 +80,7 @@ export default function ReportListingButton({ productId, title }) {
         onClick={() => setOpen(true)}
         aria-label="Report this listing"
         title="Report this listing"
-        className="flex-shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-1 coarse:min-h-[44px] coarse:text-sm text-xs font-medium text-red-600 hover:bg-red-50 dark:text-[#b88989] dark:hover:text-[#c99b9b] dark:hover:bg-red-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+        className="shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-1 coarse:min-h-[44px] coarse:text-sm text-xs font-medium text-red-600 hover:bg-red-50 dark:text-[#b88989] dark:hover:text-[#c99b9b] dark:hover:bg-red-950/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
       >
         <FlagIcon className="h-4 w-4" />
         <span>Report</span>
@@ -88,7 +88,7 @@ export default function ReportListingButton({ productId, title }) {
 
       {open ? (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-70 flex items-center justify-center bg-black/40 p-4"
           role="presentation"
           onClick={(event) => event.target === event.currentTarget && close()}
         >
@@ -114,14 +114,14 @@ export default function ReportListingButton({ productId, title }) {
             ) : (
               <form onSubmit={submit} className="px-6 py-6">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400">
                     <FlagIcon className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
                     <h2 id="report-listing-title" className="text-xl font-bold text-gray-900 dark:text-gray-100">
                       Report listing
                     </h2>
-                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-300 break-words">
+                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-300 wrap-break-word">
                       Why should &ldquo;{title}&rdquo; be removed? Moderators review every report.
                     </p>
                   </div>
@@ -160,7 +160,7 @@ export default function ReportListingButton({ productId, title }) {
                     rows={3}
                     wrap="soft"
                     style={{ overflowWrap: "anywhere" }}
-                    className="mt-1 w-full min-w-0 max-w-full resize-y whitespace-pre-wrap break-words overflow-x-hidden rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900 focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-red-900"
+                    className="mt-1 w-full min-w-0 max-w-full resize-y whitespace-pre-wrap wrap-break-word overflow-x-hidden rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900 focus:border-red-400 focus:outline-hidden focus:ring-2 focus:ring-red-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-red-900"
                   />
                 </label>
                 <p className="mt-1 text-right text-xs text-gray-400">

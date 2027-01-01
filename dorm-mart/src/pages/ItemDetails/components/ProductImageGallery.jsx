@@ -36,7 +36,7 @@ export default function ProductImageGallery({ photoUrls = [], title }) {
   return (
     <section className={`flex gap-3 items-start justify-center lg:sticky lg:top-20 ${isMobileDevice ? "flex-col" : ""}`}>
       {hasMultiplePhotos && !isMobileDevice ? (
-        <div className="hidden md:flex md:flex-col gap-2 md:max-h-[32rem] overflow-y-auto shrink-0 p-0.5">
+        <div className="hidden md:flex md:flex-col gap-2 md:max-h-128 overflow-y-auto shrink-0 p-0.5">
           {photoUrls.map((url, idx) => (
             <GalleryThumb
               key={`thumb-${idx}`}
@@ -50,7 +50,7 @@ export default function ProductImageGallery({ photoUrls = [], title }) {
       ) : null}
 
       <div
-        className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-sm w-full max-w-[28rem] md:max-w-[32rem] aspect-square mx-auto overflow-hidden relative"
+        className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-xs w-full max-w-md md:max-w-lg aspect-square mx-auto overflow-hidden relative"
         style={isMobileDevice && hasMultiplePhotos ? { touchAction: "pan-y pinch-zoom" } : undefined}
         onTouchStart={(event) => {
           touchStart.current = isMobileDevice && hasMultiplePhotos && event.touches.length === 1
@@ -98,7 +98,7 @@ export default function ProductImageGallery({ photoUrls = [], title }) {
               aria-label={`Show media ${idx + 1}`}
               aria-current={idx === activeIdx ? "true" : undefined}
               onClick={() => setActiveIdx(idx)}
-              className="h-11 w-11 flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="h-11 w-11 flex items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <span className={`h-3 w-3 rounded-full ${idx === activeIdx ? "bg-blue-600" : "bg-gray-300 dark:bg-gray-600"}`} />
             </button>
@@ -130,7 +130,7 @@ function GalleryArrowButton({ direction, onClick, disabled }) {
     <button
       type="button"
       onClick={onClick}
-      className={`absolute ${isPrevious ? "left-2" : "right-2"} top-1/2 -translate-y-1/2 h-12 w-12 p-0 rounded-full flex items-center justify-center bg-gray-950/75 hover:bg-blue-600 text-white shadow-lg backdrop-blur-sm transition duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300/70`}
+      className={`absolute ${isPrevious ? "left-2" : "right-2"} top-1/2 -translate-y-1/2 h-12 w-12 p-0 rounded-full flex items-center justify-center bg-gray-950/75 hover:bg-blue-600 text-white shadow-lg backdrop-blur-xs transition duration-150 hover:scale-105 active:scale-95 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-blue-300/70`}
       aria-label={`${isPrevious ? "Previous" : "Next"} media`}
     >
       <svg
@@ -185,7 +185,7 @@ function GalleryMedia({ url, alt, controls = false }) {
           className="h-full w-full object-cover"
         />
         <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-          <span className="h-6 w-6 rounded-full bg-blue-600/90 text-white shadow flex items-center justify-center">
+          <span className="h-6 w-6 rounded-full bg-blue-600/90 text-white shadow-sm flex items-center justify-center">
             <svg className="h-3 w-3 translate-x-px" viewBox="0 0 24 24" fill="currentColor">
               <path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5Z" />
             </svg>

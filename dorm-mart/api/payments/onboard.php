@@ -90,7 +90,6 @@ try {
             'type' => 'account_onboarding',
             'account_onboarding' => [
                 'collection_options' => ['fields' => 'eventually_due'],
-                'configurations' => ['merchant'],
                 'refresh_url' => dm_frontend_url('/app/setting/payments?stripe=refresh'),
                 'return_url' => dm_frontend_url('/app/setting/payments?stripe=return'),
             ],

@@ -85,6 +85,10 @@ export function resolveStoredImageUrl(raw, apiBase) {
   return s;
 }
 
+/**
+ * @param {string | null | undefined} raw
+ * @param {{apiBase?: string, publicBase?: string, proxyUnknown?: boolean}} [options]
+ */
 export function resolveProductPhotoUrl(
   raw,
   { apiBase, publicBase = "", proxyUnknown = false } = {},

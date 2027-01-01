@@ -127,7 +127,7 @@ export default function TwoFactorAuthentication() {
                   maxLength={64}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="h-11 w-full max-w-md rounded-xl border border-slate-300 bg-white px-4 text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                  className="h-11 w-full max-w-md rounded-xl border border-slate-300 bg-white px-4 text-gray-900 outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                 />
               </div>
             )}

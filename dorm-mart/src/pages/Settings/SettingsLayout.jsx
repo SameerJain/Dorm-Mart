@@ -70,7 +70,7 @@ function SettingsLayout({ children }) {
     <div
       className="h-[calc(100dvh-var(--nav-h,64px))] w-full flex flex-col bg-gray-50 dark:bg-gray-900 overflow-hidden"
     >
-      <div className="lg:hidden px-4 py-2 short:py-0.5 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex-shrink-0">
+      <div className="lg:hidden px-4 py-2 short:py-0.5 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0">
         <button
           onClick={() => setShowMobileMenu(!showMobileMenu)}
           aria-expanded={showMobileMenu}
@@ -94,7 +94,7 @@ function SettingsLayout({ children }) {
       </div>
 
       <div className="grid flex-1 w-full grid-cols-1 lg:grid-cols-[280px_1fr] gap-3 lg:gap-6 px-3 sm:px-6 pt-3 sm:pt-6 pb-4 sm:pb-8 min-h-0">
-        <aside className="hidden h-full rounded-xl p-0 text-white shadow bg-blue-600 dark:bg-blue-800 dark:shadow-lg dark:shadow-black/25 dark:ring-1 dark:ring-white/10 lg:block">
+        <aside className="hidden h-full rounded-xl p-0 text-white shadow-sm bg-blue-600 dark:bg-blue-800 dark:shadow-lg dark:shadow-black/25 dark:ring-1 dark:ring-white/10 lg:block">
           <div className="px-4 py-3">
             <h2 className="text-xl font-serif font-semibold">Settings</h2>
           </div>
@@ -113,7 +113,7 @@ function SettingsLayout({ children }) {
           }`}
         >
           <div
-            className="absolute inset-0 bg-black bg-opacity-50"
+            className="absolute inset-0 bg-black/50"
             role="presentation"
             onClick={() => setShowMobileMenu(false)}
           ></div>
@@ -143,7 +143,7 @@ function SettingsLayout({ children }) {
           </aside>
         </div>
 
-        <div className="h-full rounded-xl bg-white dark:bg-gray-800 p-4 sm:p-6 pb-10 sm:pb-12 shadow overflow-auto overscroll-contain min-h-0">
+        <div className="h-full rounded-xl bg-white dark:bg-gray-800 p-4 sm:p-6 pb-10 sm:pb-12 shadow-sm overflow-auto overscroll-contain min-h-0">
           {children}
         </div>
       </div>

@@ -2,7 +2,7 @@ import { formatDateTime } from "../../../utils/formatters";
 
 // Stryker disable StringLiteral,ObjectLiteral: Tailwind class tables. Tests pin which
 // entry a request gets; pinning the class text itself would only restate it.
-export const BADGE_BASE = "px-2 py-1 text-xs font-semibold rounded";
+export const BADGE_BASE = "px-2 py-1 text-xs font-semibold rounded-sm";
 
 const STATUS_BADGE_CLASSES = {
   pending:

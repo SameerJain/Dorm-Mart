@@ -14,7 +14,7 @@ export default function ProductActionsPanel({
   onEditListing,
 }) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-sm p-4 w-full relative">
+    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700/70 shadow-xs p-4 w-full relative">
       {!isSellerViewingOwnProduct && normalized && (
         <WishlistButton
           isInWishlist={isInWishlist}
@@ -35,7 +35,7 @@ export default function ProductActionsPanel({
           <>
             <div className="mb-3 p-3 bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-700 rounded-lg w-full">
               <div className="flex items-start gap-2">
-                <EyeIcon className="w-5 h-5 text-yellow-600 dark:text-yellow-400 flex-shrink-0 mt-0.5" />
+                <EyeIcon className="w-5 h-5 text-yellow-600 dark:text-yellow-400 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-lg font-semibold text-yellow-900 dark:text-yellow-100 mb-1">
                     Buyer's Perspective View

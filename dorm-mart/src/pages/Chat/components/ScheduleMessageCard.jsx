@@ -199,7 +199,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
         <div className="flex items-center gap-2 min-w-0">
           {messageType === "schedule_expired" ? (
             <svg
-              className={`w-5 h-5 ${config.iconColor} flex-shrink-0`}
+              className={`w-5 h-5 ${config.iconColor} shrink-0`}
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -213,10 +213,10 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
             </svg>
           ) : messageType === "schedule_cancelled" ||
             localResponseStatus === "declined" ? (
-            <CloseIcon className={`w-5 h-5 ${config.iconColor} flex-shrink-0`} />
+            <CloseIcon className={`w-5 h-5 ${config.iconColor} shrink-0`} />
           ) : (
             <svg
-              className={`w-5 h-5 ${config.iconColor} flex-shrink-0`}
+              className={`w-5 h-5 ${config.iconColor} shrink-0`}
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -230,7 +230,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
             </svg>
           )}
           <p
-            className={`font-bold text-base ${config.textColor} break-words block min-w-0 flex-1`}
+            className={`font-bold text-base ${config.textColor} wrap-break-word block min-w-0 flex-1`}
           >
             {displayMessage}
           </p>
@@ -251,11 +251,11 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
               >
                 <div className="flex items-center gap-2">
                   {isPriceHigher && (
-                    <WarningIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0" />
+                    <WarningIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
                   )}
                   {isPriceLower && (
                     <svg
-                      className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0"
+                      className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -291,10 +291,10 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
             )}
             {isTrade && metadata.trade_item_description && (
               <p
-                className={`text-sm font-semibold ${config.textColor} mt-1 min-w-0 break-words`}
+                className={`text-sm font-semibold ${config.textColor} mt-1 min-w-0 wrap-break-word`}
               >
                 <span className="font-bold">Trade:</span>{" "}
-                <span className="break-words">
+                <span className="wrap-break-word">
                   {metadata.trade_item_description}
                 </span>
               </p>
@@ -326,15 +326,15 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {hasLocationChange && (
-                    <WarningIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0" />
+                    <WarningIcon className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
                   )}
                   <p
-                    className={`text-sm ${hasLocationChange ? "text-orange-600 dark:text-orange-300" : config.textColor} min-w-0 flex-1 break-words`}
+                    className={`text-sm ${hasLocationChange ? "text-orange-600 dark:text-orange-300" : config.textColor} min-w-0 flex-1 wrap-break-word`}
                   >
                     <span className="font-semibold">Location:</span>{" "}
-                    <span className="break-words">{meetLocation}</span>
+                    <span className="wrap-break-word">{meetLocation}</span>
                     {hasLocationChange && originalMeetLocation && (
-                      <span className="text-xs ml-1 opacity-75 break-words">
+                      <span className="text-xs ml-1 opacity-75 wrap-break-word">
                         (was {originalMeetLocation})
                       </span>
                     )}
@@ -344,10 +344,10 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
             )}
             {description && (
               <p
-                className={`text-sm ${config.textColor} break-words overflow-hidden`}
+                className={`text-sm ${config.textColor} wrap-break-word overflow-hidden`}
               >
                 <span className="font-semibold">Description:</span>{" "}
-                <span className="break-words">{description}</span>
+                <span className="wrap-break-word">{description}</span>
               </p>
             )}
             {verificationCode && (

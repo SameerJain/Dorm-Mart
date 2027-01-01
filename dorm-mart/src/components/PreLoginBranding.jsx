@@ -12,7 +12,7 @@ function PreLoginBranding({ animate = false, animateText = false }) {
           }}
         ></div>
 
-        <div className="absolute inset-0 bg-black bg-opacity-30"></div>
+        <div className="absolute inset-0 bg-black/30"></div>
 
         <div className="relative z-10 h-full flex flex-col justify-center items-center p-4 lg:p-8">
           <div className="text-center w-full px-4">

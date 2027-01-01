@@ -11,7 +11,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router-dom": "^7.18.4",
-    "tailwindcss": "^3.4.19"
+    "tailwindcss": "^4.3.5"
   },
   "scripts": {
     "start": "vite",
@@ -32,11 +32,11 @@
     "test:backend:integration": "php api/tests/schema_sync_test.php && php api/tests/database_migrations_test.php && php api/tests/purchase_lifecycle_test.php && php api/tests/card_acceptance_test.php && php api/tests/mock_payment_test.php && php api/tests/recent_searches_test.php && php api/tests/browser_push_test.php && php api/tests/temp_password_expiry_test.php && php api/tests/card127_161_verify_test.php && php api/tests/stale_listing_test.php && php api/tests/input_fuzz_test.php",
     "test:mutation": "stryker run",
     "lint:php": "node scripts/php-lint.js",
-    "lint:js": "eslint src --ext .js,.jsx --ignore-pattern \"src/__tests__/**\" --max-warnings 0",
-    "format": "eslint src --ext .js,.jsx --fix --ignore-pattern \"src/__tests__/**\"",
+    "lint:js": "eslint src --max-warnings 0",
+    "format": "eslint src --fix",
     "lint": "npm run lint:js",
     "lint:phpstan": "phpstan analyse --no-progress --memory-limit=1G",
-    "lint:a11y": "eslint --no-eslintrc -c .eslintrc.a11y.json --ext .js,.jsx src --ignore-pattern \"src/__tests__/**\"",
+    "lint:a11y": "cross-env LINT_A11Y=1 eslint src",
     "check:form-labels": "node scripts/check-form-labels.js",
     "check:no-useless-tests": "node scripts/check-no-useless-tests.js",
     "check:endpoint-guards": "node scripts/check-endpoint-guards.js",
@@ -46,7 +46,7 @@
     "audit:php": "composer audit",
     "audit": "npm run audit:js && npm run audit:php",
     "_comment_check": "offline checks plus both test suites; needs no network or database. Integration tests and audits run separately",
-    "check:feed-types": "tsc --noEmit --allowJs --strict --skipLibCheck --target es2022 --moduleResolution node --types react src/pages/Home/hooks/useHomeFeed.js",
+    "check:feed-types": "tsc --noEmit --ignoreConfig --allowJs --strict --skipLibCheck --target es2022 --module esnext --moduleResolution bundler --types react src/pages/Home/hooks/useHomeFeed.js",
     "check": "npm run lint:php && npm run lint:js && npm run lint:a11y && npm run check:feed-types && npm run check:form-labels && npm run check:no-useless-tests && npm run check:endpoint-guards && npm run check:secrets && npm run check:line-endings && npm test -- --watchAll=false && npm run test:backend",
     "preview": "vite preview",
     "build-deploy": "npm run build-local-win && deploy.bat"
@@ -64,27 +64,33 @@
     ]
   },
   "devDependencies": {
-    "@babel/core": "^8.1.0",
+    "@babel/core": "^8.1.9",
     "@babel/preset-env": "^8.0.7",
-    "@babel/preset-react": "^8.0.1",
-    "@stryker-mutator/core": "10.0.0",
-    "@stryker-mutator/jest-runner": "10.0.0",
+    "@babel/preset-react": "^8.1.5",
+    "@eslint/compat": "^2.0.0",
+    "@stryker-mutator/core": "10.3.0",
+    "@stryker-mutator/jest-runner": "10.3.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "@vitejs/plugin-react": "^6.3.0",
-    "autoprefixer": "^10.6.1",
     "babel-jest": "^30.5.2",
+    "confusing-browser-globals": "^1.0.11",
     "env-cmd": "^11.0.0",
-    "eslint": "^8.57.1",
-    "eslint-config-react-app": "^7.0.1",
-    "fast-check": "^4.11.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fast-check": "^5.0.1",
+    "globals": "^17.15.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "postcss": "^8.5.28",
-    "typescript": "^4.9.5",
-    "vite": "^8.3.7",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "whatwg-fetch": "^3.6.20"
   },
   "overrides": {
@@ -108,6 +114,15 @@
     },
     "jest-runtime": {
       "glob": "^15.0.14"
+    },
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-import": {
+      "eslint": "$eslint"
     }
   },
   "jest": {
@@ -128,7 +143,7 @@
       "^(?!.*\\.(js|jsx|mjs|cjs|json)$)": "<rootDir>/scripts/jest-asset-transform.js"
     },
     "transformIgnorePatterns": [
-      "[/\\\\]node_modules[/\\\\].+\\.(js|jsx|mjs|cjs)$"
+      "[/\\\\]node_modules[/\\\\](?!(fast-check|pure-rand)[/\\\\]).+\\.(js|jsx|mjs|cjs)$"
     ],
     "resetMocks": true
   }

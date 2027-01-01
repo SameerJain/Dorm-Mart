@@ -53,13 +53,13 @@ export default function ItemCardNew({
           handleClick();
         }
       }}
-      className={`group relative flex flex-col bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200/90 dark:border-gray-700/70 overflow-hidden
+      className={`group relative flex flex-col bg-white dark:bg-gray-800 rounded-xl shadow-xs border border-gray-200/90 dark:border-gray-700/70 overflow-hidden
                  ${fixedWidth ? "w-[240px]" : "w-full"} h-[350px] cursor-pointer transition-all duration-200
                  lg:hover:shadow-xl lg:hover:-translate-y-1
                  dark:lg:hover:border-blue-500/45 dark:lg:hover:shadow-[0_12px_40px_-10px_rgba(0,0,0,0.85),0_0_0_1px_rgba(59,130,246,0.25)]
                  dark:lg:hover:ring-1 dark:lg:hover:ring-blue-400/30 dark:lg:hover:-translate-y-0.5`}
     >
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-blue-400 opacity-0 transition-opacity duration-200 lg:group-hover:opacity-100 dark:from-sky-400 dark:via-blue-400 dark:to-indigo-400 dark:lg:group-hover:opacity-100"></div>
+      <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-blue-500 via-indigo-500 to-blue-400 opacity-0 transition-opacity duration-200 lg:group-hover:opacity-100 dark:from-sky-400 dark:via-blue-400 dark:to-indigo-400 dark:lg:group-hover:opacity-100"></div>
 
       <div className="relative w-full aspect-square bg-gray-50 dark:bg-gray-700 flex justify-center items-center overflow-hidden">
         <img
@@ -83,12 +83,12 @@ export default function ItemCardNew({
         {!showRemoveButton && (isNew || isWishlisted) && (
           <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-1 pointer-events-none">
             {isNew && (
-              <div className="bg-emerald-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">
+              <div className="bg-emerald-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-sm">
                 NEW
               </div>
             )}
             {isWishlisted && (
-              <div className="bg-purple-500 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow flex items-center gap-1">
+              <div className="bg-purple-500 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
                 <span>Wishlisted</span>
                 <HeartIcon className="w-3 h-3" filled />
               </div>
@@ -97,7 +97,7 @@ export default function ItemCardNew({
         )}
 
         {showRemoveButton && isNew && (
-          <div className="absolute top-12 right-4 z-20 bg-emerald-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow pointer-events-none">
+          <div className="absolute top-12 right-4 z-20 bg-emerald-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-sm pointer-events-none">
             NEW
           </div>
         )}
@@ -108,17 +108,17 @@ export default function ItemCardNew({
           </div>
         )}
 
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white/80 via-transparent to-transparent opacity-0 transition-opacity duration-200 lg:group-hover:opacity-100 dark:from-black/70 dark:via-black/30 dark:to-transparent dark:lg:group-hover:opacity-100"></div>
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-white/80 via-transparent to-transparent opacity-0 transition-opacity duration-200 lg:group-hover:opacity-100 dark:from-black/70 dark:via-black/30 dark:to-transparent dark:lg:group-hover:opacity-100"></div>
       </div>
 
       <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-tight line-clamp-2 break-words overflow-hidden">
+        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-tight line-clamp-2 wrap-break-word overflow-hidden">
           {title}
         </h3>
 
         {seller ? (
           <p className="text-[11px] text-gray-500 dark:text-gray-300 flex items-center gap-1 min-w-0">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
             <span className="truncate">Sold by {seller}</span>
           </p>
         ) : null}
@@ -130,7 +130,7 @@ export default function ItemCardNew({
         </p>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-gradient-to-r from-blue-50 via-transparent to-indigo-50 opacity-0 transition-opacity duration-200 lg:group-hover:opacity-100 dark:from-blue-600/20 dark:via-indigo-500/12 dark:to-violet-600/18 dark:lg:group-hover:opacity-100"></div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-linear-to-r from-blue-50 via-transparent to-indigo-50 opacity-0 transition-opacity duration-200 lg:group-hover:opacity-100 dark:from-blue-600/20 dark:lg:group-hover:opacity-100"></div>
     </div>
   );
 }

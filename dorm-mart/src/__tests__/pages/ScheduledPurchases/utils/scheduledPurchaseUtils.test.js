@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   compareItemGroups,
   getScheduleBucket,
@@ -299,8 +299,8 @@ describe("partitionAndSortPurchases properties", () => {
   const meetingMs = (req) => (req.meeting_at ? Date.parse(req.meeting_at) : null);
   const createdMs = (req) => Date.parse(req.created_at);
 
-  test("every request lands in exactly one bucket, and that bucket agrees with getScheduleBucket", () => {
-    fc.assert(
+  test("every request lands in exactly one bucket, and that bucket agrees with getScheduleBucket", async () => {
+    await fc.assert(
       fc.property(
         fc.array(request, { maxLength: 30 }),
         fc.integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2027, 0, 1) }),
@@ -320,8 +320,8 @@ describe("partitionAndSortPurchases properties", () => {
     );
   });
 
-  test("each populated bucket is ordered by its own rule", () => {
-    fc.assert(
+  test("each populated bucket is ordered by its own rule", async () => {
+    await fc.assert(
       fc.property(
         fc.array(request, { maxLength: 30 }),
         fc.integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2027, 0, 1) }),
@@ -354,7 +354,7 @@ describe("partitionAndSortPurchases properties", () => {
     );
   });
 
-  test("time only moves a scheduled request forward through the buckets", () => {
+  test("time only moves a scheduled request forward through the buckets", async () => {
     const scheduled = fc.record({
       request_id: fc.integer({ min: 1, max: 1_000_000 }),
       status: fc.constantFrom("pending", "accepted"),
@@ -365,7 +365,7 @@ describe("partitionAndSortPurchases properties", () => {
     });
     const rank = { upcoming: 0, active: 1, past: 2 };
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         scheduled,
         fc.integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2027, 0, 1) }),

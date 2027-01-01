@@ -31,7 +31,7 @@ const MessageCard = memo(function MessageCard({ message, listingUnavailable }) {
   }, [isClickable, productId, navigate]);
 
   const shellClass =
-    "max-w-[85%] rounded-2xl border-2 border-blue-400 bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-lg overflow-hidden text-left dark:border-blue-600 dark:from-blue-800 dark:to-blue-900 dark:shadow-black/30 touch-manipulation " +
+    "max-w-[85%] rounded-2xl border-2 border-blue-400 bg-linear-to-br from-blue-600 to-blue-700 text-white shadow-lg overflow-hidden text-left dark:border-blue-600 dark:from-blue-800 dark:to-blue-900 dark:shadow-black/30 touch-manipulation " +
     (isClickable
       ? "cursor-pointer transition-all duration-200 hover:shadow-xl md:hover:scale-[1.02]"
       : "");
@@ -54,7 +54,7 @@ const MessageCard = memo(function MessageCard({ message, listingUnavailable }) {
       <div className="p-4 space-y-3 overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
           <svg
-            className="h-5 w-5 flex-shrink-0 text-blue-100 dark:text-blue-200"
+            className="h-5 w-5 shrink-0 text-blue-100 dark:text-blue-200"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -66,12 +66,12 @@ const MessageCard = memo(function MessageCard({ message, listingUnavailable }) {
               d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
             />
           </svg>
-          <p className="min-w-0 flex-1 break-words text-lg font-bold leading-tight text-white">
+          <p className="min-w-0 flex-1 wrap-break-word text-lg font-bold leading-tight text-white">
             {product.title || "Listing"}
           </p>
         </div>
-        <div className="rounded-lg bg-blue-500/30 px-3 py-2 backdrop-blur-sm dark:bg-blue-950/45 dark:ring-1 dark:ring-blue-900/60">
-          <p className="whitespace-pre-wrap break-words text-sm text-blue-50 dark:text-slate-100">
+        <div className="rounded-lg bg-blue-500/30 px-3 py-2 backdrop-blur-xs dark:bg-blue-950/45 dark:ring-1 dark:ring-blue-900/60">
+          <p className="whitespace-pre-wrap wrap-break-word text-sm text-blue-50 dark:text-slate-100">
             {previewText}
           </p>
         </div>
