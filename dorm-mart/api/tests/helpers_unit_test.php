@@ -128,6 +128,18 @@ foreach (['127.0.0.1.evil.test', '127.0.0.10', '[::1].evil.test', 'localhost:80.
     expect_same(dm_is_local_host($host), false, "{$host} is not local");
 }
 
+// --- main_site_redirect ---
+foreach ([
+    ['www.dormmart.me', '/', 'https://dormmart.me/'],
+    ['WWW.DormMart.me', '/about.html?ref=flyer', 'https://dormmart.me/about.html?ref=flyer'],
+    ['www.dormmart.me', '//evil.test/x', 'https://dormmart.me/evil.test/x'],
+    ['dormmart.me', '/', null],
+    ['www.dormmart.me.evil.test', '/', null],
+    ['localhost:8080', '/', null],
+] as [$host, $uri, $target]) {
+    expect_same(main_site_redirect($host, $uri), $target, "{$host}{$uri} goes to the right address");
+}
+
 // --- save_photo_without_metadata ---
 require_once __DIR__ . '/../helpers/image_upload.php';
 $photo = imagecreatetruecolor(40, 20);

@@ -58,6 +58,12 @@ function is_https_request(): bool
             && strtolower(trim((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))) === 'https');
 }
 
+// Logins only work on the main address, so www visitors are sent there.
+function main_site_redirect(string $host, string $uri): ?string
+{
+    return strtolower($host) === 'www.dormmart.me' ? 'https://dormmart.me/' . ltrim($uri, '/') : null;
+}
+
 function security_csp_header(): string
 {
     // Stripe.js/Payment Element and Link require these specific origins.
