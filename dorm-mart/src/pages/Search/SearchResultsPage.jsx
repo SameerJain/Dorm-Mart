@@ -55,7 +55,7 @@ export default function SearchResults() {
         <div className="flex items-center gap-2 shrink-0">
           <PageBackButton
             onClick={() => navigate(-1)}
-            className="hidden md:inline-flex"
+            className="max-md:hidden"
           />
           <button
             type="button"

@@ -239,7 +239,7 @@ export const legalDocuments = {
   },
   terms: {
     title: "Terms of Service",
-    updated: "November 28, 2026",
+    updated: "January 1, 2027",
     intro:
       "Dorm Mart is a student-to-student marketplace for buying, selling, and trading, built by students as a UB CSE 442 Software Engineering course project. It is not affiliated with, sponsored by, or endorsed by the University at Buffalo. These are the rules for using it. We've written them in plain English, because terms nobody reads protect nobody. If something here doesn't make sense, ask us before you agree to it.",
     sections: [
@@ -400,6 +400,7 @@ export const legalDocuments = {
         paragraphs: [
           "Dorm Mart is free. No listing fees, no commission, no subscription.",
           "Built-in card payments are currently switched off, so every payment happens directly between you and the other student. Cash, or a payment app you both agree on. Your call and your risk. Treat any request to pay before you've seen the item as a red flag.",
+          "You may see demo payments in the app. They only show how paying would work: no card is charged and no money moves, so a demo receipt doesn't mean anyone has been paid.",
         ],
         groups: [
           {

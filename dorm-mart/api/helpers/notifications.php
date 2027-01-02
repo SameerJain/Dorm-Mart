@@ -144,7 +144,7 @@ function notification_stale_listings(mysqli $conn, int $sellerId): void
               WHERE i.seller_id = ?
                 AND i.item_status = 'Active'
                 AND (i.sold = 0 OR i.sold IS NULL)
-                AND i.date_listed <= CURDATE() - INTERVAL 14 DAY
+                AND i.date_listed <= ? - INTERVAL 14 DAY
                 AND NOT EXISTS (SELECT 1 FROM wishlist w WHERE w.product_id = i.product_id)
                 AND NOT EXISTS (SELECT 1 FROM conversations c WHERE c.product_id = i.product_id)
                 AND NOT EXISTS (
@@ -152,7 +152,8 @@ function notification_stale_listings(mysqli $conn, int $sellerId): void
                      WHERE s.inventory_product_id = i.product_id
                 )"
         );
-        $stmt->bind_param('i', $sellerId);
+        $today = campus_date();
+        $stmt->bind_param('is', $sellerId, $today);
         $stmt->execute();
         $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         $stmt->close();

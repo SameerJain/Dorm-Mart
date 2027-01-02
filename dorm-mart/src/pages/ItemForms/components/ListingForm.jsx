@@ -506,6 +506,7 @@ export default function ListingForm({
                   fileInputRef.current.click();
                 }}
                 disabled={images.length >= LIMITS.images}
+                aria-describedby={errors.images ? "listing-images-error" : undefined}
                 className={`w-full py-4 px-6 border-2 border-dashed rounded-lg font-medium transition-colors ${
                   images.length >= LIMITS.images
                     ? "border-gray-300 dark:border-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed opacity-50"
@@ -522,7 +523,7 @@ export default function ListingForm({
                 </p>
               )}
               {errors.images && (
-                <p className="text-red-600 dark:text-red-400 text-sm mt-2 text-center">
+                <p id="listing-images-error" className="text-red-600 dark:text-red-400 text-sm mt-2 text-center">
                   {errors.images}
                 </p>
               )}

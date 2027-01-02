@@ -7,7 +7,6 @@ import LoginPage from "./pages/LoginPage";
 import WelcomePage from "./pages/WelcomePage";
 import LandingPage from "./pages/Home/LandingPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
-import ResetPasswordConfirmation from "./pages/ResetPassword/ResetPasswordConfirmation.jsx";
 import ForgotPasswordConfirmation from "./pages/ResetPassword/ForgotPasswordConfirmation.jsx";
 import ResetPasswordForm from "./pages/ResetPassword/ResetPasswordForm.jsx";
 import PurchaseHistoryPage from "./pages/PurchaseHistory/PurchaseHistoryPage";
@@ -114,10 +113,6 @@ export const router = createHashRouter([
         element: <ForgotPasswordConfirmation />,
       },
       { path: "/reset-password", element: <ResetPasswordForm /> },
-      {
-        path: "/reset-password/confirmation",
-        element: <ResetPasswordConfirmation />,
-      },
     ],
   },
   {

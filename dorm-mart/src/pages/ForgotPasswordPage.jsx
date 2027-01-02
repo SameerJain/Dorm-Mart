@@ -43,7 +43,12 @@ function ForgotPasswordPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null);
+        setIsLoading(false);
+        setError(failure?.error || "Something went wrong. Please try again.");
+        return;
+      }
 
       // The API returns the same accepted response for every valid-looking
       // address, so this does not disclose whether an account exists.

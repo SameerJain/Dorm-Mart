@@ -37,7 +37,6 @@ const PAGE_TITLES = [
   ["/create-account", "Create account"],
   ["/forgot-password/confirmation", "Check your email"],
   ["/forgot-password", "Forgot password"],
-  ["/reset-password/confirmation", "Password reset complete"],
   ["/reset-password", "Reset password"],
   ["/privacy-policy", "Privacy Policy"],
   ["/terms-of-service", "Terms of Service"],

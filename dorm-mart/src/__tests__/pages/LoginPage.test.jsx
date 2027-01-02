@@ -1,9 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import LoginPage from "../../pages/LoginPage";
 
+const mockNavigate = jest.fn();
+let mockLocation = { state: null };
 jest.mock("react-router-dom", () => ({
-  useNavigate: () => jest.fn(),
+  useLocation: () => mockLocation,
+  useNavigate: () => mockNavigate,
   useSearchParams: () => [new URLSearchParams()],
 }));
 jest.mock("../../hooks/useEmailPolicy", () => ({
@@ -47,5 +50,24 @@ test("lets the user leave the verification-code step", async () => {
 
   expect(screen.getByLabelText("University Email Address")).toBeInTheDocument();
   expect(screen.queryByLabelText("Verification code")).toBeNull();
+  global.fetch.mockRestore();
+});
+
+test.each([
+  ["the page the user was sent here from", "student", "/app/viewProduct/5", "/app/viewProduct/5"],
+  ["home when there was no page", "student", undefined, "/app"],
+  ["moderation when a moderator only opened the app", "moderator", "/app", "/app/moderation"],
+])("login opens %s", async (_name, role, from, expected) => {
+  mockLocation = { state: from ? { from } : null };
+  jest.spyOn(global, "fetch").mockResolvedValue({ ok: true, json: async () => ({ ok: true, role }) });
+  render(<LoginPage />);
+
+  fireEvent.change(screen.getByLabelText("University Email Address"), {
+    target: { value: "sameer@buffalo.edu" },
+  });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Password1!" } });
+  fireEvent.click(screen.getByRole("button", { name: "Login" }));
+
+  await waitFor(() => expect(mockNavigate).toHaveBeenLastCalledWith(expected));
   global.fetch.mockRestore();
 });

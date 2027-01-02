@@ -291,7 +291,9 @@ export default function MessageList({
   scrollRef,
   typingUserName,
 }) {
+  const isChatClosed = Boolean(activeConversation?.item_deleted);
   const { lastEditableId, lastDeletableId } = useMemo(() => {
+    if (isChatClosed) return { lastEditableId: null, lastDeletableId: null };
     const live = [...filteredMessages]
       .reverse()
       .filter((message) => message.sender === "me" && !message.deletedAt && Number(message.message_id) > 0);
@@ -311,7 +313,7 @@ export default function MessageList({
       lastEditableId: editable ? Number(editable.message_id) : null,
       lastDeletableId: deletable ? Number(deletable.message_id) : null,
     };
-  }, [filteredMessages, messages]);
+  }, [filteredMessages, isChatClosed, messages]);
   // An open chat never re-reads the original card, so a later message closes it.
   const closedRequestIds = useMemo(
     () =>
@@ -384,7 +386,7 @@ export default function MessageList({
 
           const confirmRequestId = metadata?.confirm_request_id;
           const isClosed =
-            Boolean(activeConversation?.item_deleted) ||
+            isChatClosed ||
             closedRequestIds.has(Number(metadata?.scheduled_request_id ?? metadata?.request_id));
           const wouldConfirmCardReturnNull =
             !messageType ||
