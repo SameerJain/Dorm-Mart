@@ -7,6 +7,7 @@ require_once __DIR__ . '/../helpers/profanity.php';
 require_once __DIR__ . '/../helpers/request.php';
 require_once __DIR__ . '/../database/db_connect.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/../scheduled_purchases/expire_stale.php';
 
 init_json_endpoint();
 
@@ -20,6 +21,8 @@ if ($convId <= 0) {
 }
 
 chat_require_participant($conn, $convId, $userId);
+
+expire_stale_requests($conn, $convId);
 
 $stmt = $conn->prepare('SELECT ' . CHAT_MESSAGE_COLUMNS . ' FROM messages WHERE conv_id = ? ORDER BY message_id ASC');
 $stmt->bind_param('i', $convId);

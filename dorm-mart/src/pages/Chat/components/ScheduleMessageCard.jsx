@@ -14,7 +14,7 @@ const REQUEST_STYLE = {
   showActions: false,
 };
 
-function ScheduleMessageCard({ message, isMine, onRespond }) {
+function ScheduleMessageCard({ message, isMine, isClosed = false, onRespond }) {
   const metadata = message.metadata || {};
   const messageType = metadata.type;
   const requestId = metadata.request_id;
@@ -95,7 +95,7 @@ function ScheduleMessageCard({ message, isMine, onRespond }) {
         scheduledStatus === "expired" ||
         hasBuyerResponse;
 
-      return { ...REQUEST_STYLE, showActions: !hasResponded && !isMine };
+      return { ...REQUEST_STYLE, showActions: !hasResponded && !isMine && !isClosed };
     }
 
     switch (messageType) {

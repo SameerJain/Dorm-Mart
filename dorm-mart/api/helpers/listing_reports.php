@@ -25,8 +25,9 @@ function listing_report_reason_label(string $reason): string
 
 /**
  * Delete a listing and everything that hangs off it, inside the caller's
- * transaction: wishlist users are told it is gone, and every conversation
- * about it gets a closing message and is marked item_deleted.
+ * transaction: wishlist users are told it is gone, requests still waiting on a
+ * buyer are cancelled, and every conversation about it gets a closing message
+ * and is marked item_deleted.
  *
  * Returns false when no row matched. The caller commits and then deletes the
  * listing's media, so a rolled-back delete never points at missing files.
@@ -40,6 +41,29 @@ function listing_delete(mysqli $conn, int $productId, int $sellerId, array $item
         'severity' => 'warning', 'destination' => null,
         'idempotency_key' => 'deleted-' . $productId,
     ]);
+
+    $openStmt = $conn->prepare(
+        "SELECT spr.request_id FROM scheduled_purchase_requests spr
+           LEFT JOIN confirm_purchase_requests cpr ON cpr.scheduled_request_id = spr.request_id AND cpr.status = 'pending'
+          WHERE spr.inventory_product_id = ? AND (spr.status = 'pending' OR cpr.confirm_request_id IS NOT NULL)"
+    );
+    $openStmt->bind_param('i', $productId);
+    $openStmt->execute();
+    $openIds = array_column($openStmt->get_result()->fetch_all(MYSQLI_ASSOC), 'request_id');
+    $openStmt->close();
+    foreach ($openIds as $requestId) {
+        foreach ([
+            "UPDATE scheduled_purchase_requests SET status = 'cancelled' WHERE request_id = ? AND status = 'pending'",
+            "UPDATE confirm_purchase_requests SET status = 'seller_cancelled' WHERE scheduled_request_id = ? AND status = 'pending'",
+        ] as $sql) {
+            $closeStmt = $conn->prepare($sql);
+            $closeStmt->bind_param('i', $requestId);
+            $closeStmt->execute();
+            $closeStmt->close();
+        }
+        notification_clear_prompt($conn, (int)$requestId, 'schedule_request');
+        notification_clear_prompt($conn, (int)$requestId, 'confirm_request');
+    }
 
     $convStmt = $conn->prepare('SELECT conv_id, user1_id, user2_id, user1_fname, user2_fname FROM conversations WHERE product_id = ?');
     $convStmt->bind_param('i', $productId);

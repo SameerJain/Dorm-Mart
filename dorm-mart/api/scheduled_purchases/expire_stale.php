@@ -12,10 +12,12 @@ require_once __DIR__ . '/../chat/helpers.php';
  * Also inserts a chat message for each expired request so both parties
  * are notified in their conversation thread.
  *
- * Call expire_stale_requests($conn) before fetching list data.
+ * Call expire_stale_requests($conn) before fetching list data. The chat readers
+ * pass their conversation, since they poll.
  */
-function expire_stale_requests(mysqli $conn): void
+function expire_stale_requests(mysqli $conn, ?int $conversationId = null): void
 {
+    $scope = $conversationId === null ? '' : 'AND spr.conversation_id = ' . $conversationId;
     $selectSql = <<<SQL
         SELECT
             spr.request_id,
@@ -27,6 +29,7 @@ function expire_stale_requests(mysqli $conn): void
         LEFT JOIN INVENTORY inv ON inv.product_id = spr.inventory_product_id
         WHERE spr.status = 'pending'
           AND (spr.meeting_at < NOW() OR spr.created_at < NOW() - INTERVAL 3 DAY)
+          {$scope}
     SQL;
 
     $result = $conn->query($selectSql);
