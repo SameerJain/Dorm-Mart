@@ -2,12 +2,9 @@
 
 ## Comparison scope
 
-This handoff compares the end-of-sprint snapshot from December 2, 2025 with the current code snapshot.
+This handoff describes the app on January 2, 2027 and what changed since the December 2, 2025 end-of-sprint snapshot, `fec6ac5f9ba28f089e045a2168794218c78a5233`.
 
-- **December baseline:** `fec6ac5f9ba28f089e045a2168794218c78a5233` (`Merge pull request #198 from cse442-software-engineering-ub/dev`).
-- **Current code snapshot:** `07750435e64b8ff1934fc41bb72008402c244bd3` on `145-Setup-Railway-Deployment-System` (2026-10-30, `adding push notifications`).
-- **Scale:** 2,452 tracked files differ when dependency/vendor files are included. Excluding `dorm-mart/vendor` and `package-lock.json`, 973 files differ: 663 added, 182 deleted, 104 modified, and 24 renamed. That includes the whole declarative `dorm-mart/schema/` directory, which did not exist in December, plus the feature reorganization under `src/pages/`, test images, and new API folders.
-- **Working tree:** 177 changed paths on top of that commit (134 modified and 21 deleted tracked files, plus 22 untracked), including `docs/backlog-card-tests.md`, `api/tests/input_fuzz_test.php`, `vite.config.mjs`, `phpstan.neon`, and the `scripts/check-*.js` guards. The counts below describe the commit. The working tree is noted where it changes the story.
+- **Branches:** `dev` deploys to dormmart.me. `main` is brought up to `dev` by pull request after each release.
 - **Purpose:** this is a practical guide to the current architecture and behavior, not a file-by-file diff. Generated dependencies, bulk image cleanup, and fixture churn are summarized.
 
 The current app is still a React frontend with a PHP/MySQL backend. The largest changes since December are the feature-based code reorganization, Railway deployment support, personalized recommendations, expanded notifications, account-security pages, moderation, safer authentication/session handling, and a real automated test suite.
@@ -258,8 +255,6 @@ npm run start:api
 
 ### Tests and build
 
-The old handoff statement that Jest had no matching tests is no longer true. The commit holds 73 Jest test files, including adversarial utility coverage and component tests for account creation, chat, moderation, notifications, listing actions, scheduled purchases, settings, and 2FA. The working tree consolidates the adversarial suites into their main suite files, so the count there is lower.
-
 From `dorm-mart/`:
 
 ```powershell
@@ -269,7 +264,7 @@ npm run test:backend:integration
 npm run build
 ```
 
-`test:backend` runs nine offline CLI scripts under `api/tests/` with no database and no network: adversarial validation, login location, promotional digest, helpers, profanity, schedule proposal, schema sync, database migrations, and browser-push crypto. `test:backend:integration` runs six suites that each build a scratch database and a private `php -S`: purchase lifecycle, card acceptance, mock payment, recent searches, browser push, and input fuzz. `npm run check` runs the PHP/JS/a11y lints, the `scripts/check-*.js` guards, `npm test`, and `test:backend`.
+`test:backend` runs the offline PHP tests, with no database or network. `test:backend:integration` builds scratch databases and runs the app against them. `package.json` lists the suites in each. `npm run check` runs the PHP, JavaScript and accessibility lints, the `scripts/check-*.js` guards, `npm test` and `test:backend`.
 
 ### Local Apache package
 
@@ -298,10 +293,6 @@ Key environment variables are documented in `environment_configuration.md` (next
 - `ReportIssuePage.jsx` and its scheduled-purchase route were removed.
 - Old duplicate migrations, fixture files, copied product images, unused icons, and default Create React App assets were removed or replaced.
 
-## Developer-support artifacts
-
-`artifacts/dorm-mart-codex-skills` and its ZIP contain optional Codex workflow skills for feature building, security hardening, database work, deployment, audits, and refactor/test tasks. They are documentation/tooling artifacts and are not loaded by the React/PHP runtime.
-
 ## Current cautions and follow-up notes
 
 - The generic media endpoint intentionally refuses chat media. Do not “fix” chat images by routing them through the public product-image endpoint.
@@ -309,7 +300,7 @@ Key environment variables are documented in `environment_configuration.md` (next
 - `send_promotional_digests.php` needs its own Railway cron service (see `RESEND_SETUP.md`); a deployment without that service sends no digests.
 - Browser push needs a second Railway service plus stable VAPID keys on both services; without the worker, subscriptions queue and nothing is delivered. See `BROWSER_PUSH.md`.
 - Demo payments move no money by design. `PAYMENTS_DEMO_MODE=false` hides built-in payment from non-seed accounts until Stripe is live; schedules accepted in demo mode return to manual confirmation once real payments turn on.
-- `docs/backlog-card-tests.md` is still untracked. It holds paste-ready tests for the 59 Backlog board cards, written 2026-11-10. Nothing in it has been posted to GitHub yet.
+- The tests for each board card are on the card itself. `docs/backlog-card-tests.md` is the November 2026 draft, so use the card when they differ.
 - Logged Devices does not currently provide per-device remote sign-out. Password change/reset is the available revoke-all path.
 - Moderator decisions (report resolutions, listing removals, flag clears, word-list edits) are written to `moderation_actions` (created in the baseline; originally migration `028`) and shown as "Recent moderator actions" on the dashboard. Logging is best effort and never blocks the action.
 - Static legal PDFs remain in `public/pdfs` even though the current UI uses native legal pages.

@@ -429,6 +429,11 @@ accepted($product, $conversation);
 [$saved] = fixture();
 check(ok(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => $saved]))
     && (int)row("SELECT wishlisted FROM INVENTORY WHERE product_id=$saved")['wishlisted'] === 1, '#168 a save counts on the listing');
+[$drifted] = fixture();
+[$drifted2] = fixture();
+foreach ([$drifted, $drifted2] as $id) $conn->query("INSERT INTO wishlist (user_id, product_id) VALUES (2, $id)");
+check(ok(api(2, 'wishlist/remove_from_wishlist.php', ['product_id' => $drifted2]))
+    && (int)row("SELECT wishlisted FROM INVENTORY WHERE product_id=$drifted2")['wishlisted'] === 0, 'a save can be removed when the count is already 0');
 $deleteBuyer = static fn(string $email, string $pass): array =>
     api(2, 'auth/delete_account.php', ['confirmation' => $email, 'currentPassword' => $pass]);
 check($deleteBuyer(harness_email(3), $password)['status'] === 400, '#168 deletion requires the matching email');
@@ -439,6 +444,7 @@ check(api(harness_guest(), 'auth/login.php', ['email' => harness_email(2), 'pass
     '#168 the deleted account can no longer sign in');
 check(row("SELECT item_status FROM INVENTORY WHERE product_id=$product")['item_status'] === 'Active', 'buyer account deletion puts their reserved item back on sale');
 check((int)row("SELECT wishlisted FROM INVENTORY WHERE product_id=$saved")['wishlisted'] === 0, '#168 a deleted account no longer counts as a save');
+check((int)row("SELECT wishlisted FROM INVENTORY WHERE product_id=$drifted")['wishlisted'] === 0, '#168 a count already at 0 does not block deletion');
 
 // Ban: seller 1 is banned by moderator 4 while buyer 3 holds a reservation.
 [$product, $conversation] = fixture(3);

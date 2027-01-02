@@ -30,7 +30,7 @@ try {
     }
     $stmt->close();
 
-    $updateStmt = $conn->prepare('UPDATE INVENTORY SET wishlisted = GREATEST(wishlisted - 1, 0) WHERE product_id = ?');
+    $updateStmt = $conn->prepare('UPDATE INVENTORY SET wishlisted = wishlisted - 1 WHERE product_id = ? AND wishlisted > 0');
     if ($updateStmt) {
         $updateStmt->bind_param('i', $productId);
         $updateStmt->execute();
