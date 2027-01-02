@@ -140,8 +140,8 @@ try {
     account_delete_run(
         $conn,
         'UPDATE INVENTORY i JOIN wishlist w ON w.product_id = i.product_id
-            SET i.wishlisted = GREATEST(i.wishlisted - 1, 0)
-          WHERE w.user_id = ?',
+            SET i.wishlisted = i.wishlisted - 1
+          WHERE w.user_id = ? AND i.wishlisted > 0',
         'i',
         $userId
     );

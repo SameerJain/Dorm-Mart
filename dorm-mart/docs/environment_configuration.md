@@ -80,8 +80,9 @@ the owner is recorded on the card.
   this repository, an env file or a `REACT_APP_*` variable.
 - **Handling a request:** read it in the mailbox. If it is about a listing or a
   user, a moderator looks at it in the app under **Moderation** and resolves the
-  report there, which notifies the reporter and the seller. Then reply from the
-  mailbox with the outcome. Never ask anyone for their password.
+  report there, which notifies the reporter and the seller. If nobody has reported it
+  in the app yet, ask the sender to do that first. Then reply from the mailbox
+  with the outcome. Never ask anyone for their password.
 
 ## Browser push
 

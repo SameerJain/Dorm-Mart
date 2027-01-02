@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useNavigate, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState, useContext, createContext } from "react";
 import MainNav from "../components/MainNav/MainNav";
 import RouteAnnouncer, { MAIN_CONTENT_ID, SkipToContent } from "../components/RouteAnnouncer";
@@ -13,7 +13,6 @@ import { AuthContext } from "../context/AuthContext.jsx";
 export const RootLayoutContext = createContext(false);
 
 function RootLayout() {
-  const navigate = useNavigate();
   const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
@@ -70,7 +69,7 @@ function RootLayout() {
     const controller = new AbortController();
     const recheck = () =>
       fetchMe(controller.signal).catch((error) => {
-        if (error.status === 401) navigate("/login", { replace: true });
+        if (error.status === 401) setIsAuthenticated(false);
       });
 
     recheck();
@@ -79,7 +78,7 @@ function RootLayout() {
       controller.abort();
       window.removeEventListener(SESSION_LOST_EVENT, recheck);
     };
-  }, [isAuthenticated, location.pathname, navigate]);
+  }, [isAuthenticated, location.pathname]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
