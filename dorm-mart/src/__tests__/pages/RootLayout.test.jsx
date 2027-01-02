@@ -49,6 +49,7 @@ describe("RootLayout after the session ends somewhere else", () => {
     global.fetch.mockImplementation(async () => reply(401));
     await act(() => router.navigate("/app/settings"));
     expect(await screen.findByText("Login page")).toBeInTheDocument();
+    expect(router.state.location.state).toEqual({ from: "/app/settings" });
   });
 
   test("a background check that gets a 401 goes to login", async () => {

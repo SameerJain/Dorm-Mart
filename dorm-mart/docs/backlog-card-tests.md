@@ -1,6 +1,6 @@
 # Backlog card tests
 
-Tests to paste into the **Backlog** cards of the Dorm Mart Scrum Board (GitHub Projects, board 3). Written 2026-11-10 from the 59 cards in the Backlog column. **Nothing here has been posted to GitHub.**
+Tests to paste into the **Backlog** cards of the Dorm Mart Scrum Board (GitHub Projects, board 3). Written 2026-11-10 from the 59 cards in the Backlog column. The cards were corrected on 2027-01-02, so use the card when it differs from this draft.
 
 ## How to use this file
 

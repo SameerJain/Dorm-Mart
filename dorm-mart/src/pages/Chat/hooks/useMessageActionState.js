@@ -80,7 +80,7 @@ export default function useMessageActionState(messageId, onDelete) {
         onCancel={() => setReportState("idle")}
         onConfirm={report}
       />
-    ) : deleteState === "confirming" || deleteState === "deleting" ? (
+    ) : onDelete && (deleteState === "confirming" || deleteState === "deleting") ? (
       <ReportMessageModal
         title="Delete message?"
         body="This message will be removed for both of you and replaced with a note that it was deleted."

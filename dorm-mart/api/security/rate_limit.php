@@ -176,8 +176,8 @@ function settle_successful_login(string $accountKey): void
     $clientKey = login_client_rate_limit_key();
     $stmt = $conn->prepare(
         'UPDATE login_rate_limits
-         SET failed_login_attempts = GREATEST(failed_login_attempts - 1, 0)
-         WHERE session_id = ?'
+         SET failed_login_attempts = failed_login_attempts - 1
+         WHERE session_id = ? AND failed_login_attempts > 0'
     );
     $stmt->bind_param('s', $clientKey);
     $stmt->execute();

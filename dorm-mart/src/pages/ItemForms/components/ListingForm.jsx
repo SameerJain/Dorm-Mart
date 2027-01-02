@@ -523,7 +523,7 @@ export default function ListingForm({
                 </p>
               )}
               {errors.images && (
-                <p id="listing-images-error" className="text-red-600 dark:text-red-400 text-sm mt-2 text-center">
+                <p id="listing-images-error" role="alert" className="text-red-600 dark:text-red-400 text-sm mt-2 text-center">
                   {errors.images}
                 </p>
               )}
