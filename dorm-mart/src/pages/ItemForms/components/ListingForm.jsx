@@ -305,7 +305,7 @@ export default function ListingForm({
                             type="button"
                             aria-label={`remove ${c}`}
                             onClick={() => removeCategory(c)}
-                            className="-my-1 -mr-2 px-2 py-1 coarse:-my-2 coarse:py-2 text-blue-600 dark:text-blue-200 hover:text-blue-800 dark:hover:text-white"
+                            className="-my-1 -mr-2 px-2 py-1 coarse:-my-3 coarse:min-h-[44px] coarse:min-w-[44px] text-blue-600 dark:text-blue-200 hover:text-blue-800 dark:hover:text-white"
                           >
                             ✕
                           </button>

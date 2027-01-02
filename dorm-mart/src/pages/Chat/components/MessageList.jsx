@@ -312,6 +312,17 @@ export default function MessageList({
       lastDeletableId: deletable ? Number(deletable.message_id) : null,
     };
   }, [filteredMessages, messages]);
+  // An open chat never re-reads the original card, so a later message closes it.
+  const closedRequestIds = useMemo(
+    () =>
+      new Set(
+        (messages || [])
+          .map((m) => m.parsedMetadata || parseChatMetadata(m.metadata))
+          .filter((meta) => ["schedule_cancelled", "schedule_expired"].includes(meta?.type))
+          .map((meta) => Number(meta.request_id)),
+      ),
+    [messages],
+  );
   return (
     <div
       ref={scrollRef}
@@ -372,6 +383,9 @@ export default function MessageList({
             messageType === "confirm_auto_accepted";
 
           const confirmRequestId = metadata?.confirm_request_id;
+          const isClosed =
+            Boolean(activeConversation?.item_deleted) ||
+            closedRequestIds.has(Number(metadata?.scheduled_request_id ?? metadata?.request_id));
           const wouldConfirmCardReturnNull =
             !messageType ||
             (messageType === "confirm_request" && !confirmRequestId);
@@ -462,6 +476,7 @@ export default function MessageList({
                     <ScheduleMessageCard
                       message={messageWithMetadata}
                       isMine={m.sender === "me"}
+                      isClosed={isClosed}
                       onRespond={async () => {
                         if (activeConvId) {
                           await fetchConversation(activeConvId);
@@ -476,6 +491,7 @@ export default function MessageList({
                     <ConfirmMessageCard
                       message={messageWithMetadata}
                       isMine={m.sender === "me"}
+                      isClosed={isClosed}
                       onRespond={async () => {
                         if (activeConvId) {
                           await fetchConversation(activeConvId);

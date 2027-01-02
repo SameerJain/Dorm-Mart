@@ -300,6 +300,30 @@ check(rejected(api(2, 'chat/create_message.php', ['conv_id' => $conversation, 'r
 check(rejected(api(2, 'scheduled_purchases/respond.php', ['request_id' => $request, 'action' => 'accept'])), 'deleted listing rejects stale schedule card');
 check(rejected(confirm($product, $conversation, $request)), 'deleted listing rejects confirmation');
 
+// Requests still waiting on the buyer close with the listing, prompts included.
+$card = static fn(int $conversation, string $type): array =>
+    chat_cards(api(2, "chat/fetch_conversation.php?conv_id=$conversation", null)['body']['messages'] ?? [])[$type] ?? [];
+$prompts = static fn(int $request): int =>
+    (int)row("SELECT COUNT(*) AS c FROM notifications WHERE scheduled_request_id=$request AND type IN ('schedule_request','confirm_request')")['c'];
+[$product, $conversation] = fixture();
+$request = (int)schedule($product, $conversation)['body']['data']['request_id'];
+check($prompts($request) === 1 && ok(api(1, 'seller_dashboard/delete_listing.php', ['id' => $product]))
+    && ($card($conversation, 'schedule_request')['scheduled_purchase_status'] ?? '') === 'cancelled' && $prompts($request) === 0, 'deleting a listing cancels its unanswered schedule request');
+[$product, $conversation] = fixture();
+$request = accepted($product, $conversation);
+confirm($product, $conversation, $request);
+check($prompts($request) === 1 && ok(api(1, 'seller_dashboard/delete_listing.php', ['id' => $product]))
+    && ($card($conversation, 'confirm_request')['confirm_purchase_status'] ?? '') === 'seller_cancelled' && $prompts($request) === 0, 'deleting a listing cancels its unanswered confirmation');
+
+// A chat shows an expired request as expired, on opening and while it is open.
+foreach (['fetch_conversation', 'fetch_new_messages'] as $reader) {
+    [$product, $conversation] = fixture();
+    $request = (int)schedule($product, $conversation)['body']['data']['request_id'];
+    $conn->query("UPDATE scheduled_purchase_requests SET meeting_at=DATE_SUB(NOW(), INTERVAL 1 HOUR) WHERE request_id=$request");
+    $cards = chat_cards(api(2, "chat/$reader.php?conv_id=$conversation", null)['body']['messages'] ?? []);
+    check(($cards['schedule_request']['scheduled_purchase_status'] ?? '') === 'expired' && isset($cards['schedule_expired']), "$reader expires a request whose meeting time has passed");
+}
+
 // Deleting the listing is no way around the 24-hour deadline either.
 [$product, $conversation] = fixture();
 $request = accepted($product, $conversation);
