@@ -29,12 +29,14 @@ try {
     $conn->begin_transaction();
     // Schedules before the listing, the order cancel.php locks them in. A sale past
     // its 24-hour deadline completes here, so the sold check below refuses the delete.
-    $heldStmt = $conn->prepare("SELECT request_id FROM scheduled_purchase_requests WHERE inventory_product_id = ? AND seller_user_id = ? AND status = 'accepted' FOR UPDATE");
+    $heldStmt = $conn->prepare("SELECT request_id, status FROM scheduled_purchase_requests WHERE inventory_product_id = ? AND seller_user_id = ? AND status IN ('pending', 'accepted') FOR UPDATE");
     $heldStmt->bind_param('ii', $id, $userId);
     $heldStmt->execute();
     $held = $heldStmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $heldStmt->close();
-    foreach ($held as $schedule) scheduled_purchase_settle_confirm_status($conn, (int)$schedule['request_id']);
+    foreach ($held as $schedule) {
+        if ($schedule['status'] === 'accepted') scheduled_purchase_settle_confirm_status($conn, (int)$schedule['request_id']);
+    }
 
     // Locked so a sale completing right now cannot slip between check and delete.
     $itemStmt = $conn->prepare('SELECT title, photos, sold, item_status FROM INVENTORY WHERE product_id = ? AND seller_id = ? LIMIT 1 FOR UPDATE');

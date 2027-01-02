@@ -29,7 +29,7 @@ function ReviewPromptMessageCard({ productId, productTitle }) {
       pendingTitle="Next Steps: Leave a Review"
       doneTitle="Review Completed"
       pendingText={`Your purchase has been completed! Help other buyers by leaving a review for ${itemLabel}.`}
-      doneText={`Thank you for leaving a review for ${itemLabel}! You can view or edit your review anytime.`}
+      doneText={`Thank you for leaving a review for ${itemLabel}! You can view your review anytime.`}
       pendingButtonLabel="Leave a Review"
       doneButtonLabel="View Review"
       onAction={handleReviewClick}

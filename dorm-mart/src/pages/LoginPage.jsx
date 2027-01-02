@@ -260,7 +260,7 @@ function LoginPage() {
                 {requiresTwoFactor ? (
                   <div>
                     <p className="mb-4 text-sm sm:text-base text-gray-100">
-                      Enter the one-time passcode sent to {verificationEmail}.
+                      Enter the one-time passcode sent to {verificationEmail}. If you don't see it, check your spam folder.
                     </p>
                     <label htmlFor="verification-code" className="block text-sm sm:text-base md:text-lg font-semibold text-white mb-2 sm:mb-2.5">
                       Verification code

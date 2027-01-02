@@ -15,12 +15,12 @@ function formatMessageDate(iso) {
   return formatDateTime(iso);
 }
 
-export default function ConfirmMessageCard({ message, isMine, onRespond }) {
+export default function ConfirmMessageCard({ message, isMine, isClosed = false, onRespond }) {
   const metadata = message.metadata || {};
   const messageType = metadata.type;
   const confirmRequestId = metadata.confirm_request_id;
 
-  const [localStatus, setLocalStatus] = useState(() => {
+  const [ownStatus, setLocalStatus] = useState(() => {
     const enrichedStatus = metadata.confirm_purchase_status;
     if (
       enrichedStatus === "buyer_accepted" ||
@@ -37,6 +37,8 @@ export default function ConfirmMessageCard({ message, isMine, onRespond }) {
     if (messageType === "confirm_denied") return "declined";
     return null;
   });
+  const localStatus =
+    ownStatus ?? (isClosed && messageType === "confirm_request" ? "cancelled" : null);
   const [isResponding, setIsResponding] = useState(false);
   const [error, setError] = useState("");
 
