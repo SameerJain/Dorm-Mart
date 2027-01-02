@@ -6,7 +6,7 @@ Built 2026-12-03 from git history (all branches, merges excluded, 928 unique com
 - Each person's commits in a sprint are grouped into work sessions: a gap of more than 2 hours starts a new session.
 - A session counts as the time from its first to last commit, plus 30 minutes for the work before the first commit.
 - This is a floor. Meetings, design, reading and testing with no commit aren't counted.
-- Sprint dates aren't recorded anywhere in the repo (the board's issues were re-created in December 2025, so their dates don't help). The windows below are inferred from the history: the "test users for sprint2" PR on Oct 14, the retrospective notes on Oct 22, sprint 1 files deleted on Oct 23, and the end-of-sprint snapshot on Dec 2. Fix the dates if the course calendar says otherwise and re-run.
+- Sprint dates aren't recorded anywhere in the repo (the board's issues were re-created in December 2025, so their dates don't help). The windows below are inferred from the history: the "test users for sprint2" PR on Oct 14, the retrospective notes on Oct 22, sprint 1 files deleted on Oct 23, and the end-of-sprint snapshot on Dec 2. The class notes confirm the Oct 22 retrospective but show four graded sprints, not five: sprint 1 started the week of Sep 3, and sprint 4 was the final release, around Nov 24. So windows 3 to 5 below cover sprints 3 and 4. The exact deadlines aren't in the notes. The totals don't depend on the split.
 - The table assumes `SameerJain` is the PM.
 
 | Sprint | Window (inferred) | Person | Commits | Active days | Est. hours | PRs opened |

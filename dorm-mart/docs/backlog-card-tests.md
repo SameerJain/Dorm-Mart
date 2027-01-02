@@ -4,7 +4,7 @@ Tests to paste into the **Backlog** cards of the Dorm Mart Scrum Board (GitHub P
 
 ## How to use this file
 
-- Each section is one card. Copy the tests under it into the card's body.
+- Each section is one card. Copy its tests only if the card has none; never overwrite a corrected card.
 - Each section starts with the card's title and its description, copied word for word from the board on 2026-11-13, so pasting a section does not leave the description blank. Paste the description, then everything under **Tests:**. Test names that came from the card use the card's wording.
 - Accounts: `Seller` = testuserschedulered@buffalo.edu, `Buyer` = testuserscheduleyellow@buffalo.edu, `Outsider` = chatuser1@buffalo.edu. Use the seed password from the data fixtures. `Moderator` = an account made with `php api/database/create_moderator.php`.
 - Local setup for every test: from `dorm-mart/`, run `php api/database/migrate_schema.php` then `php api/database/migrate_data.php`, and start the app.
