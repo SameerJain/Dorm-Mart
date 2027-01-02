@@ -10,14 +10,18 @@ require __DIR__ . '/../helpers/notifications.php';
 
 harness_start('stalelisting', 2);
 
+// Listings carry Buffalo dates. Put MySQL's own date a day ahead, as UTC is every evening.
+$conn->query('SET timestamp = UNIX_TIMESTAMP() + 86400');
+
 function stale_listing(string $title, int $daysAgo, string $status = 'Active', int $sold = 0): int
 {
     global $conn;
     $stmt = $conn->prepare(
         "INSERT INTO INVENTORY (title, seller_id, listing_price, item_status, sold, date_listed)
-         VALUES (?, 1, 25, ?, ?, CURDATE() - INTERVAL ? DAY)"
+         VALUES (?, 1, 25, ?, ?, ? - INTERVAL ? DAY)"
     );
-    $stmt->bind_param('ssii', $title, $status, $sold, $daysAgo);
+    $today = campus_date();
+    $stmt->bind_param('ssisi', $title, $status, $sold, $today, $daysAgo);
     $stmt->execute();
     $id = (int)$conn->insert_id;
     $stmt->close();

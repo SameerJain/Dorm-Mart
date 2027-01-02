@@ -36,3 +36,13 @@ test.each([
 
   expect(screen.getByText(expected)).toBeInTheDocument();
 });
+
+test("shows the wait time when there were too many requests", async () => {
+  const error = "Too many reset requests. Please try again in 3 minutes.";
+  global.fetch = jest.fn(async () => ({ ok: false, status: 429, json: async () => ({ success: false, error }) }));
+  render(<MemoryRouter><ForgotPasswordPage /></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "a@buffalo.edu" } });
+  fireEvent.click(screen.getByRole("button", { name: /send password reset/i }));
+
+  expect(await screen.findByText(error)).toBeInTheDocument();
+});

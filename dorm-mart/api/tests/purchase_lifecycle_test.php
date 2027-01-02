@@ -426,6 +426,9 @@ check((int)row("SELECT COUNT(*) AS c FROM notifications WHERE notification_id=$t
 // Last: this deletes buyer 2.
 [$product, $conversation] = fixture();
 accepted($product, $conversation);
+[$saved] = fixture();
+check(ok(api(2, 'wishlist/add_to_wishlist.php', ['product_id' => $saved]))
+    && (int)row("SELECT wishlisted FROM INVENTORY WHERE product_id=$saved")['wishlisted'] === 1, '#168 a save counts on the listing');
 $deleteBuyer = static fn(string $email, string $pass): array =>
     api(2, 'auth/delete_account.php', ['confirmation' => $email, 'currentPassword' => $pass]);
 check($deleteBuyer(harness_email(3), $password)['status'] === 400, '#168 deletion requires the matching email');
@@ -435,6 +438,7 @@ check(ok($deleteBuyer(harness_email(2), $password)), '#168 buyer can delete thei
 check(api(harness_guest(), 'auth/login.php', ['email' => harness_email(2), 'password' => $password])['status'] === 401,
     '#168 the deleted account can no longer sign in');
 check(row("SELECT item_status FROM INVENTORY WHERE product_id=$product")['item_status'] === 'Active', 'buyer account deletion puts their reserved item back on sale');
+check((int)row("SELECT wishlisted FROM INVENTORY WHERE product_id=$saved")['wishlisted'] === 0, '#168 a deleted account no longer counts as a save');
 
 // Ban: seller 1 is banned by moderator 4 while buyer 3 holds a reservation.
 [$product, $conversation] = fixture(3);

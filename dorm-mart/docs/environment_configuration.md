@@ -68,12 +68,20 @@ webhook secrets to the repository.
 
 `SUPPORT_EMAIL` is the public contact address shown to users: report-resolution
 notifications append "contact `<SUPPORT_EMAIL>`", and transactional emails print
-"Support: `<SUPPORT_EMAIL>`" in the footer. It defaults to `MAIL_REPLY_TO`, so
-setting only the reply-to is enough for a working address. Automated mail is
+"Support: `<SUPPORT_EMAIL>`" in the footer. It defaults to
+`MAIL_REPLY_TO_EMAIL`, so setting only the reply-to is enough for a working address. Automated mail is
 no-reply; the address only receives mail if the mailbox behind it exists. The
 mailbox itself and its credentials live outside the repo: before closing the
 support card, confirm the mailbox exists, mail to it is read by the team, and
 the owner is recorded on the card.
+
+- **Access:** only the repository owner, unless they add a teammate to the mailbox.
+- **Credentials:** kept in the owner's private password manager. Never put them in
+  this repository, an env file or a `REACT_APP_*` variable.
+- **Handling a request:** read it in the mailbox. If it is about a listing or a
+  user, a moderator looks at it in the app under **Moderation** and resolves the
+  report there, which notifies the reporter and the seller. Then reply from the
+  mailbox with the outcome. Never ask anyone for their password.
 
 ## Browser push
 

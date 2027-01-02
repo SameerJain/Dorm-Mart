@@ -7,6 +7,7 @@ require_once __DIR__ . '/auth_handle.php';
 require_once __DIR__ . '/../config/app_config.php';
 require_once __DIR__ . '/../helpers/request.php';
 require_once __DIR__ . '/../helpers/email.php';
+require_once __DIR__ . '/../helpers/inventory.php';
 
 const ACCOUNT_REQUEST_ACCEPTED_MESSAGE = 'If eligible, account instructions will be sent.';
 const TEMP_PASSWORD_LENGTH = 8;
@@ -181,14 +182,15 @@ try {
     $sql = 'INSERT INTO user_accounts
           (first_name, last_name, grad_month, grad_year, email, promotional, promo_frequency, hash_pass, hash_auth, join_date, seller, theme, received_intro_promo_email, temp_password_expires_at)
         VALUES
-          (?, ?, ?, ?, ?, ?, ?, ?, NULL, CURRENT_DATE, 0, 0, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))';
+          (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, 0, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))';
 
     $ins = $conn->prepare($sql);
     $promotional = $promos ? 1 : 0;
     $promoFrequency = $promos ? 'weekly' : 'off';
     $receivedIntroPromoEmail = $promos ? 1 : 0; // Set to TRUE if promotional emails are enabled
+    $joinDate = campus_date();
     $ins->bind_param(
-        'ssiisissi',
+        'ssiisisssi',
         $firstName,
         $lastName,
         $gradMonth,
@@ -197,6 +199,7 @@ try {
         $promotional,
         $promoFrequency,
         $hashPass,
+        $joinDate,
         $receivedIntroPromoEmail,
     );
 
