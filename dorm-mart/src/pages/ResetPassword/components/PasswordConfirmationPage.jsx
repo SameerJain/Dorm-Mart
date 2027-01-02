@@ -5,18 +5,8 @@ import { ArrowRightIcon } from "../../../components/Icons";
 export default function PasswordConfirmationPage({
   children,
   columnPadding,
-  centerButton = false,
 }) {
   const navigate = useNavigate();
-  const button = (
-    <button
-      onClick={() => navigate("/login")}
-      className="w-full min-h-[44px] bg-sky-500 hover:bg-sky-600 text-white py-3 sm:py-3.5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium text-base sm:text-lg active:scale-95"
-    >
-      <span>Go to Login</span>
-      <ArrowRightIcon className="w-5 h-5" />
-    </button>
-  );
 
   return (
     <div className="min-h-dvh lg:h-dvh flex flex-col lg:flex-row pre-login-bg lg:overflow-hidden">
@@ -42,11 +32,13 @@ export default function PasswordConfirmationPage({
                 </h2>
               </div>
               {children}
-              {centerButton ? (
-                <div className="flex items-center justify-center">{button}</div>
-              ) : (
-                button
-              )}
+              <button
+                onClick={() => navigate("/login")}
+                className="w-full min-h-[44px] bg-sky-500 hover:bg-sky-600 text-white py-3 sm:py-3.5 rounded-lg flex items-center justify-center space-x-2 transition-all duration-200 hover:scale-105 hover:shadow-lg font-medium text-base sm:text-lg active:scale-95"
+              >
+                <span>Go to Login</span>
+                <ArrowRightIcon className="w-5 h-5" />
+              </button>
             </div>
           </div>
         </div>

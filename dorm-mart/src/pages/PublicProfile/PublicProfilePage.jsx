@@ -33,7 +33,7 @@ const useQuery = () => {
 function ProfileStars({ rating = 0 }) {
   const normalized = Math.max(0, Math.min(5, Number(rating) || 0));
   return (
-    <div className="flex items-center gap-1 text-sm font-medium text-slate-600">
+    <div className="flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-gray-300">
       <StarRating rating={normalized} readOnly size={16} />
       <span>{normalized.toFixed(1)}</span>
     </div>

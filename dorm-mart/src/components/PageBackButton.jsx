@@ -1,6 +1,6 @@
 /**
  * Standard in-app back control: bordered chip with arrow + "Back" (matches settings headers).
- * Pass optional `className` for visibility breakpoints (e.g. `hidden md:inline-flex`).
+ * Pass optional `className` for visibility breakpoints (e.g. `max-md:hidden`; a plain `hidden` loses to the base `inline-flex`).
  */
 export default function PageBackButton({
   onClick,

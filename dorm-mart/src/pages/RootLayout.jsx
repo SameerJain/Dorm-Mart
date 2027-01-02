@@ -1,8 +1,8 @@
-import { Outlet, useNavigate, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState, useContext, createContext } from "react";
 import MainNav from "../components/MainNav/MainNav";
 import RouteAnnouncer, { MAIN_CONTENT_ID, SkipToContent } from "../components/RouteAnnouncer";
-import { fetchMe } from "../utils/handleAuth.js";
+import { fetchMe, SESSION_LOST_EVENT } from "../utils/handleAuth.js";
 import { loadUserTheme } from "../utils/loadTheme.js";
 import { ChatContext } from "../context/ChatContext.jsx";
 import FAQModal from "./FAQ/FAQModal.jsx";
@@ -53,7 +53,6 @@ function RootLayout() {
           return;
         }
         setIsChecking(false);
-        navigate("/login", { replace: true });
       }
     };
 
@@ -62,7 +61,25 @@ function RootLayout() {
     return () => {
       controller.abort();
     };
-  }, [navigate]);
+  }, []);
+
+  // A password change or ban elsewhere ends this session while the app is open.
+  // Only a real 401 signs out, so a dropped connection leaves the page alone.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const controller = new AbortController();
+    const recheck = () =>
+      fetchMe(controller.signal).catch((error) => {
+        if (error.status === 401) navigate("/login", { replace: true });
+      });
+
+    recheck();
+    window.addEventListener(SESSION_LOST_EVENT, recheck);
+    return () => {
+      controller.abort();
+      window.removeEventListener(SESSION_LOST_EVENT, recheck);
+    };
+  }, [isAuthenticated, location.pathname, navigate]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -79,8 +96,9 @@ function RootLayout() {
     );
   }
 
+  // Remember the page, so a link from an email opens it after login.
   if (!isAuthenticated) {
-    return null;
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
 
   return (

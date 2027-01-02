@@ -51,6 +51,9 @@ export async function logout() {
   }
 }
 
+// Sent when a background request finds the session gone; RootLayout rechecks.
+export const SESSION_LOST_EVENT = "dm-session-lost";
+
 let inFlightMe = null;
 
 // Concurrent callers share one request. With no live PHP session (e.g. after a
@@ -65,7 +68,9 @@ export function fetchMe(signal) {
         credentials: "include",
         headers: { Accept: "application/json" },
       });
-      if (!r.ok) throw new Error(`not authenticated`);
+      if (!r.ok) {
+        throw Object.assign(new Error(`not authenticated`), { status: r.status });
+      }
       return r.json();
     })().finally(() => {
       inFlightMe = null;

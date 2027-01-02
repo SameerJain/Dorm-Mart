@@ -96,7 +96,7 @@ function SchedulePurchasePage() {
             </div>
 
             {(form.formError || form.dateTimeError) && (
-              <div className="mt-4 space-y-2">
+              <div role="alert" className="mt-4 space-y-2">
                 {form.formError && (
                   <div className="text-sm text-red-600 dark:text-red-400 wrap-break-word px-1">
                     {form.formError}

@@ -137,6 +137,14 @@ try {
         account_delete_run($conn, 'DELETE FROM INVENTORY WHERE product_id = ? AND seller_id = ?', 'ii', $productId, $userId);
     }
 
+    account_delete_run(
+        $conn,
+        'UPDATE INVENTORY i JOIN wishlist w ON w.product_id = i.product_id
+            SET i.wishlisted = GREATEST(i.wishlisted - 1, 0)
+          WHERE w.user_id = ?',
+        'i',
+        $userId
+    );
     account_delete_run($conn, 'DELETE FROM wishlist WHERE user_id = ?', 'i', $userId);
     account_delete_run($conn, 'UPDATE INVENTORY SET sold_to = NULL WHERE sold_to = ?', 'i', $userId);
 

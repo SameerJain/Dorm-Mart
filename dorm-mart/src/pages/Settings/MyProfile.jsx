@@ -644,7 +644,7 @@ function MyProfilePage() {
                       onChange={handleBioChange}
                       maxLength={200}
                       placeholder="Add a short description about yourself and what you sell."
-                      className="mt-2 h-28 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-700 focus:border-blue-400 focus:ring-2 focus:ring-blue-200"
+                      className="mt-2 h-28 w-full rounded-xl border border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-gray-100 focus:border-blue-400 focus:ring-2 focus:ring-blue-200"
                     />
                     <div className="mt-1 flex items-center justify-between text-xs text-slate-500 dark:text-gray-400">
                       <span>200 characters max</span>

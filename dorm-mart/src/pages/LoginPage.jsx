@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import logger from "../utils/logger";
 import PreLoginBranding from "../components/PreLoginBranding";
 import PreLoginNavLinks from "../components/PreLoginNavLinks";
@@ -14,6 +14,7 @@ import { ArrowRightIcon } from "../components/Icons";
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -85,7 +86,9 @@ function LoginPage() {
 
     // Login issued a new session, so any cached CSRF token is stale.
     clearCsrfToken();
-    navigate(data.role === "moderator" ? "/app/moderation" : "/app");
+    const from = location.state?.from;
+    const home = data.role === "moderator" ? "/app/moderation" : "/app";
+    navigate(from && from !== "/app" ? from : home);
   };
 
   const handleLogin = async () => {

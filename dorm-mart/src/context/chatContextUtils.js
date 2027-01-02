@@ -1,5 +1,6 @@
 import { API_BASE } from "../utils/apiConfig";
 import { csrfFetch } from "../utils/csrfFetch";
+import { SESSION_LOST_EVENT } from "../utils/handleAuth";
 import logger from "../utils/logger";
 import { parseChatMetadata } from "../pages/Chat/utils/chatPageUtils";
 
@@ -14,6 +15,7 @@ async function pollGet(path, signal) {
     credentials: "include",
     signal,
   });
+  if (r.status === 401) window.dispatchEvent(new Event(SESSION_LOST_EVENT));
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
